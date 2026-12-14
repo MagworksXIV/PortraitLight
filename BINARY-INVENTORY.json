@@ -1,0 +1,205 @@
+[
+  {
+    "file": "Blake3.dll",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "lib/net8.0/Blake3.dll",
+    "sha256": "5487A86AB58FB7B0242D5A608D0B8FAB45A9CDAC0F34FCF12B8757DF7E850EA8"
+  },
+  {
+    "file": "runtimes/linux-arm/native/libblake3_dotnet.so",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/linux-arm/native/libblake3_dotnet.so",
+    "sha256": "FE86108C8BB4C2B16C5C62A968FD8F7563202CF46C0FF0E475CE36019C6A1F70"
+  },
+  {
+    "file": "runtimes/linux-arm64/native/libblake3_dotnet.so",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/linux-arm64/native/libblake3_dotnet.so",
+    "sha256": "601A831774C20C5201D46E974382B665A569F57B5756C01F0D9FC1A743D9C670"
+  },
+  {
+    "file": "runtimes/linux-musl-arm64/native/libblake3_dotnet.so",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/linux-musl-arm64/native/libblake3_dotnet.so",
+    "sha256": "C77345C5CDDC1A3FDB5210660062CC67A5EC734C83365F727EDC42121FCA8629"
+  },
+  {
+    "file": "runtimes/linux-musl-x64/native/libblake3_dotnet.so",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/linux-musl-x64/native/libblake3_dotnet.so",
+    "sha256": "49A553E1F8136809BCCFB3C14F55793FD951600BCB46C94D824476A3BCCE9893"
+  },
+  {
+    "file": "runtimes/linux-x64/native/libblake3_dotnet.so",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/linux-x64/native/libblake3_dotnet.so",
+    "sha256": "613AC9B92836489B8DF713D6AB4560BCA12EFF3F54AC2F8B127DD100745A305C"
+  },
+  {
+    "file": "runtimes/osx-arm64/native/libblake3_dotnet.dylib",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/osx-arm64/native/libblake3_dotnet.dylib",
+    "sha256": "3D8D65FD6410CDA1311DBA83F69C2CD0F811B99218BE9B7832221DF7052C300E"
+  },
+  {
+    "file": "runtimes/osx-x64/native/libblake3_dotnet.dylib",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/osx-x64/native/libblake3_dotnet.dylib",
+    "sha256": "3FAE6987DE66A40B0E93DF5E7E9892E57AAF566FAE3DD8F0DB6971D71C628263"
+  },
+  {
+    "file": "runtimes/win-arm64/native/blake3_dotnet.dll",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/win-arm64/native/blake3_dotnet.dll",
+    "sha256": "90B8C5BB44C2C1739ECE1A36852E3EF7C42333E5794C688DA4D71F059DE8A96B"
+  },
+  {
+    "file": "runtimes/win-x64/native/blake3_dotnet.dll",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/win-x64/native/blake3_dotnet.dll",
+    "sha256": "ED515032FC106D5F07E113FCC6B1524E8B3F7FC1C90F817BD58290A81136CA53"
+  },
+  {
+    "file": "runtimes/win-x86/native/blake3_dotnet.dll",
+    "package": "Blake3",
+    "version": "2.2.1",
+    "packageAsset": "runtimes/win-x86/native/blake3_dotnet.dll",
+    "sha256": "912B841198037CF6FE06CB27AFF6F165FD42AFBBADBB77A26D1D5BCE412F844C"
+  },
+  {
+    "file": "CSVFile.dll",
+    "package": "CSVFile",
+    "version": "3.2.1",
+    "packageAsset": "lib/net8.0/CSVFile.dll",
+    "sha256": "2298210D6CEB7E9899B0EBEC2F01A6AE4B0E3CB351C72EE10C126699A3B986DC"
+  },
+  {
+    "file": "CsvHelper.dll",
+    "package": "CsvHelper",
+    "version": "30.0.1",
+    "packageAsset": "lib/net6.0/CsvHelper.dll",
+    "sha256": "A21DFDE4CAB01CE76FF3B8209742F67295840D96461587B70955179F34A8F2B6"
+  },
+  {
+    "file": "EmbedIO.dll",
+    "package": "EmbedIO",
+    "version": "3.5.2",
+    "packageAsset": "lib/netstandard2.0/EmbedIO.dll",
+    "sha256": "652807CC55278507A00080698872D0A03EF2A38076D91F5D4333C57C9E223EBC"
+  },
+  {
+    "file": "Glamourer.Api.dll",
+    "package": "Glamourer.Api",
+    "version": "2.8.2",
+    "packageAsset": "lib/net10.0-windows7.0/Glamourer.Api.dll",
+    "sha256": "31C39496FE435A50F360FD20EFE56527C1CBC85D639D44415A0723E7C304838D"
+  },
+  {
+    "file": "K4os.Compression.LZ4.Legacy.dll",
+    "package": "K4os.Compression.LZ4.Legacy",
+    "version": "1.3.8",
+    "packageAsset": "lib/net6.0/K4os.Compression.LZ4.Legacy.dll",
+    "sha256": "CF1C712C31F921FBC8203F980EC1BDF1033B0B5D6A7B2F5F2ACAA855E4B160ED"
+  },
+  {
+    "file": "K4os.Compression.LZ4.dll",
+    "package": "K4os.Compression.LZ4",
+    "version": "1.3.8",
+    "packageAsset": "lib/net6.0/K4os.Compression.LZ4.dll",
+    "sha256": "E282AADC2353B864FE95CD5FB525A1A093D99A30A5BF2530B7AB831D56179816"
+  },
+  {
+    "file": "LuminaSupplemental.Excel.dll",
+    "package": "LuminaSupplemental.Excel",
+    "version": "5.0.0",
+    "packageAsset": "lib/net10.0-windows7.0/LuminaSupplemental.Excel.dll",
+    "sha256": "9BAD977F074C6B9C4E2415D776A18E4BE42D63615BE0768F3D6BF27B37DBE578"
+  },
+  {
+    "file": "MessagePack.Annotations.dll",
+    "package": "MessagePack.Annotations",
+    "version": "3.1.7",
+    "packageAsset": "lib/netstandard2.0/MessagePack.Annotations.dll",
+    "sha256": "1F06184C502C5E03ECECF80CAF903FCFD18FC6E0EF8D379269EF025DDFB1A546"
+  },
+  {
+    "file": "MessagePack.dll",
+    "package": "MessagePack",
+    "version": "3.1.7",
+    "packageAsset": "lib/net9.0/MessagePack.dll",
+    "sha256": "3308CC35ADB71B065E7985EC53CEFAEB73E96B7D419400B8BB4F7C60A587C6D8"
+  },
+  {
+    "file": "Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+    "package": "Microsoft.Extensions.DependencyInjection.Abstractions",
+    "version": "10.0.9",
+    "packageAsset": "lib/net10.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll",
+    "sha256": "621F220163119DFB08C8D1DD5BC0DF6C038BD9BAAB0662050042ACD7F906B7B7"
+  },
+  {
+    "file": "Microsoft.Extensions.DependencyInjection.dll",
+    "package": "Microsoft.Extensions.DependencyInjection",
+    "version": "10.0.9",
+    "packageAsset": "lib/net10.0/Microsoft.Extensions.DependencyInjection.dll",
+    "sha256": "660201BA6898F047C273A611306E4EA6750F5BBE1F6D6C4702AB301DBB16A869"
+  },
+  {
+    "file": "Microsoft.NET.StringTools.dll",
+    "package": "Microsoft.NET.StringTools",
+    "version": "17.11.4",
+    "packageAsset": "lib/net8.0/Microsoft.NET.StringTools.dll",
+    "sha256": "E51C8678FD602A21C249B369E833966019935132476F9434DA896BEF808BA3B1"
+  },
+  {
+    "file": "OneOf.dll",
+    "package": "OneOf",
+    "version": "3.0.271",
+    "packageAsset": "lib/netstandard2.0/OneOf.dll",
+    "sha256": "2F0C32CB83AE0A12E9BCDE8E86ECED54BB56A78EAAC6DBAFD3ADD6B8292DE577"
+  },
+  {
+    "file": "Penumbra.Api.dll",
+    "package": "Penumbra.Api",
+    "version": "5.15.1",
+    "packageAsset": "lib/net10.0-windows7.0/Penumbra.Api.dll",
+    "sha256": "178F3118A9F7B6E1B9A9774DA64D14ED136437B904D5E255FF07B1513040649B"
+  },
+  {
+    "file": "SharpYaml.dll",
+    "package": "SharpYaml",
+    "version": "3.11.0",
+    "packageAsset": "lib/net10.0/SharpYaml.dll",
+    "sha256": "DC929E1830E1530AD3561AD522CB27606CD3DC922FFFFA7F676A9C13FE21BA4E"
+  },
+  {
+    "file": "Sylvan.Data.Csv.dll",
+    "package": "Sylvan.Data.Csv",
+    "version": "1.4.3",
+    "packageAsset": "lib/net6.0/Sylvan.Data.Csv.dll",
+    "sha256": "09694B1FA1CC99ACEE77F607AA83C97325DC5C12AB75C3E292B17E95B0597CCB"
+  },
+  {
+    "file": "System.IO.Hashing.dll",
+    "package": "System.IO.Hashing",
+    "version": "10.0.9",
+    "packageAsset": "lib/net10.0/System.IO.Hashing.dll",
+    "sha256": "C7798D45633BAAA0B0B53487D90B9B7F09D81FDDFCE681A7CD934CDA82E7D18E"
+  },
+  {
+    "file": "Swan.Lite.dll",
+    "package": "Unosquare.Swan.Lite",
+    "version": "3.1.0",
+    "packageAsset": "lib/netstandard2.0/Swan.Lite.dll",
+    "sha256": "F634BBA65E3E2E5842CF3B8B964056040DB35700E4243DFD65BE862ABDA50D01"
+  }
+]

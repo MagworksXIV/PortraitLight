@@ -1,0 +1,307 @@
+[
+  {
+    "path": "Brio/Resources/Embedded/Changelog/changelog.yaml",
+    "sha256": "023490D6F1897BC347AFA9252B79B1247014299E8C555504B9AFA7E3325930D4",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Changelog/contributors.txt",
+    "sha256": "028FB9C8764629545ED6B7F2848CF424357B1829DA4762A667CA29A581021B9C",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Changelog/kofi.txt",
+    "sha256": "9B452EB70CED05DE76B4AA8CACFF6DDAD171CD0523A200A3981D57DCF877B8A1",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Changelog/patreon.txt",
+    "sha256": "C30651EB3F12B29E29604EC602F4BC50B3DADFC5AFBF8ADDBEDBEF8551B88C48",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Changelog/Images/brio-artbk-apl-29.png",
+    "sha256": "66D4207C8915F042E20AD5CF528021715A096208A33944AC535CB21D693E8FAC",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Changelog/Images/brio-artbk-aug-25.png",
+    "sha256": "D3575B1DA906EA9B262D68A11264BE949376AE3DACD90750A564773518587252",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Changelog/Images/brio-artbk-dec-19.png",
+    "sha256": "EBA08021956162380BEECF1F5BD00117AB763682ABEA460B0A3BC91E08BF5F69",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Changelog/Images/brio-artbk-jan-16.png",
+    "sha256": "6BB7100A6D888AFEC47A686694AB7BF46902D5769A9ABA574667D9D86DA0DFB0",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Changelog/Images/brio-artbk-jun-800.png",
+    "sha256": "BC33FBEE238D7CAF4323AF15289898A0B98D25D52F5330E054DF14E8FCF37B06",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Changelog/Images/brio-artbk-oct-1.png",
+    "sha256": "29DDAF7569F85345F7D3DDABC6D795EB50420D6BC3C5AD38996E04C5C6398E5A",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/BoneCategories.json",
+    "sha256": "2C9BC3589EECF9562D0905BB51A5CD3C6B151158082A185C16EF263CA81FB290",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/BrioAPose.pose",
+    "sha256": "3F758EC6EEF01E14203D0345E8EA356354900EF3DBB962817CE12F505A6EEB85",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/BrioPropChar.chara",
+    "sha256": "809A5D3229A0A7E7576D45A186B2AA7AD5A7757E1D93341D1644CBD5696343CC",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/BrioPropPose.pose",
+    "sha256": "003629336DC01B172C0BA1763961DA97762721333D57796FDF13D3A4B1A4AFE2",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/BrioTPose.pose",
+    "sha256": "2629530388243DBCBDA82A40B9F557F0C624F4067FEB41AA8C40A83365C7CA42",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/Festivals.json",
+    "sha256": "144F43D445E19AED2C01170D73D22192061E11A7D93C0CEB6118B4A05C541FFC",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/GraphicalBonePosePositions.json",
+    "sha256": "C833644FEA8D6E0DCB63F8E0017E965E0ADBF0448CB9DBD186A88A08D4476DF6",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/NpcNames.json",
+    "sha256": "8D27E6774E2B9E0A97082EF84633C11A71D19460F08C829C3FE52E8F431CCE77",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/PathStore.bpath",
+    "sha256": "69F362861EF2198F2B86DC01871A8816804F2B19BC493A69AD6E71A044989206",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/Props.json",
+    "sha256": "7B5AFAB16320880E2CA5DDD0CD08A8D2E523E7FD0B5447606C0D37745919982E",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Data/WorldObjectPaths.json.gz",
+    "sha256": "EFC2B48354DD46EE50A5534602CEE51E6ECFFC7AF0A685D9B0E0A9BE094B8FC5",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/ActionTimeline.png",
+    "sha256": "B565E83724F2E9A066FCB3E33FDD13AE92E3F1C2D5A0221CDE869A92930EB05D",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Body.png",
+    "sha256": "95CDE48BE96146E7D31190B4AE09D1093F5600D512629B5994202F1DB9D024F2",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Companion.png",
+    "sha256": "36EAA8EB52033677EBC3F437CBC6450CD6C805DB9D19F93DF270BDF2C4F5B043",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/CornerShadow.png",
+    "sha256": "A8CAEF012229BCF67582D912CFDDECCF89174B2B4992D08D5D41051AA640136B",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Ears.png",
+    "sha256": "A2C10A4ED9598695DC1D857A50F654DBDE2044A631966BC6F51FFF50E4AF1CE5",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Facewear.png",
+    "sha256": "EDA737919F9ED95D7934B59B26B697883B37900039218CD65D3A4CDD01D82337",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Feet.png",
+    "sha256": "DEEF6B5964C480FE1A82F10C5B196193F01794A6932A93918F1A4D09D9936A36",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/FileIcon_Chara.png",
+    "sha256": "1C9F0708610975A192FD665904926CBE9B37CF678DB3150B7BD3FB7306B8526D",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/FileIcon_Directory.png",
+    "sha256": "6E3073876B03CCA00AB15356F26551782508C3DF923F4910DA8073AD0B5A0ADE",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/FileIcon_Mcdf.png",
+    "sha256": "8908BE7012776B23E82A6455049F3F605CF480E9BBE290DF230F6B5B15071C29",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/FileIcon_Pose.png",
+    "sha256": "B2108517256E0A548CDA612CEA95AD53BAD95DA36CA48FD65ABFDF92C1DF20F8",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/FileIcon_Unknown.png",
+    "sha256": "1BE3216FA94CEB763CA83D47323E61E55D513CEE88120B7F8B6EC85770DBEB39",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Hands.png",
+    "sha256": "9A1A1EF198CF16921541963FE2FC287A4707E35B683CCBECA36E0173E24520F5",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Head.png",
+    "sha256": "20EC77F0F0D7FFC89414852956030BBCF80BD7E43D469A1CD0A8ABDA3CE32341",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/IconBorder.png",
+    "sha256": "83140A8233623F4786DC07D18A07C61DE665B22696D7F45BBC9593B65263409D",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/LegacyTattoo.png",
+    "sha256": "0A5C8BFAC3C2C4393A37A148715E6F19E089DB539B0B7972D73CEBA0102D829A",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Legs.png",
+    "sha256": "4B891586929EFCEB508DDF66DD517CB09288B5DCA57A606415B4923D65B44138",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/MainHand.png",
+    "sha256": "DE8E70BC5AF10F8F930BE473160CE07ACBF2BAC6B87647B73145C781FC2764E7",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Mount.png",
+    "sha256": "AFD5E1D13783DBD5772DA259DF1093BCC57F2078745529A307EB96C34367B9CC",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Neck.png",
+    "sha256": "FC992E3E2C52D99276BF98D6E46A6B292AFFB53EB6B3318CCEF16DC39C64E74A",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/OffHand.png",
+    "sha256": "19ECF32EEFAC764BEED9AB0A3692C9FA9A693669802514F8D30ED1758C268436",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Ornament.png",
+    "sha256": "1FE531EDE1AB72444CB3F35D0FF56356088F2B1677A932A67453C4945CA10A5C",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/PoseArmor.png",
+    "sha256": "D88D7083896A4326C47F8692911D3278AF938B757061A1E6FE3138D13E063A16",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/PoseBody.png",
+    "sha256": "F74FD3359DBBA52FE0F65224AFC36B6E5A07724087BD2ECBC06E1DDCCAA5F8AE",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/PoseHand.png",
+    "sha256": "17AC92DB5B0340B20F334E003015B6255FEA63BB62924B520C86ED871BAACB1C",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/PoseHeadHroth.png",
+    "sha256": "F619ECC3F5FDCAB644A54E0374D03E91F5BD6A6E2BD16C515C03DE08F1FF093D",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/PoseHeadMiqote.png",
+    "sha256": "AAE091DEE90F008951D09EBCCC91FAA342D93083994F4819F668EF8FCBADCFB4",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/PoseHeadVieraFloppy.png",
+    "sha256": "F751ADBF91BC983B2D3CB624BBCF4621662E2DF3AC17DB475EB38756CE71D4AA",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/PoseHeadWithEars.png",
+    "sha256": "AF72370D784D433F491126F11CEF3BE838841D54737007CC83B6DB51416FD10D",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/PoseTail.png",
+    "sha256": "AED37C422A795D089980BC15CA5C699457BCAD61201DAC38F890AB1DE317952D",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/PoseToes.png",
+    "sha256": "5BB52EB35C5E4F5BDF398760167BFBC5516CB3BEE80B51912A72C8089612201F",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/ProviderIcon_Directory.png",
+    "sha256": "2F9ADDB7DFF745D845CC10A3CEB48ABE1B52A8BEE8ABBE66134EF13E51E60FAC",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/ProviderIcon_GameData.png",
+    "sha256": "B5463E5036EA3124BD4088970F9E84BF1D101FACDBB82E4927E1002D1E5E17AA",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Ring.png",
+    "sha256": "0790A72411849827798C0700918509B5CD9F6963D61B817363C4A9A3F3F235D3",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Spinner.png",
+    "sha256": "90FE6BC89F03DADB450971EF415128C8C5F5C5601967C574BC6895D41A7F793E",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/StatusEffect.png",
+    "sha256": "08A14FEA48D76BB2452E0BE4CA5C30815F35531069DBB4A40F08D410C50CA1A1",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/UnknownIcon.png",
+    "sha256": "C9CB9F30E2C7AE7B22CFD97FAFB800B7D920301DDCBEA96DCFCCA3001F02F425",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Weather.png",
+    "sha256": "075BBF7315900548EDA529799D541AEF6488BB8D456DE1FD1AD7F4FC5D3F343D",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Images/Wrists.png",
+    "sha256": "F645A621BC8A09B1536C105896A4F2AAB32B1675CB6F271613BDDC040CCC707D",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  },
+  {
+    "path": "Brio/Resources/Embedded/Language/en.json",
+    "sha256": "1F4B844BBF0E0BF45F20E69A1FE75778C40CEA14C508B936770B3F4FD3B97F6B",
+    "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
+  }
+]

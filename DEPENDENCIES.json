@@ -1,0 +1,419 @@
+[
+  {
+    "id": "Blake3",
+    "version": "2.2.1",
+    "scope": "runtime",
+    "authors": "Alexandre Mutel",
+    "declaredLicense": "BSD-2-Clause",
+    "licenseUrl": "https://raw.githubusercontent.com/xoofx/Blake3.NET/d27b9f55fa9a8e0fe3a737130da1465534085196/license.txt",
+    "repository": "https://github.com/xoofx/Blake3.NET",
+    "revision": "d27b9f55fa9a8e0fe3a737130da1465534085196",
+    "sourceUrl": "https://github.com/xoofx/Blake3.NET/tree/d27b9f55fa9a8e0fe3a737130da1465534085196",
+    "sourceArchive": "Blake3-2.2.1-source.zip",
+    "packageFile": "blake3.2.2.1.nupkg",
+    "packageSha256": "5D1A9B292CD2ED08951F2A4305E8B27917D31FDBF01D948FEF253F1DA60C3D38",
+    "notices": [
+      "LICENSES/Blake3/2.2.1/upstream-license.txt"
+    ]
+  },
+  {
+    "id": "CSVFile",
+    "version": "3.2.1",
+    "scope": "runtime",
+    "authors": "Ted Spence",
+    "declaredLicense": "docs/LICENSE",
+    "licenseUrl": "https://raw.githubusercontent.com/tspence/csharp-csv-reader/a59bcb115c3815c8d906ce880c0ed0e3ec1170bd/LICENSE",
+    "repository": "https://github.com/tspence/csharp-csv-reader",
+    "revision": "a59bcb115c3815c8d906ce880c0ed0e3ec1170bd",
+    "sourceUrl": "https://github.com/tspence/csharp-csv-reader/tree/a59bcb115c3815c8d906ce880c0ed0e3ec1170bd",
+    "sourceArchive": "CSVFile-3.2.1-source.zip",
+    "packageFile": "csvfile.3.2.1.nupkg",
+    "packageSha256": "AF6FEF4D5F7A954CDF36D5F5361C451C253608B3B996768429D1A1D7458F268A",
+    "notices": [
+      "LICENSES/CSVFile/3.2.1/upstream-LICENSE",
+      "LICENSES/CSVFile/3.2.1/docs/LICENSE"
+    ]
+  },
+  {
+    "id": "CsvHelper",
+    "version": "30.0.1",
+    "scope": "runtime",
+    "authors": "Josh Close",
+    "declaredLicense": "MS-PL OR Apache-2.0",
+    "licenseUrl": "https://raw.githubusercontent.com/JoshClose/CsvHelper/7634db3aff3481ebded76e1226584aaffa9b25a0/LICENSE.txt",
+    "repository": "https://github.com/JoshClose/CsvHelper",
+    "revision": "7634db3aff3481ebded76e1226584aaffa9b25a0",
+    "sourceUrl": "https://github.com/JoshClose/CsvHelper/tree/7634db3aff3481ebded76e1226584aaffa9b25a0",
+    "sourceArchive": "CsvHelper-30.0.1-source.zip",
+    "packageFile": "csvhelper.30.0.1.nupkg",
+    "packageSha256": "9427E8D194142455C00488B5F1FCBF6A50B5606C24C0CFA51B2DB32F8ED1016C",
+    "notices": [
+      "LICENSES/CsvHelper/30.0.1/upstream-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "DalamudPackager",
+    "version": "15.0.0",
+    "scope": "build-only",
+    "authors": "Anna Clemens, goatcorp contributors",
+    "declaredLicense": "EUPL-1.2",
+    "licenseUrl": "https://raw.githubusercontent.com/goatcorp/DalamudPackager/827d88dca94996aebfbcbd35cfb371f9813bb82f/LICENCE",
+    "repository": "https://github.com/goatcorp/DalamudPackager",
+    "revision": "827d88dca94996aebfbcbd35cfb371f9813bb82f",
+    "sourceUrl": "https://github.com/goatcorp/DalamudPackager/tree/827d88dca94996aebfbcbd35cfb371f9813bb82f",
+    "sourceArchive": null,
+    "packageFile": "dalamudpackager.15.0.0.nupkg",
+    "packageSha256": "6F9E844CDD41EBFBCBA40E286EFBA4EC45B5C4C682C801DF9342917211E003D1",
+    "notices": [
+      "LICENSES/DalamudPackager/15.0.0/upstream-LICENCE"
+    ]
+  },
+  {
+    "id": "DotNet.ReproducibleBuilds",
+    "version": "1.2.39",
+    "scope": "build-only",
+    "authors": ".NET Foundation and Contributors",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/dotnet/reproducible-builds/8714cf7b775ee8c13933c1e5bfbe1b9d1d9a9be4/LICENSE",
+    "repository": "https://github.com/dotnet/reproducible-builds",
+    "revision": "8714cf7b775ee8c13933c1e5bfbe1b9d1d9a9be4",
+    "sourceUrl": "https://github.com/dotnet/reproducible-builds/tree/8714cf7b775ee8c13933c1e5bfbe1b9d1d9a9be4",
+    "sourceArchive": null,
+    "packageFile": "dotnet.reproduciblebuilds.1.2.39.nupkg",
+    "packageSha256": "05A8150BA1F1407AE71F3EDAC6BE1F30F34397BF1796CE3A5C2EEE40961D5A82",
+    "notices": [
+      "LICENSES/DotNet.ReproducibleBuilds/1.2.39/upstream-LICENSE"
+    ]
+  },
+  {
+    "id": "DotNet.ReproducibleBuilds",
+    "version": "2.0.5",
+    "scope": "build-only",
+    "authors": ".NET Foundation and Contributors",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/dotnet/reproducible-builds/c20713ee540a5e8adea5838ceb1d81aa0186b3b0/LICENSE",
+    "repository": "https://github.com/dotnet/reproducible-builds",
+    "revision": "c20713ee540a5e8adea5838ceb1d81aa0186b3b0",
+    "sourceUrl": "https://github.com/dotnet/reproducible-builds/tree/c20713ee540a5e8adea5838ceb1d81aa0186b3b0",
+    "sourceArchive": null,
+    "packageFile": "dotnet.reproduciblebuilds.2.0.5.nupkg",
+    "packageSha256": "7C3A01799A850B253464145C6583C169B2107E746EFA7D088557458D680C6719",
+    "notices": [
+      "LICENSES/DotNet.ReproducibleBuilds/2.0.5/upstream-LICENSE"
+    ]
+  },
+  {
+    "id": "EmbedIO",
+    "version": "3.5.2",
+    "scope": "runtime",
+    "authors": "Unosquare,Riccardo De Agostini and Contributors to EmbedIO",
+    "declaredLicense": "",
+    "licenseUrl": "https://raw.githubusercontent.com/unosquare/embedio/ee62ab79fb7ce2f6ad5b7a12eea20076e0d48102/LICENSE",
+    "repository": "https://github.com/unosquare/embedio/",
+    "revision": "ee62ab79fb7ce2f6ad5b7a12eea20076e0d48102",
+    "sourceUrl": "https://github.com/unosquare/embedio/tree/ee62ab79fb7ce2f6ad5b7a12eea20076e0d48102",
+    "sourceArchive": "EmbedIO-3.5.2-source.zip",
+    "packageFile": "embedio.3.5.2.nupkg",
+    "packageSha256": "7BA19F5475F161E530DE7B42AC7A24368012EA65C0ACEEFEBDD31E5059EC4A8F",
+    "notices": [
+      "LICENSES/EmbedIO/3.5.2/upstream-LICENSE"
+    ]
+  },
+  {
+    "id": "Glamourer.Api",
+    "version": "2.8.2",
+    "scope": "runtime",
+    "authors": "Ottermandias",
+    "declaredLicense": "MIT",
+    "licenseUrl": null,
+    "repository": "https://github.com/Ottermandias/Glamourer.Api",
+    "revision": "7b7ab85941f4ad0ddb950cddb26d771933a17869",
+    "sourceUrl": "https://github.com/Ottermandias/Glamourer.Api/tree/7b7ab85941f4ad0ddb950cddb26d771933a17869",
+    "sourceArchive": "Glamourer.Api-2.8.2-source.zip",
+    "packageFile": "glamourer.api.2.8.2.nupkg",
+    "packageSha256": "5B9DF4DE8383D3CF4E4C4BC71B8361ED08BF25F4838B59A9F17FEC61E24BC1FD",
+    "notices": [
+      "LICENSES/Glamourer.Api/2.8.2/LICENSE-PROVENANCE.txt",
+      "LICENSES/Glamourer.Api/2.8.2/MIT-standard-text.txt"
+    ]
+  },
+  {
+    "id": "K4os.Compression.LZ4.Legacy",
+    "version": "1.3.8",
+    "scope": "runtime",
+    "authors": "Milosz Krajewski",
+    "declaredLicense": "",
+    "licenseUrl": "https://raw.githubusercontent.com/MiloszKrajewski/K4os.Compression.LZ4/f5a25b7d72e2e41550fe20662597169ff11c3b60/LICENSE",
+    "repository": "https://github.com/MiloszKrajewski/K4os.Compression.LZ4",
+    "revision": "f5a25b7d72e2e41550fe20662597169ff11c3b60",
+    "sourceUrl": "https://github.com/MiloszKrajewski/K4os.Compression.LZ4/tree/f5a25b7d72e2e41550fe20662597169ff11c3b60",
+    "sourceArchive": "K4os.Compression.LZ4.Legacy-1.3.8-source.zip",
+    "packageFile": "k4os.compression.lz4.legacy.1.3.8.nupkg",
+    "packageSha256": "69E5EAA98708DE1CA005DA180E82AB327D8DFCFF8487D082D38E033185A293A8",
+    "notices": [
+      "LICENSES/K4os.Compression.LZ4.Legacy/1.3.8/upstream-LICENSE"
+    ]
+  },
+  {
+    "id": "K4os.Compression.LZ4",
+    "version": "1.3.8",
+    "scope": "runtime",
+    "authors": "Milosz Krajewski",
+    "declaredLicense": "",
+    "licenseUrl": "https://raw.githubusercontent.com/MiloszKrajewski/K4os.Compression.LZ4/f5a25b7d72e2e41550fe20662597169ff11c3b60/LICENSE",
+    "repository": "https://github.com/MiloszKrajewski/K4os.Compression.LZ4",
+    "revision": "f5a25b7d72e2e41550fe20662597169ff11c3b60",
+    "sourceUrl": "https://github.com/MiloszKrajewski/K4os.Compression.LZ4/tree/f5a25b7d72e2e41550fe20662597169ff11c3b60",
+    "sourceArchive": "K4os.Compression.LZ4-1.3.8-source.zip",
+    "packageFile": "k4os.compression.lz4.1.3.8.nupkg",
+    "packageSha256": "3A64F72703B8AA99190CBED7AA216A642CB1C928FAE2CF6DFA65DC3754FE2320",
+    "notices": [
+      "LICENSES/K4os.Compression.LZ4/1.3.8/upstream-LICENSE"
+    ]
+  },
+  {
+    "id": "LuminaSupplemental.Excel",
+    "version": "5.0.0",
+    "scope": "runtime",
+    "authors": "Critical-Impact",
+    "declaredLicense": "LICENSE",
+    "licenseUrl": "https://raw.githubusercontent.com/Critical-Impact/LuminaSupplemental/3a35fd6e7f987c97d53fef487b03b38c87b743a6/LICENSE",
+    "repository": "https://github.com/Critical-Impact/LuminaSupplemental",
+    "revision": "3a35fd6e7f987c97d53fef487b03b38c87b743a6",
+    "sourceUrl": "https://github.com/Critical-Impact/LuminaSupplemental/tree/3a35fd6e7f987c97d53fef487b03b38c87b743a6",
+    "sourceArchive": "LuminaSupplemental.Excel-5.0.0-source.zip",
+    "packageFile": "luminasupplemental.excel.5.0.0.nupkg",
+    "packageSha256": "5745594BB30FCC9EB22FD36F1985F892CCA46B877AFEC4F2D848A5AE86917A8B",
+    "notices": [
+      "LICENSES/LuminaSupplemental.Excel/5.0.0/LICENSE",
+      "LICENSES/LuminaSupplemental.Excel/5.0.0/upstream-LICENSE"
+    ]
+  },
+  {
+    "id": "MessagePack.Annotations",
+    "version": "3.1.7",
+    "scope": "runtime",
+    "authors": "neuecc,aarnott",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/MessagePack-CSharp/MessagePack-CSharp/1b53ae8b7681340199faf337bcbb0eb5aed702de/LICENSE",
+    "repository": "https://github.com/MessagePack-CSharp/MessagePack-CSharp",
+    "revision": "1b53ae8b7681340199faf337bcbb0eb5aed702de",
+    "sourceUrl": "https://github.com/MessagePack-CSharp/MessagePack-CSharp/tree/1b53ae8b7681340199faf337bcbb0eb5aed702de",
+    "sourceArchive": "MessagePack.Annotations-3.1.7-source.zip",
+    "packageFile": "messagepack.annotations.3.1.7.nupkg",
+    "packageSha256": "F49FD5C8ACC1B04931568438240C0A55FEFAA9E04E4981D76EAFFD2DDF26CCDC",
+    "notices": [
+      "LICENSES/MessagePack.Annotations/3.1.7/upstream-LICENSE"
+    ]
+  },
+  {
+    "id": "MessagePack",
+    "version": "3.1.7",
+    "scope": "runtime",
+    "authors": "neuecc,aarnott",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/MessagePack-CSharp/MessagePack-CSharp/1b53ae8b7681340199faf337bcbb0eb5aed702de/LICENSE",
+    "repository": "https://github.com/MessagePack-CSharp/MessagePack-CSharp",
+    "revision": "1b53ae8b7681340199faf337bcbb0eb5aed702de",
+    "sourceUrl": "https://github.com/MessagePack-CSharp/MessagePack-CSharp/tree/1b53ae8b7681340199faf337bcbb0eb5aed702de",
+    "sourceArchive": "MessagePack-3.1.7-source.zip",
+    "packageFile": "messagepack.3.1.7.nupkg",
+    "packageSha256": "A72DD7204BA2DE829EC07D4CAACF4B7C2FB6294DD081F8801F9045DE4077E052",
+    "notices": [
+      "LICENSES/MessagePack/3.1.7/upstream-LICENSE"
+    ]
+  },
+  {
+    "id": "MessagePackAnalyzer",
+    "version": "3.1.7",
+    "scope": "build-only",
+    "authors": "neuecc,aarnott",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/MessagePack-CSharp/MessagePack-CSharp/1b53ae8b7681340199faf337bcbb0eb5aed702de/LICENSE",
+    "repository": "https://github.com/MessagePack-CSharp/MessagePack-CSharp",
+    "revision": "1b53ae8b7681340199faf337bcbb0eb5aed702de",
+    "sourceUrl": "https://github.com/MessagePack-CSharp/MessagePack-CSharp/tree/1b53ae8b7681340199faf337bcbb0eb5aed702de",
+    "sourceArchive": null,
+    "packageFile": "messagepackanalyzer.3.1.7.nupkg",
+    "packageSha256": "2566EF3915962CADDB7063CF606AE06021650284F619192FC44B9A2F03F0F4EE",
+    "notices": [
+      "LICENSES/MessagePackAnalyzer/3.1.7/upstream-LICENSE"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.DependencyInjection.Abstractions",
+    "version": "10.0.9",
+    "scope": "runtime",
+    "authors": "Microsoft",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/dotnet/dotnet/901ca941248413c79832d2fdbd709da0c4386353/LICENSE.TXT",
+    "repository": "https://github.com/dotnet/dotnet",
+    "revision": "901ca941248413c79832d2fdbd709da0c4386353",
+    "sourceUrl": "https://github.com/dotnet/dotnet/tree/901ca941248413c79832d2fdbd709da0c4386353",
+    "sourceArchive": null,
+    "packageFile": "microsoft.extensions.dependencyinjection.abstractions.10.0.9.nupkg",
+    "packageSha256": "633429180B2B8CB535F2CD35E8B98CEC33092A69743332A5D5B3CF609FDEAC49",
+    "notices": [
+      "LICENSES/Microsoft.Extensions.DependencyInjection.Abstractions/10.0.9/THIRD-PARTY-NOTICES.TXT",
+      "LICENSES/Microsoft.Extensions.DependencyInjection.Abstractions/10.0.9/upstream-LICENSE.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.Extensions.DependencyInjection",
+    "version": "10.0.9",
+    "scope": "runtime",
+    "authors": "Microsoft",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/dotnet/dotnet/901ca941248413c79832d2fdbd709da0c4386353/LICENSE.TXT",
+    "repository": "https://github.com/dotnet/dotnet",
+    "revision": "901ca941248413c79832d2fdbd709da0c4386353",
+    "sourceUrl": "https://github.com/dotnet/dotnet/tree/901ca941248413c79832d2fdbd709da0c4386353",
+    "sourceArchive": null,
+    "packageFile": "microsoft.extensions.dependencyinjection.10.0.9.nupkg",
+    "packageSha256": "608AA00E49F04EAE3C5FCF0899DADF6AFDED990EAD67020E62C2EDE9D4F8D0CF",
+    "notices": [
+      "LICENSES/Microsoft.Extensions.DependencyInjection/10.0.9/THIRD-PARTY-NOTICES.TXT",
+      "LICENSES/Microsoft.Extensions.DependencyInjection/10.0.9/upstream-LICENSE.TXT"
+    ]
+  },
+  {
+    "id": "Microsoft.NET.StringTools",
+    "version": "17.11.4",
+    "scope": "runtime",
+    "authors": "Microsoft",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/dotnet/msbuild/37eb419ad2c986ac5530292e6ee08e962390249e/LICENSE",
+    "repository": "https://github.com/dotnet/msbuild",
+    "revision": "37eb419ad2c986ac5530292e6ee08e962390249e",
+    "sourceUrl": "https://github.com/dotnet/msbuild/tree/37eb419ad2c986ac5530292e6ee08e962390249e",
+    "sourceArchive": null,
+    "packageFile": "microsoft.net.stringtools.17.11.4.nupkg",
+    "packageSha256": "9567F3637E5643E88A4BD4E9BB3B434E58E017D088391845845126D29D5D5411",
+    "notices": [
+      "LICENSES/Microsoft.NET.StringTools/17.11.4/upstream-LICENSE",
+      "LICENSES/Microsoft.NET.StringTools/17.11.4/notices/THIRDPARTYNOTICES.txt"
+    ]
+  },
+  {
+    "id": "OneOf.SourceGenerator",
+    "version": "3.0.271",
+    "scope": "build-only",
+    "authors": "Harry McIntyre, Damian Romanowski",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/mcintyre321/OneOf/6e02dbe75d0f20f198c640d4c04190a85c5ac9e6/licence.md",
+    "repository": "https://github.com/mcintyre321/OneOf.git",
+    "revision": "6e02dbe75d0f20f198c640d4c04190a85c5ac9e6",
+    "sourceUrl": "https://github.com/mcintyre321/OneOf/tree/6e02dbe75d0f20f198c640d4c04190a85c5ac9e6",
+    "sourceArchive": null,
+    "packageFile": "oneof.sourcegenerator.3.0.271.nupkg",
+    "packageSha256": "1581E5DA2E827BB349AAF4BDDED6D56B3A92EC699817E09EFCBCFAFACA987101",
+    "notices": [
+      "LICENSES/OneOf.SourceGenerator/3.0.271/upstream-licence.md"
+    ]
+  },
+  {
+    "id": "OneOf",
+    "version": "3.0.271",
+    "scope": "runtime",
+    "authors": "Harry McIntyre",
+    "declaredLicense": "",
+    "licenseUrl": "https://raw.githubusercontent.com/mcintyre321/OneOf/6e02dbe75d0f20f198c640d4c04190a85c5ac9e6/licence.md",
+    "repository": "https://github.com/mcintyre321/OneOf.git",
+    "revision": "6e02dbe75d0f20f198c640d4c04190a85c5ac9e6",
+    "sourceUrl": "https://github.com/mcintyre321/OneOf/tree/6e02dbe75d0f20f198c640d4c04190a85c5ac9e6",
+    "sourceArchive": "OneOf-3.0.271-source.zip",
+    "packageFile": "oneof.3.0.271.nupkg",
+    "packageSha256": "B455B2F0983F5D525F54E75D8D7782022CEAFC05258C9AEAE89F0F17A02B6125",
+    "notices": [
+      "LICENSES/OneOf/3.0.271/upstream-licence.md"
+    ]
+  },
+  {
+    "id": "Penumbra.Api",
+    "version": "5.15.1",
+    "scope": "runtime",
+    "authors": "Ottermandias",
+    "declaredLicense": "MIT",
+    "licenseUrl": null,
+    "repository": "https://github.com/Ottermandias/Penumbra.Api",
+    "revision": "3141bb976c61b007af5e2379f1f5dbfe1c973ded",
+    "sourceUrl": "https://github.com/Ottermandias/Penumbra.Api/tree/3141bb976c61b007af5e2379f1f5dbfe1c973ded",
+    "sourceArchive": "Penumbra.Api-5.15.1-source.zip",
+    "packageFile": "penumbra.api.5.15.1.nupkg",
+    "packageSha256": "BEA70D936C5F8833A69CD99E994DB5FE7F6E060F6BD8A37A0756A92B94953B6D",
+    "notices": [
+      "LICENSES/Penumbra.Api/5.15.1/LICENSE-PROVENANCE.txt",
+      "LICENSES/Penumbra.Api/5.15.1/MIT-standard-text.txt"
+    ]
+  },
+  {
+    "id": "SharpYaml",
+    "version": "3.11.0",
+    "scope": "runtime",
+    "authors": "Alexandre Mutel",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/xoofx/SharpYaml/c9122d4fcfe612153e831f5e41db797df70b4317/LICENSE.txt",
+    "repository": "https://github.com/xoofx/SharpYaml",
+    "revision": "c9122d4fcfe612153e831f5e41db797df70b4317",
+    "sourceUrl": "https://github.com/xoofx/SharpYaml/tree/c9122d4fcfe612153e831f5e41db797df70b4317",
+    "sourceArchive": "SharpYaml-3.11.0-source.zip",
+    "packageFile": "sharpyaml.3.11.0.nupkg",
+    "packageSha256": "02F19A3D5C0308F4C005156D241D497E8AE583FF82BA9EC2104E72401596DF7D",
+    "notices": [
+      "LICENSES/SharpYaml/3.11.0/upstream-LICENSE.txt"
+    ]
+  },
+  {
+    "id": "Sylvan.Data.Csv",
+    "version": "1.4.3",
+    "scope": "runtime",
+    "authors": "Mark Pflug",
+    "declaredLicense": "license.txt",
+    "licenseUrl": "https://raw.githubusercontent.com/markpflug/Sylvan/bfe7c4f6e542e1b404e517ff1d30a2c17b12139c/license.txt",
+    "repository": "https://github.com/markpflug/Sylvan",
+    "revision": "bfe7c4f6e542e1b404e517ff1d30a2c17b12139c",
+    "sourceUrl": "https://github.com/markpflug/Sylvan/tree/bfe7c4f6e542e1b404e517ff1d30a2c17b12139c",
+    "sourceArchive": "Sylvan.Data.Csv-1.4.3-source.zip",
+    "packageFile": "sylvan.data.csv.1.4.3.nupkg",
+    "packageSha256": "B6DA03300013A9E24F980B141C0AAACEE606034ACBD77C2CD7AEB799D1AD05F8",
+    "notices": [
+      "LICENSES/Sylvan.Data.Csv/1.4.3/license.txt",
+      "LICENSES/Sylvan.Data.Csv/1.4.3/upstream-license.txt"
+    ]
+  },
+  {
+    "id": "System.IO.Hashing",
+    "version": "10.0.9",
+    "scope": "runtime",
+    "authors": "Microsoft",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://raw.githubusercontent.com/dotnet/dotnet/901ca941248413c79832d2fdbd709da0c4386353/LICENSE.TXT",
+    "repository": "https://github.com/dotnet/dotnet",
+    "revision": "901ca941248413c79832d2fdbd709da0c4386353",
+    "sourceUrl": "https://github.com/dotnet/dotnet/tree/901ca941248413c79832d2fdbd709da0c4386353",
+    "sourceArchive": null,
+    "packageFile": "system.io.hashing.10.0.9.nupkg",
+    "packageSha256": "0E340DAC1D011B19F3676CC4EF60B613DE3144599C24BB0CDEC6CB6E240E1CFB",
+    "notices": [
+      "LICENSES/System.IO.Hashing/10.0.9/THIRD-PARTY-NOTICES.TXT",
+      "LICENSES/System.IO.Hashing/10.0.9/upstream-LICENSE.TXT"
+    ]
+  },
+  {
+    "id": "Unosquare.Swan.Lite",
+    "version": "3.1.0",
+    "scope": "runtime",
+    "authors": "Unosquare,and Contributors to SWAN",
+    "declaredLicense": "",
+    "licenseUrl": "https://raw.githubusercontent.com/unosquare/swan/4b33e5f943a4513124243c0fcf8e9b9f7503b858/LICENSE",
+    "repository": "https://github.com/unosquare/swan",
+    "revision": "4b33e5f943a4513124243c0fcf8e9b9f7503b858",
+    "sourceUrl": "https://github.com/unosquare/swan/tree/4b33e5f943a4513124243c0fcf8e9b9f7503b858",
+    "sourceArchive": "Unosquare.Swan.Lite-3.1.0-source.zip",
+    "packageFile": "unosquare.swan.lite.3.1.0.nupkg",
+    "packageSha256": "3CBF0DDC2A88CFFC24BBCFE6911302DD7F3AF01CAFE3B0B6D3FAC12C18644B7A",
+    "notices": [
+      "LICENSES/Unosquare.Swan.Lite/3.1.0/upstream-LICENSE"
+    ]
+  }
+]

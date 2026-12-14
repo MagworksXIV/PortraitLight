@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd">
+  <metadata>
+    <id>CSVFile</id>
+    <version>3.2.1</version>
+    <title>CSVFile</title>
+    <authors>Ted Spence</authors>
+    <owners>Ted Spence</owners>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <license type="file">docs/LICENSE</license>
+    <licenseUrl>https://aka.ms/deprecateLicenseUrl</licenseUrl>
+    <icon>docs/icons8-spreadsheet-96.png</icon>
+    <projectUrl>https://github.com/tspence/csharp-csv-reader</projectUrl>
+    <description>Tiny and fast CSV and TSV parsing library (40KB) with zero dependencies.  Compatible with DotNetFramework (2.0 onwards) and DotNetCore.</description>
+    <summary>Tiny and fast CSV and TSV parsing library (40KB) with zero dependencies.  Compatible with DotNetFramework (2.0 onwards) and DotNetCore.</summary>
+    <releaseNotes>October 9, 2025
+			
+			* Fix issue with loops during text qualifiers, reported by @AlainBartmanDilaw and @james-perfectserve, fix by james
+			* Update to Net80 for mainstream build, Net50 is no longer relevant</releaseNotes>
+    <copyright>Copyright 2006 - 2025</copyright>
+    <tags>fast csv parser serialization deserialization streaming async</tags>
+    <readme>docs/README.md</readme>
+    <repository type="git" url="https://github.com/tspence/csharp-csv-reader" />
+    <dependencies>
+      <group targetFramework=".NETFramework2.0" />
+      <group targetFramework=".NETFramework4.0" />
+      <group targetFramework=".NETFramework4.5" />
+      <group targetFramework=".NETStandard2.0" />
+      <group targetFramework="net8.0" />
+    </dependencies>
+  </metadata>
+</package>

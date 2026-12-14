@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Portrait Light modifications, 2026; release notices updated 2026-12-13.
+using System.Numerics;
+using System.Text.Json;
+using PortraitLight.Core;
+
+int checks=0;
+void Check(bool ok,string name) { if(!ok) throw new Exception(name); checks++; }
+void Near(Vector3 a,Vector3 b,string name) => Check(Vector3.Distance(a,b)<.0005f,name);
+var subject=new Subject(new(0,1.6f,0),Quaternion.Identity,Vector3.Zero,1.8f);
+var camera=new Vector3(0,1.6f,4);
+foreach(var style in Enum.GetValues<Style>())
+foreach(var alignment in Enum.GetValues<Alignment>())
+foreach(var framing in Enum.GetValues<Framing>())
+foreach(float size in new[]{.45f,1.8f,4f})
+{
+    var s=new Settings{Style=style,Alignment=alignment,Framing=framing};
+    var rig=Lighting.Calculate(subject with {Size=size},camera,Vector3.UnitY,s);
+    Check(rig.Lamps.Length is >=2 and <=3,"lamp budget");
+    foreach(var l in rig.Lamps) Check(float.IsFinite(l.Position.Length()+l.Intensity+l.Range)&&l.Range>0,"finite lamp");
+    var shift=new Vector3(32,-18,5);
+    var moved=Lighting.Calculate(subject with {Head=subject.Head+shift,Body=subject.Body+shift,Size=size},camera+shift,Vector3.UnitY,s);
+    for(int i=0;i<rig.Lamps.Length;i++) Near(rig.Lamps[i].Position+shift,moved.Lamps[i].Position,"translation equivariance");
+}
+foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
+{
+    var q=Quaternion.CreateFromAxisAngle(Vector3.UnitZ,angle);
+    var s=new Settings{Style=Style.Rembrandt};
+    var original=Lighting.Calculate(subject,camera,Vector3.UnitY,s);
+    var rotated=Lighting.Calculate(subject with {Head=Vector3.Transform(subject.Head,q),Rotation=q},Vector3.Transform(camera,q),Vector3.Transform(Vector3.UnitY,q),s);
+    for(int i=0;i<original.Lamps.Length;i++) Near(Vector3.Transform(original.Lamps[i].Position,q),rotated.Lamps[i].Position,"tilted / lying rig rotates with scene");
+}
+var normal=Lighting.Calculate(subject,camera,Vector3.UnitY,new());
+var mirrored=Lighting.Calculate(subject,camera,Vector3.UnitY,new(){Mirror=true});
+for(int i=0;i<normal.Lamps.Length;i++) Near(normal.Lamps[i].Position*new Vector3(-1,1,1),mirrored.Lamps[i].Position,"mirror");
+foreach(var pos in new[]{subject.Head,subject.Head+Vector3.UnitY*4,subject.Head-Vector3.UnitY*4})
+    Check(float.IsFinite(Lighting.Calculate(subject,pos,Vector3.UnitY,new()).Lamps[0].Position.Length()),"degenerate camera basis");
+var off=Lighting.Calculate(subject,camera,Vector3.UnitY,new(){Brightness=0});
+Check(off.Lamps.All(l=>l.Intensity==0),"brightness zero");
+var serialized=JsonSerializer.Serialize(new Settings{Style=Style.Split,Mirror=true,Distance=2});
+var restored=JsonSerializer.Deserialize<Settings>(serialized)!;
+Check(restored.Style==Style.Split&&restored.Mirror&&restored.Distance==2,"preset round trip");
+foreach(float invalid in new[]{float.NaN,float.PositiveInfinity,-1f,6f})
+{
+    bool rejected=false;try{new Settings{Brightness=invalid}.Validate();}catch(ArgumentException){rejected=true;}
+    Check(rejected,"invalid preset rejected");
+}
+var actorA=new object();var actorB=new object();var removedActor=new object();
+Check(SubjectSelection.Resolve(new[]{actorA},(object?)null,Array.Empty<object>())==actorA,"sole actor works without Brio selection");
+Check(SubjectSelection.Resolve(new[]{actorA,actorB},(object?)null,Array.Empty<object>())==null,"multiple actors require a choice");
+Check(SubjectSelection.Resolve(new[]{actorA,actorB},actorB,new[]{actorA})==actorB,"explicit subject persists across Brio selection changes");
+Check(SubjectSelection.Resolve(new[]{actorA,actorB},actorB,Array.Empty<object>())==actorB,"subject persists when light or camera selected");
+Check(SubjectSelection.Resolve(new[]{actorA,actorB},(object?)null,new[]{removedActor,actorB})==actorB,"selected actor after non-scene item resolves");
+Check(SubjectSelection.Resolve(new[]{actorA,actorB},removedActor,new[]{actorA})==actorA,"removed subject resolves selected actor");
+Check(SubjectSelection.Resolve(new[]{actorA,actorB},removedActor,Array.Empty<object>())==null,"removed subject with ambiguous scene needs choice");
+Check(SubjectSelection.Resolve(new[]{actorA},removedActor,Array.Empty<object>())==actorA,"removed subject with sole replacement resolves");
+Check(SubjectSelection.Resolve(Array.Empty<object>(),actorA,new[]{actorA})==null,"scene removal rejects stale references");
+Check(SubjectSelection.Resolve(new[]{actorA,actorB},(object?)null,new[]{actorB,actorA})==actorB,"multi selection honors first selected actor");
+var region=new ColorRegion(.3f,.15f,.7f,.85f);
+byte[] Frame(Vector3 character,Vector3 background,int pitch=400)
+{
+    var data=new byte[pitch*64];
+    for(int y=0;y<64;y++) for(int x=0;x<96;x++) {
+        var c=region.Contains((x+.5f)/96,(y+.5f)/64)?character:background;
+        int i=y*pitch+x*4;
+        data[i]=(byte)Math.Clamp(MathF.Round(c.X*255),0,255);data[i+1]=(byte)Math.Clamp(MathF.Round(c.Y*255),0,255);data[i+2]=(byte)Math.Clamp(MathF.Round(c.Z*255),0,255);data[i+3]=255;
+    }
+    return data;
+}
+foreach(var character in new[]{new Vector3(.6f),AutoColor.Hsv(0,.7f,.8f),AutoColor.Hsv(.3f,.7f,.8f),AutoColor.Hsv(.65f,.7f,.8f)})
+foreach(var background in new[]{new Vector3(.3f),AutoColor.Hsv(0,.6f,.7f),AutoColor.Hsv(.33f,.6f,.7f),AutoColor.Hsv(.66f,.6f,.7f)})
+{
+    var pal=AutoColor.Analyze(Frame(character,background),96,64,400,region);
+    Check(Vector3.Distance(pal.Character,character)<.006f,"character region reads correct padded RGBA rows");
+    Check(Vector3.Distance(pal.Background,background)<.006f,"background excludes character region");
+    Check(pal.CharacterSamples>24 && pal.BackgroundSamples>48,"adequate samples recorded");
+    Check(pal.Key.X>.95f && pal.Key.Y>.95f && pal.Key.Z>.95f,"face key remains near neutral");
+    if(background.X!=background.Y) Check(AutoColor.HueDistance(AutoColor.Hue(pal.Rim),AutoColor.Hue(background))>.35f,"rim separates from chromatic background");
+    var baseRig=Lighting.Calculate(subject,camera,Vector3.UnitY,new());
+    var autoRig=AutoColor.Apply(baseRig,pal,1);
+    var disabled=AutoColor.Apply(baseRig,pal,0);
+    for(int i=0;i<baseRig.Lamps.Length;i++) {
+        Near(autoRig.Lamps[i].Position,baseRig.Lamps[i].Position,"auto color retains geometry");
+        Near(disabled.Lamps[i].Color,baseRig.Lamps[i].Color,"zero auto color strength retains original");
+        Check(autoRig.Lamps[i].Intensity==baseRig.Lamps[i].Intensity,"auto color retains intensity");
+        var c=autoRig.Lamps[i].Color;
+        Check(float.IsFinite(c.Length())&&c.X>=0&&c.Y>=0&&c.Z>=0&&c.X<=1&&c.Y<=1&&c.Z<=1,"palette RGB bounded");
+    }
+}
+foreach(var frame in new[]{Frame(Vector3.Zero,Vector3.Zero),Frame(Vector3.One,Vector3.One)}) {
+    bool rejected=false;try{AutoColor.Analyze(frame,96,64,400,region);}catch(ArgumentException){rejected=true;}
+    Check(rejected,"black or clipped capture rejected instead of inventing palette");
+}
+bool invalidPitch=false;try{AutoColor.Analyze(Frame(new(.6f),new(.3f)),96,64,80,region);}catch(ArgumentException){invalidPitch=true;}
+Check(invalidPitch,"bad row pitch rejected");
+bool invalidRegion=false;try{AutoColor.Analyze(Frame(new(.6f),new(.3f)),96,64,400,new ColorRegion(2,2,3,3));}catch(ArgumentException){invalidRegion=true;}
+Check(invalidRegion,"offscreen subject rejected");
+var autoSettings=JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(new Settings{AutoColor=true,AutoColorStrength=.6f}))!;
+Check(autoSettings.AutoColor&&autoSettings.AutoColorStrength==.6f,"auto color preferences persist");
+Near(LightColorEncoding.ToEngine(Vector3.One),new Vector3(6),"Brio white requires engine RGB six");
+Near(LightColorEncoding.ToEngine(new Vector3(1,.5f,.25f)),new Vector3(6,1.5f,.375f),"Brio channel conversion squares each component");
+Check(MathF.Round(LightColorEncoding.ToDisplay(Vector3.One).X*255)==104,"reproduces reported 104 channel from old unencoded white");
+foreach(var channel in new[]{0f,.05f,.25f,.5f,.8f,1f,1.25f})
+{
+    var display=new Vector3(channel,channel*.7f,channel*.3f);
+    Near(LightColorEncoding.ToDisplay(LightColorEncoding.ToEngine(display)),display,"Brio RGB round trip including HDR");
+}
+foreach(var style in Enum.GetValues<Style>()) {
+    var rig=Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=style});
+    foreach(var lamp in rig.Lamps) Near(LightColorEncoding.ToDisplay(LightColorEncoding.ToEngine(lamp.Color)),lamp.Color,"style RGB matches actual Brio editor");
+}
+var closeupMask=new ColorSampleMask(null,[new(new(-.4f,1.3f),new(1.2f,-.2f),.08f)]);
+var closeupFrame=new byte[96*64*4];
+for(int y=0;y<64;y++) for(int x=0;x<96;x++) {
+    var c=closeupMask.Contains((x+.5f)/96,(y+.5f)/64)?new Vector3(.2f,.3f,.7f):new Vector3(.6f,.45f,.4f);
+    int i=(y*96+x)*4;closeupFrame[i]=(byte)(c.X*255);closeupFrame[i+1]=(byte)(c.Y*255);closeupFrame[i+2]=(byte)(c.Z*255);closeupFrame[i+3]=255;
+}
+bool bboxFailed=false;try{AutoColor.Analyze(closeupFrame,96,64,96*4,new ColorRegion(0,0,1,1));}catch(ArgumentException ex){bboxFailed=ex.Message.Contains("background 0");}
+Check(bboxFailed,"full-frame bounding rectangle reproduces zero background failure");
+var closeupPalette=AutoColor.Analyze(closeupFrame,96,64,96*4,closeupMask);
+Check(closeupPalette.CharacterSamples>=24 && closeupPalette.BackgroundSamples>=48,"offscreen diagonal body keeps visible background samples");
+Check(closeupPalette.Character.Z>closeupPalette.Character.X,"diagonal mask recovers character hue");
+Check(closeupPalette.Background.X>closeupPalette.Background.Z,"diagonal mask recovers background hue");
+Check(!closeupMask.Contains(.95f,.95f),"mask does not consume empty bounding-box corners");
+var perspective=Matrix4x4.CreatePerspectiveFieldOfView(1,16f/9,.1f,100);
+Check(ColorSampleMask.Project(new Vector3(0,0,-2),perspective,out var centerUv)&&Vector2.Distance(centerUv,new(.5f))<.0001f,"projection maps center correctly");
+Check(!ColorSampleMask.Project(new Vector3(0,0,2),perspective,out _),"projection rejects points behind camera");
+if(args.Length==1) {
+    var suppliedMask=new ColorSampleMask(null,[
+        new(new(.74f,.19f),new(.63f,.3f),.085f),
+        new(new(.63f,.3f),new(.38f,.78f),.12f),
+        new(new(.52f,.32f),new(.35f,.34f),.045f),
+        new(new(.35f,.34f),new(.28f,.045f),.045f),
+        new(new(.66f,.4f),new(.75f,.69f),.05f),
+        new(new(.75f,.69f),new(.9f,.48f),.045f)],3834f/2080);
+    var supplied=AutoColor.Analyze(File.ReadAllBytes(args[0]),3834,2080,3834*4,suppliedMask);
+    Check(supplied.CharacterSamples>=24&&supplied.BackgroundSamples>=48,"supplied screenshot accepts an approximate visible body mask");
+    Console.WriteLine($"Screenshot diagnostic: character={supplied.CharacterSamples}, background={supplied.BackgroundSamples}. Manually annotated segments, not a runtime skeleton capture.");
+}
+Check((int)Style.Cinematic==9 && (int)Style.NeonCyberpunk==10 && (int)Style.BlackAndAmber==11,"appended recipe IDs preserve older JSON presets");
+foreach(var recipeStyle in new[]{Style.NeonCyberpunk,Style.BlackAndAmber}) {
+    var recipe=Lighting.Recipe(recipeStyle);recipe.Validate();
+    Check(!recipe.AutoColor,"recipe defaults retain authored colors");
+    var recipeRig=Lighting.Calculate(subject,camera,Vector3.UnitY,recipe);
+    Check(recipeRig.Lamps.Length==3 && recipeRig.Lamps.All(l=>l.Falloff==LightFalloff.Cubic),"recipes have three cubic-falloff lights");
+    var key=recipeRig.Lamps.Single(l=>l.Role=="Key");var rim=recipeRig.Lamps.Single(l=>l.Role=="Rim");
+    if(recipeStyle==Style.NeonCyberpunk) {
+        var fill=recipeRig.Lamps.Single(l=>l.Role=="Fill");
+        Check(key.Position.X<recipeRig.Target.X && fill.Position.X>recipeRig.Target.X,"neon left key and right counterlight");
+        Check(rim.Position.Z<recipeRig.Target.Z && rim.Position.Y>recipeRig.Target.Y,"neon elevated rear highlight");
+    } else {
+        Near(key.Color,Vector3.One,"amber uses neutral facial key");
+        Check(key.Intensity<rim.Intensity && Vector3.Distance(key.Position,recipeRig.Target)<Vector3.Distance(rim.Position,recipeRig.Target),"amber key is dimmer and closer than amber rim");
+        Check(rim.Color.X>rim.Color.Y && rim.Color.Y>rim.Color.Z,"amber rim channel order");
+    }
+    var recipeReloaded=JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(recipe))!;
+    Check(recipeReloaded==recipe,"recipe settings round trip");
+}
+foreach(float hue in new[]{0f,.15f,.35f,.65f,.85f}) {
+    var color=AutoColor.Hsv(hue,.6f,.7f);
+    var sceneMatch=AutoColor.Analyze(Frame(new(.6f),color),96,64,400,new ColorSampleMask(region,[]),ColorMode.MatchScene);
+    Check(AutoColor.HueDistance(AutoColor.Hue(sceneMatch.Rim),hue)<.02f,"match scene rim retains background hue instead of its complement");
+    Check(AutoColor.HueDistance(AutoColor.Hue(sceneMatch.Fill),hue)<.02f,"match scene fill retains background hue");
+    Check(Math.Min(sceneMatch.Key.X,Math.Min(sceneMatch.Key.Y,sceneMatch.Key.Z))>=.939f,"match scene facial key stays restrained");
+}
+var scenePreferences=JsonSerializer.Deserialize<Settings>("{\"Style\":9,\"Brightness\":0.5}")!;
+Check(scenePreferences.ColorMode==ColorMode.SeparateFromBackground && !scenePreferences.CharacterShadows,"old JSON keeps previous color mode and default shadows");
+var extendedPreferences=new Settings{ColorMode=ColorMode.MatchScene,CharacterShadows=true};
+Check(JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(extendedPreferences))==extendedPreferences,"scene mode and shadow preference persist");
+var singleGroup=GroupLighting.Calculate(new[]{subject},camera,Vector3.UnitY,new());
+var singleRig=Lighting.Calculate(subject,camera,Vector3.UnitY,new());
+for(int i=0;i<singleRig.Lamps.Length;i++) Near(singleGroup.Lamps[i].Position,singleRig.Lamps[i].Position,"one-member group equals solo lighting");
+foreach(var style in Enum.GetValues<Style>()) foreach(float span in new[]{.5f,3f,9f}) {
+    var members=new[]{subject with {Head=subject.Head-new Vector3(span,0,0),Body=subject.Body-new Vector3(span,0,0)},
+        subject with {Head=subject.Head+new Vector3(span,0,0),Body=subject.Body+new Vector3(span,0,0),Size=.8f}};
+    var options=new Settings{Style=style,Framing=Framing.HalfBody};
+    var groupRig=GroupLighting.Calculate(members,camera,Vector3.UnitY,options);
+    Check(Math.Abs(groupRig.Target.X)<.0001f,"group centered between members");
+    Check(groupRig.Lamps.Length is >=2 and <=3,"group uses bounded shared rig");
+    foreach(var lamp in groupRig.Lamps) foreach(var member in members)
+        Check(lamp.Range>=Vector3.Distance(lamp.Position,member.Head),"every member head is within nominal light range");
+    var shift=new Vector3(7,-3,12);
+    var shifted=GroupLighting.Calculate(members.Select(m=>m with {Head=m.Head+shift,Body=m.Body+shift}).ToArray(),camera+shift,Vector3.UnitY,options);
+    for(int i=0;i<groupRig.Lamps.Length;i++) Near(groupRig.Lamps[i].Position+shift,shifted.Lamps[i].Position,"group translation equivariance");
+}
+foreach(int count in new[]{0,9}) {
+    bool rejected=false;try{GroupLighting.Calculate(Enumerable.Repeat(subject,count).ToArray(),camera,Vector3.UnitY,new());}catch(ArgumentException){rejected=true;}
+    Check(rejected,"empty and over-limit groups rejected");
+}
+var eightMembers=Enumerable.Range(0,8).Select(i=>subject with {Head=subject.Head+new Vector3(i,0,0),Body=subject.Body+new Vector3(i,0,0)}).ToArray();
+Check(GroupLighting.Calculate(eightMembers,camera,Vector3.UnitY,new()).Lamps.Length==3,"eight-member group accepted");
+var leftMask=new SampleSegment(new(.2f,.2f),new(.2f,.8f),.06f);
+var rightMask=new SampleSegment(new(.8f,.2f),new(.8f,.8f),.06f);
+var unionMask=new ColorSampleMask(null,[leftMask,rightMask]);
+Check(unionMask.Contains(.2f,.5f)&&unionMask.Contains(.8f,.5f)&&!unionMask.Contains(.5f,.5f),"group sample mask includes both actors and leaves the gap as background");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, sampling, RGB, authored recipes, scene colors and group coverage.");

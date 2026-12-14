@@ -1,0 +1,1 @@
+This package declares MIT in its nuspec. No separate upstream license file was supplied at this revision. Author attribution is preserved in the nuspec and DEPENDENCIES.json. MIT-standard-text.txt is the unmodified SPDX template, not a new copyright assertion.

@@ -1,0 +1,17 @@
+.build/
+dist/
+**/bin/
+**/obj/
+
+# Local release downloads; publish these as GitHub Release assets.
+/Brio-PortraitLight/
+/*.zip
+/BUILD.log
+/SOURCE-REBUILD.log
+/SHA256SUMS.txt
+/payload-sha256.json
+/source-sha256.json
+/PRIVACY-REPORT.json
+/RELEASE-STATUS.json
+/VALIDATION.md
+/UPSTREAM-LICENSE-QUESTION.md

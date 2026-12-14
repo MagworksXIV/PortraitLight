@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2012/06/nuspec.xsd">
+  <metadata>
+    <id>Glamourer.Api</id>
+    <version>2.8.2</version>
+    <title>Glamourer.Api</title>
+    <authors>Ottermandias</authors>
+    <license type="expression">MIT</license>
+    <licenseUrl>https://licenses.nuget.org/MIT</licenseUrl>
+    <readme>README.md</readme>
+    <description>Auxiliary functions for Glamourers external API.</description>
+    <copyright>Copyright © 2025</copyright>
+    <repository type="git" url="https://github.com/Ottermandias/Glamourer" commit="7b7ab85941f4ad0ddb950cddb26d771933a17869" />
+    <dependencies>
+      <group targetFramework="net10.0-windows7.0" />
+    </dependencies>
+  </metadata>
+</package>

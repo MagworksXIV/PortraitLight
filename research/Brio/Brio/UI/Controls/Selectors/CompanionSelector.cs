@@ -1,0 +1,120 @@
+﻿using System.Numerics;
+using Brio.Game.Types;
+using Brio.Resources;
+using Brio.UI.Controls.Stateless;
+using Dalamud.Bindings.ImGui;
+using OneOf.Types;
+
+namespace Brio.UI.Controls.Selectors;
+
+public class CompanionSelector(string id) : Selector<CompanionRowUnion>(id)
+{
+    protected override Vector2 MinimumListSize { get; } = new(300, 300);
+
+    protected override float EntrySize => ImGui.GetTextLineHeight() * 3.2f;
+    protected virtual Vector2 IconSize => new(ImGui.GetTextLineHeight() * 3f);
+
+    protected override SelectorFlags Flags { get; } = SelectorFlags.AllowSearch | SelectorFlags.ShowOptions | SelectorFlags.AdaptiveSizing;
+
+
+    private bool _showCompanions = true;
+    private bool _showMounts = true;
+    private bool _showOrnaments = true;
+
+    protected override void PopulateList()
+    {
+        foreach(var companion in GameDataProvider.Instance.FilteredCompanions)
+            AddItem(companion);
+
+        foreach(var mount in GameDataProvider.Instance.FilteredMounts)
+            AddItem(mount);
+
+        foreach(var ornament in GameDataProvider.Instance.FilteredOrnaments)
+            AddItem(ornament);
+
+        AddItem(new None());
+
+    }
+
+    protected override void DrawItem(CompanionRowUnion companionType, bool isHovered)
+    {
+        ImBrio.BorderedGameIcon("icon", companionType, flags: ImGuiButtonFlags.None, size: IconSize);
+    }
+
+    protected override void DrawOptions()
+    {
+        if(ImGui.Checkbox("Minions", ref _showCompanions))
+            UpdateList();
+
+        ImGui.SameLine();
+
+        if(ImGui.Checkbox("Mounts", ref _showMounts))
+            UpdateList();
+
+        ImGui.SameLine();
+
+        if(ImGui.Checkbox("Ornaments", ref _showOrnaments))
+            UpdateList();
+    }
+
+    protected override bool Filter(CompanionRowUnion item, string search)
+    {
+        // Always show none
+        if(item.Value is None)
+            return true;
+
+        bool shouldFilter = item.Match(
+            companion => !_showCompanions,
+            mount => !_showMounts,
+            ornament => !_showOrnaments,
+            none => false
+        );
+
+        if(shouldFilter)
+            return false;
+
+        var searchText = item.Match(
+            companion => $"{GameDataProvider.Instance.GetCompanionName(companion.RowId)} {companion.Plural} {companion.RowId} {companion.Model.RowId}",
+            mount => $"{GameDataProvider.Instance.GetMountName(mount.RowId)} {mount.Plural} {mount.RowId} {mount.ModelChara.RowId}",
+            ornament => $"{GameDataProvider.Instance.GetOrnamentName(ornament.RowId)} {ornament.Plural} {ornament.RowId} {ornament.Model}",
+            none => "none"
+        );
+
+        return searchText.Contains(search, System.StringComparison.InvariantCultureIgnoreCase);
+    }
+
+    protected override int Compare(CompanionRowUnion itemA, CompanionRowUnion itemB)
+    {
+        // None to top
+        if(itemA.Value is None && itemB.Value is not None)
+            return -1;
+
+        if(itemA.Value is not None && itemB.Value is None)
+            return 1;
+
+        // Get name
+        var textA = itemA.Match(
+            companion => GameDataProvider.Instance.GetCompanionName(companion.RowId),
+            mount => GameDataProvider.Instance.GetMountName(mount.RowId),
+            ornament => GameDataProvider.Instance.GetOrnamentName(ornament.RowId),
+            none => ""
+        );
+
+        var textB = itemB.Match(
+            companion => GameDataProvider.Instance.GetCompanionName(companion.RowId),
+            mount => GameDataProvider.Instance.GetMountName(mount.RowId),
+            ornament => GameDataProvider.Instance.GetOrnamentName(ornament.RowId),
+            none => ""
+        );
+
+        // Blank string to bottom
+        if(string.IsNullOrEmpty(textA) && !string.IsNullOrEmpty(textB))
+            return 1;
+
+        if(!string.IsNullOrEmpty(textA) && string.IsNullOrEmpty(textB))
+            return -1;
+
+        // Alphabetical
+        return string.Compare(textA, textB, System.StringComparison.InvariantCultureIgnoreCase);
+    }
+}

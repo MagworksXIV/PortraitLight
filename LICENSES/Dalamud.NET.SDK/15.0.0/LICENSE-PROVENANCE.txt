@@ -1,0 +1,1 @@
+MIT declared by the preserved SDK nuspec. Authors: XIVLauncher and Dalamud contributors. Source revision: https://github.com/goatcorp/Dalamud.NET.Sdk/tree/18377d560976f9b200094b19441710486537433d . No license file supplied in the package; the SPDX MIT template is included without inventing a copyright notice.
