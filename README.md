@@ -2,7 +2,7 @@
 
 Automatic, photography-style lighting for FFXIV GPose. **Portrait Light is an unofficial modified build of [Brio](https://github.com/Etheirys/Brio)**: it contains Brio's posing, camera, light and scene tools plus the lighting assistant. Brio is by Minmoose, Asgard and contributors, who do not support or endorse this build.
 
-Current build: **0.4.0-rc1** (release candidate, Dalamud API 15). It passes 3,006 offline checks and an offline installer-layout check. **It has not been tested in game yet**, so lighting appearance and game compatibility are unconfirmed.
+Current build: **0.4.0-rc1** (release candidate, Dalamud API 15). It passes 3,006 offline checks and an offline installer-layout check. In game it has had one short test so far: it loaded and placed and removed lights without errors. Group lighting, Auto Color, preset import and the Brio conflict check have not been confirmed in game.
 
 ## Install with Dalamud
 
@@ -16,7 +16,7 @@ Current build: **0.4.0-rc1** (release candidate, Dalamud API 15). It passes 3,00
 3. Tick **Enabled**, save, then search for **Portrait Light** in `/xlplugins` and install it.
 4. Enter GPose and run `/portraitlight`.
 
-The address works once the first release has been published. Updates then arrive through the same address.
+Updates arrive through the same address.
 
 ### Portrait Light and official Brio
 

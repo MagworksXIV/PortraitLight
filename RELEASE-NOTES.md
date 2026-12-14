@@ -1,7 +1,8 @@
 # Portrait Light 0.4.0-rc1
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-14. **Not yet tested in game.**
+Release candidate, prepared 2026-12-14. **Tested briefly in game:** it loads, and
+places and removes lights without errors.
 
 ## Changes since 0.3.1-rc2
 
@@ -27,7 +28,8 @@ Portrait Light and enable Brio.
   Retry after the character finishes loading, or use Manual target.
 - Autosave cleanup can fail with "access denied" when save folders are read-only.
 - MessagePack 3.1.7 has advisory GHSA-qhrr-8q5h-9q3h. The affected data type is not used here.
-- Color sampling, recipes, group exposure, character shadows and the Brio conflict check need in-game testing.
+- Color sampling, recipes, group exposure, character shadows, preset import and the Brio conflict check have not
+  been confirmed in game.
 
 ## Source
 
