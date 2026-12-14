@@ -2,7 +2,7 @@
 
 Automatic, photography-style lighting for FFXIV GPose. **Portrait Light is an unofficial modified build of [Brio](https://github.com/Etheirys/Brio)**: it contains Brio's posing, camera, light and scene tools plus the lighting assistant. Brio is by Minmoose, Asgard and contributors, who do not support or endorse this build.
 
-Current build: **0.4.0-rc1** (release candidate, Dalamud API 15). It passes 3,006 offline checks and an offline installer-layout check. In game it has had one short test so far: it loaded and placed and removed lights without errors. Group lighting, Auto Color, preset import and the Brio conflict check have not been confirmed in game.
+Current build: **0.4.0-rc3** (release candidate, Dalamud API 15). It corrects where lights are placed around the head; see [the fix notes](docs/HEAD-AXES-FIX-0.4.0-rc2.md). It also reworks [Rembrandt](docs/REMBRANDT-0.4.0-rc3.md). It passes 6,130 offline checks and an offline installer-layout check. The new placement has not been tested in game. The previous candidate, 0.4.0-rc1, loaded and placed lights in one short test. Group lighting, Auto Color, preset import and the Brio conflict check have not been confirmed in game.
 
 ## Install with Dalamud
 

@@ -1,21 +1,21 @@
-# Portrait Light 0.4.0-rc1
+# Portrait Light 0.4.0-rc3
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-14. **Tested briefly in game:** it loads, and
-places and removes lights without errors.
+Release candidate, prepared 2026-12-14. **The new light placement has not been tested in game.**
 
-## Changes since 0.3.1-rc2
+## Changes since 0.4.0-rc1
 
-- Portrait Light now has its own installer identity (`PortraitLight`) instead of using Brio's, so Dalamud
-  can install and update it from a custom repository.
-- It refuses to start while official Brio is loaded, and warns if Brio is enabled later.
-- Settings, projects, autosaves and temporary files are separate from Brio's. **Import older presets** copies
-  lighting presets from earlier Portrait Light builds without changing them.
-- Support links and copied support information point to the Portrait Light GitHub page.
-- Only the Windows x64 native library is included; files for other systems were never used by the game.
-- License notices now cover the code inside that native library.
+- **Fixed light placement.** The rig read the head's direction wrongly. Depending on the placement mode, the fill
+  landed behind the character or the whole rig was upside down, with the key shining from below.
+- The fill now sits in front, 45 degrees across from the key, where it colors the key's shadows.
+- ThreePoint puts its rim light behind the character on the key side, diagonal to the fill.
+- **Rembrandt reworked.** The key now follows the face instead of the camera and casts the nose shadow that leaves a
+  patch of light under the eye. Auto Light picks the side that shows it, and Mirror switches it. It does not work on
+  Lalafell or most Hrothgar faces. Details: docs/REMBRANDT-0.4.0-rc3.md.
+- With Character shadows on, the fill no longer casts one.
 
-Lighting calculations are unchanged from 0.3.0.
+Saved presets still load, but their lights will move. Reset **Mirror** or a negative key elevation if you used them
+to work around the old placement. Details: docs/HEAD-AXES-FIX-0.4.0-rc2.md.
 
 ## Install
 
@@ -33,5 +33,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc1.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc3.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

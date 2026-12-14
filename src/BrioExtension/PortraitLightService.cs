@@ -139,7 +139,7 @@ public sealed unsafe class PortraitLightService : IDisposable
     private Subject ReadSubject(ActorEntity actor)
     {
         if (!entities.TransformableEntities.Contains(actor)) throw new InvalidOperationException("Subject is no longer in this scene.");
-        if (manual) return new(manualTarget, Quaternion.Identity, manualTarget - Vector3.UnitY*manualSize*.5f, manualSize);
+        if (manual) return new(manualTarget, Quaternion.Identity, manualTarget - Vector3.UnitY*manualSize*.5f, manualSize) { HasFace=false };
         if (!actor.TryGetCapability<SkeletonPosingCapability>(out var skeleton)) throw new InvalidOperationException("No skeleton available. Enable Manual target.");
         var bone=skeleton.GetBone("j_kao", PoseInfoSlot.Character);
         if (bone == null || !bone.Skeleton.IsValid) throw new InvalidOperationException("No head bone available. Enable Manual target.");
@@ -156,7 +156,7 @@ public sealed unsafe class PortraitLightService : IDisposable
         var min=head; var max=head;
         foreach(var p in positions) { min=Vector3.Min(min,p); max=Vector3.Max(max,p); }
         float size=Math.Clamp(Vector3.Distance(min,max),.3f,8);
-        return new(head, Quaternion.Normalize(rotation*bone.LastTransform.Rotation),body,size);
+        return new(head, HeadAxes.ToRig(rotation*bone.LastTransform.Rotation),body,size);
     }
     private ActorEntity[] AvailableSubjects() => entities.TransformableEntities.OfType<ActorEntity>()
         .OrderBy(x => x.GameObject.ObjectIndex).ToArray();
@@ -186,10 +186,12 @@ public sealed unsafe class PortraitLightService : IDisposable
         if (select) ResolveSubject();
         if (!HasTarget) { status=groupMode?"Choose at least one group member.":"Choose a character from Light target above."; follow=false; return; }
         var scenes=manual
-            ? new[]{new Subject(manualTarget,Quaternion.Identity,manualTarget-Vector3.UnitY*manualSize*.5f,manualSize)}
+            ? new[]{new Subject(manualTarget,Quaternion.Identity,manualTarget-Vector3.UnitY*manualSize*.5f,manualSize){HasFace=false}}
             : ActiveTargets().Select(ReadSubject).ToArray();
         var camera=cameras.GetCurrentCamera();
         if (camera == null || !Matrix4x4.Invert(camera->GetViewMatrix(),out var inverse)) throw new InvalidOperationException("Active camera is unavailable.");
+        // Only on Auto Light: pick the side that shows the triangle. Mirror still switches it afterwards.
+        if(select && settings.Style==Style.Rembrandt && settings.Alignment!=Alignment.World && Lighting.RembrandtMirror(scenes[0],inverse.Translation) is bool side) settings.Mirror=side;
         var rig=GroupLighting.Calculate(scenes,inverse.Translation,Vector3.TransformNormal(Vector3.UnitY,inverse),settings);
         if(settings.AutoColor)
         {
@@ -263,7 +265,7 @@ public sealed unsafe class PortraitLightService : IDisposable
             var dto=new LightDTO { FriendlyName=$"Portrait Light / {lamp.Role}", LightType=LightType.PointLight,
                 Transform=new Transform { Position=lamp.Position,Rotation=Quaternion.Identity,Scale=Vector3.One },
                 Color=LightColorEncoding.ToEngine(lamp.Color),Intensity=lamp.Intensity,Range=lamp.Range,Falloff=1,LightAngle=90,FalloffAngle=1,
-                CharacterShadowRange=110,ShadowPlaneNear=.01f,ShadowPlaneFar=Math.Max(17,lamp.Range), IsVisible=!hidden };
+                CharacterShadowRange=110,ShadowPlaneNear=lamp.ShadowNear,ShadowPlaneFar=Math.Max(17,lamp.Range), IsVisible=!hidden };
             if (i>=owned.Count) owned.Add(lighting.SpawnPortraitLight(dto));
             else lighting.LoadLightFromDTO(dto,owned[i]);
             owned[i].RawName=dto.FriendlyName;
@@ -271,7 +273,8 @@ public sealed unsafe class PortraitLightService : IDisposable
             if(owned[i].GameLight.GameLight->RenderLight!=null) {
                 var render=owned[i].GameLight.GameLight->RenderLight;
                 render->FalloffType=lamp.Falloff switch {LightFalloff.Cubic=>FalloffType.Cubic,LightFalloff.Linear=>FalloffType.Linear,_=>FalloffType.Quadratic};
-                if(settings.CharacterShadows) render->LightFlags|=LightFlags.CharaShadow;
+                // A shadowed fill would draw a second nose shadow, so fill never casts one.
+                if(lamp.CastsShadow || (settings.CharacterShadows && lamp.Role!="Fill")) render->LightFlags|=LightFlags.CharaShadow;
                 else render->LightFlags&=~LightFlags.CharaShadow;
                 owned[i].GameLight.Update();
             }
@@ -439,7 +442,11 @@ public sealed unsafe class PortraitLightService : IDisposable
                 }
             }
             int style=(int)settings.Style;
-            if(ImGui.Combo("Lighting style",ref style,Enum.GetNames<Style>(),Enum.GetValues<Style>().Length)) { settings.Style=(Style)style; changed=true; }
+            if(ImGui.Combo("Lighting style",ref style,Enum.GetNames<Style>(),Enum.GetValues<Style>().Length)) {
+                // Follow the new style's usual key height unless it was adjusted by hand.
+                if(settings.Elevation==Lighting.DefaultElevation(settings.Style)) settings.Elevation=Lighting.DefaultElevation((Style)style);
+                settings.Style=(Style)style; changed=true;
+            }
             ImGui.TextWrapped(Lighting.Descriptions[style]);
             if(settings.Style is Style.NeonCyberpunk or Style.BlackAndAmber) {
                 if(ImGui.Button("Load recommended recipe defaults")) {
@@ -447,6 +454,7 @@ public sealed unsafe class PortraitLightService : IDisposable
                 }
                 ImGui.TextWrapped("Recipe defaults use fixed colors with Auto Color off. Enable Auto Color to deliberately recolor the recipe.");
             }
+            if(settings.Style==Style.Rembrandt) ImGui.TextWrapped("The key always casts character shadows in this style, because the nose shadow draws the triangle. Auto Light picks the side that faces the camera; use Mirror to switch. If the triangle is faint, lower Fill amount and the GPose ambient light.");
             bool shadows=settings.CharacterShadows;
             if(ImGui.Checkbox("Character shadows (experimental)",ref shadows)) {settings.CharacterShadows=shadows;changed=true;}
             if(settings.CharacterShadows) ImGui.TextWrapped("Requests Brio's character-shadow flag. Actual point-light shadows depend on the renderer and require an in-game check.");

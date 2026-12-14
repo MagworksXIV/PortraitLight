@@ -37,18 +37,46 @@ public sealed record Settings
             throw new ArgumentException("Preset values exceed supported limits.");
     }
 }
-public sealed record Subject(Vector3 Head, Quaternion Rotation, Vector3 Body, float Size);
+public sealed record Subject(Vector3 Head, Quaternion Rotation, Vector3 Body, float Size)
+{
+    // False for a manual target, where the direction of the face is unknown.
+    public bool HasFace { get; init; } = true;
+}
 public sealed record Lamp(string Role, Vector3 Position, Vector3 Color, float Intensity, float Range)
 {
     public LightFalloff Falloff { get; init; } = LightFalloff.Quadratic;
+    public bool CastsShadow { get; init; }
+    public float ShadowNear { get; init; } = .01f;
 }
 public sealed record Rig(Vector3 Target, Vector3 Front, Vector3 Up, Lamp[] Lamps);
 
+public static class HeadAxes
+{
+    // The game's head bone (j_kao) points +X out of the face, +Y down and +Z to the character's left.
+    // Rig math expects +Z forward and +Y up. This half turn about X+Z converts between them.
+    private static readonly Quaternion BoneFromRig = new(MathF.Sqrt(.5f), 0, MathF.Sqrt(.5f), 0);
+    public static Quaternion ToRig(Quaternion bone) => Quaternion.Normalize(bone * BoneFromRig);
+}
+
 public static class Lighting
 {
+    public static float DefaultElevation(Style style) => style == Style.Rembrandt ? 35 : 25;
+    // The Rembrandt triangle depends on the angle between the key and the nose, so its key follows the face
+    // even when the rest of the rig follows the camera. Fixed world placement and manual targets have no face to follow.
+    private static bool FollowsFace(Subject subject, Settings s) =>
+        s.Style == Style.Rembrandt && s.Alignment != Alignment.World && subject.HasFace;
+    // The triangle falls on the cheek away from the key. Returns the Mirror value that turns that cheek toward
+    // the camera, or null when the face is close to front-on and either side works.
+    public static bool? RembrandtMirror(Subject subject, Vector3 camera)
+    {
+        if (!subject.HasFace || subject.Rotation.LengthSquared() < 1e-8f) return null;
+        var toCamera = Vector3.Transform(camera - subject.Head, Quaternion.Inverse(Quaternion.Normalize(subject.Rotation)));
+        float yaw = MathF.Atan2(toCamera.X, toCamera.Z) * 180 / MathF.PI;
+        return MathF.Abs(yaw) < 10 ? null : yaw > 0;
+    }
     public static readonly string[] Descriptions = [
-        "Key models the face; fill lifts shadows; rim separates the silhouette.",
-        "Elevated side key aims for a triangle on the far cheek. Adjust against the rendered shadow.",
+        "Key lights the face; fill sits in front on the other side and colors the key's shadows; rim behind the key side separates the silhouette.",
+        "Side key that follows the face, so the nose shadow leaves a triangle of light on the far cheek. Strong ambient light can hide it.",
         "Off-center key aims for a small nose shadow separated from the cheek shadow.",
         "Centered elevated key aims for a small shadow below the nose.",
         "Butterfly key with weaker lower fill for a beauty portrait.",
@@ -71,7 +99,7 @@ public static class Lighting
         var rotation = subject.Rotation.LengthSquared() > 1e-8f ? Quaternion.Normalize(subject.Rotation) : Quaternion.Identity;
         var up = s.Alignment == Alignment.World ? Vector3.UnitY :
             Unit(Vector3.Transform(Vector3.UnitY, rotation), Unit(cameraUp, Vector3.UnitY));
-        var front = s.Alignment switch {
+        var front = FollowsFace(subject, s) ? Vector3.Transform(Vector3.UnitZ, rotation) : s.Alignment switch {
             Alignment.Subject => Vector3.Transform(Vector3.UnitZ, rotation),
             Alignment.World => Vector3.UnitZ,
             _ => Unit(camera - subject.Head, Vector3.UnitZ)
@@ -118,16 +146,28 @@ public static class Lighting
             Style.Butterfly or Style.Clamshell => 0f, _ => 40f };
         if (s.Style != Style.Rim) Add("Key", keyAngle, s.Elevation, 1,
             s.Style == Style.Cinematic ? neutral * new Vector3(1,.65f,.4f) : null);
+        // Keep the key's angle measured at the face for every framing; the wider framings aim lower on the body.
+        if (s.Style == Style.Rembrandt) lamps[0] = lamps[0] with {
+            Position = lamps[0].Position - target + subject.Head,
+            Range = lamps[0].Range + Vector3.Distance(target, subject.Head),
+            CastsShadow = true,
+            // A shadow plane very close to the light leaves little depth precision for something as small as a nose.
+            ShadowNear = Math.Clamp(distance * .15f, .05f, .5f) };
         float fill = s.Style switch { Style.LowKey or Style.Split or Style.Rim => s.Fill * .15f,
-            Style.HighKey => .65f + s.Fill*.35f, _ => s.Fill };
-        Add("Fill", s.Style == Style.Clamshell ? 0 : -25, s.Style == Style.Clamshell ? -25 : 5, fill);
-        Add("Rim", -145, 20, s.Style == Style.Butterfly || s.Style == Style.Split ? 0 : s.Rim,
+            Style.HighKey => .65f + s.Fill*.35f, Style.Rembrandt => s.Fill * .5f, _ => s.Fill };
+        // Fill stays in front, across from the key, so it lands on the shadows the key casts.
+        float fillAngle = s.Style switch { Style.Clamshell => 0f, Style.Butterfly => -25f, _ => -45f };
+        Add("Fill", fillAngle, s.Style == Style.Clamshell ? -25 : 5, fill);
+        // These place the rim behind the key side, diagonal to the fill. Rembrandt also needs it there
+        // to keep the shadowed side of the head dark.
+        bool keySideRim = s.Style is Style.ThreePoint or Style.Rembrandt;
+        Add("Rim", keySideRim ? 145 : -145, keySideRim ? 35 : 20, s.Style == Style.Butterfly || s.Style == Style.Split ? 0 : s.Rim,
             s.Style == Style.Cinematic ? new Vector3(.35f,.65f,1) : null);
         return new(target, front, up, lamps.ToArray());
     }
     public static Settings Recipe(Style style) => style switch {
         Style.NeonCyberpunk => new Settings {Style=style,Brightness=.65f,Fill=.65f,Rim=.9f,Distance=.75f,Elevation=15,AutoColor=false},
         Style.BlackAndAmber => new Settings {Style=style,Brightness=.7f,Fill=.35f,Rim=.8f,Distance=.8f,Elevation=15,AutoColor=false},
-        _=>new Settings{Style=style}
+        _=>new Settings{Style=style,Elevation=DefaultElevation(style)}
     };
 }

@@ -12,6 +12,13 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Installing and then updating through the custom repository keeps settings and presets.
 - Disabling and deleting Portrait Light succeeds without leftover-file errors.
 
+## Light placement (0.4.0-rc3)
+
+- ThreePoint, both moving placement modes: key high in front, fill in front on the other side, rim behind on the key side.
+- Turn and tilt the head, and turn the character away from the camera. The key stays above the face.
+- Rembrandt, ambient light low: a patch of light under the eye on the shadowed side, with the head straight on and turned about 30° each way. The key reads `character shadows: True`.
+- Rembrandt after Mirror: the patch moves to the other cheek. Repeat with half-body and full-body framing.
+
 ## Lighting
 
 1. Verify `/portraitlight` opens once and Brio's usual controls remain usable.

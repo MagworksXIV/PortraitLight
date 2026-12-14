@@ -30,6 +30,70 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
     var rotated=Lighting.Calculate(subject with {Head=Vector3.Transform(subject.Head,q),Rotation=q},Vector3.Transform(camera,q),Vector3.Transform(Vector3.UnitY,q),s);
     for(int i=0;i<original.Lamps.Length;i++) Near(Vector3.Transform(original.Lamps[i].Position,q),rotated.Lamps[i].Position,"tilted / lying rig rotates with scene");
 }
+// Head bone data from Brio's T-pose: the bone's own axes are not forward/up, which once put the key
+// below the face and the fill behind it.
+var headBone=new Quaternion(0.70702f,-0.00001f,0.7072f,0.00015f);
+var boneHead=new Vector3(0.00011f,1.61397f,0.04387f);var boneEyes=new Vector3(0.00011f,1.64797f,0.08186f);
+var boneLeftEye=new Vector3(0.02641f,1.64797f,0.08187f);
+foreach(var turn in new[]{0f,.7f,1.57f,3.1f,-2f})
+foreach(var tilt in new[]{0f,.35f,-.35f})
+{
+    var pose=Quaternion.CreateFromAxisAngle(Vector3.UnitY,turn)*Quaternion.CreateFromAxisAngle(Vector3.UnitX,tilt);
+    var rotation=HeadAxes.ToRig(pose*headBone);
+    var faceFront=Vector3.Transform(Vector3.UnitZ,pose);var faceUp=Vector3.Transform(Vector3.UnitY,pose);var faceLeft=Vector3.Transform(Vector3.UnitX,pose);
+    Check(Vector3.Distance(Vector3.Transform(Vector3.UnitZ,rotation),faceFront)<.01f,"head forward leaves the face");
+    Check(Vector3.Distance(Vector3.Transform(Vector3.UnitY,rotation),faceUp)<.01f,"head up points to the crown");
+    Check(Vector3.Dot(Vector3.Transform(boneEyes-boneHead,pose),Vector3.Transform(Vector3.UnitZ,rotation))>0,"eyes are in front of the head bone");
+    Check(Vector3.Dot(Vector3.Transform(boneLeftEye-boneEyes,pose),Vector3.Transform(Vector3.UnitX,rotation))>0,"left eye is on the rig's positive side");
+    var actor=new Subject(new(2,1.6f,-3),rotation,new(2,0,-3),1.8f);
+    // Looking straight into the camera, both moving placements must agree.
+    foreach(var alignment in new[]{Alignment.Camera,Alignment.Subject})
+    foreach(var style in Enum.GetValues<Style>())
+    {
+        var rig=Lighting.Calculate(actor,actor.Head+faceFront*4,faceUp,new Settings{Style=style,Alignment=alignment,Elevation=Lighting.DefaultElevation(style)});
+        Vector3 Offset(string role)=>Vector3.Normalize(rig.Lamps.Single(l=>l.Role==role).Position-rig.Target);
+        var fill=Offset("Fill");
+        if(style is Style.NeonCyberpunk or Style.BlackAndAmber) continue; // Authored recipes use a side counterlight.
+        Check(Vector3.Dot(fill,faceFront)>.6f,"fill is in front of the face");
+        Check(Vector3.Dot(Offset("Rim"),faceFront)<-.5f&&Vector3.Dot(Offset("Rim"),faceUp)>.2f,"rim is behind and above");
+        if(style==Style.Rim) continue;
+        var key=Offset("Key");
+        Check(Vector3.Dot(key,faceUp)>.35f,"key is above the face");
+        if(style is not (Style.Butterfly or Style.Clamshell)) Check(Vector3.Dot(key,faceLeft)*Vector3.Dot(fill,faceLeft)<0,"fill is across from the key");
+        if(style is Style.ThreePoint or Style.Rembrandt) Check(Vector3.Dot(key,faceLeft)*Vector3.Dot(Offset("Rim"),faceLeft)>0,"key-side rim is diagonal to the fill");
+    }
+}
+Check(Lighting.Recipe(Style.Rembrandt).Elevation==35&&Lighting.Recipe(Style.Loop).Elevation==25,"Rembrandt default key height");
+// Rembrandt: the key must hold its angle to the face whatever the camera, framing or head direction.
+foreach(var turn in new[]{0f,1.2f,-2.4f})
+foreach(var pitch in new[]{0f,.3f})
+foreach(var framing in Enum.GetValues<Framing>())
+foreach(var alignment in new[]{Alignment.Camera,Alignment.Subject})
+foreach(float yaw in new[]{-50f,-30f,-5f,0f,5f,30f,50f})
+{
+    var head=Quaternion.CreateFromAxisAngle(Vector3.UnitY,turn)*Quaternion.CreateFromAxisAngle(Vector3.UnitX,pitch);
+    var actor=new Subject(new(4,1.6f,1),head,new(4,0,1),1.8f);
+    var eye=actor.Head+3*Vector3.Transform(Vector3.UnitZ,head*Quaternion.CreateFromAxisAngle(Vector3.UnitY,yaw*MathF.PI/180));
+    var mirror=Lighting.RembrandtMirror(actor,eye);
+    Check(Math.Abs(yaw)<10?mirror==null:mirror==(yaw>0),"triangle side faces the camera");
+    var rig=Lighting.Calculate(actor,eye,Vector3.UnitY,Lighting.Recipe(Style.Rembrandt) with {Framing=framing,Alignment=alignment,Mirror=mirror??false});
+    var key=rig.Lamps.Single(l=>l.Role=="Key");
+    var local=Vector3.Normalize(Vector3.Transform(key.Position-actor.Head,Quaternion.Inverse(head)));
+    Check(Math.Abs(MathF.Asin(local.Y)*180/MathF.PI-35)<.1f,"Rembrandt key height is measured at the face");
+    Check(Math.Abs(Math.Abs(MathF.Atan2(local.X,local.Z)*180/MathF.PI)-50)<.1f,"Rembrandt key stays 50 degrees from the nose");
+    if(mirror!=null) Check(MathF.Sign(local.X)!=MathF.Sign(yaw),"key is on the far side, so the shadowed cheek is visible");
+    Check(key.Range>=Vector3.Distance(key.Position,actor.Body),"Rembrandt key reaches the body");
+    Check(key.CastsShadow&&key.ShadowNear is >.01f and <=.5f&&key.ShadowNear<Vector3.Distance(key.Position,actor.Head)/2,"Rembrandt key casts the nose shadow");
+    Check(rig.Lamps.Where(l=>l.Role!="Key").All(l=>!l.CastsShadow),"fill and rim add no second nose shadow");
+    Check(rig.Lamps.Single(l=>l.Role=="Fill").Intensity is >0 and <.2f,"Rembrandt fill leaves the shadow side dark");
+}
+var blind=subject with {HasFace=false};
+Check(Lighting.RembrandtMirror(blind,camera)==null,"manual target keeps the chosen side");
+var sideCamera=subject.Head+Vector3.UnitX*4;
+Near(Vector3.Normalize(Lighting.Calculate(blind,sideCamera,Vector3.UnitY,new(){Style=Style.Rembrandt}).Front),Vector3.UnitX,"manual target stays camera-relative");
+Near(Lighting.Calculate(subject,sideCamera,Vector3.UnitY,new(){Style=Style.Rembrandt,Alignment=Alignment.World}).Front,Vector3.UnitZ,"fixed placement ignores the face");
+Near(Vector3.Normalize(Lighting.Calculate(subject,sideCamera,Vector3.UnitY,new(){Style=Style.Loop}).Front),Vector3.UnitX,"other styles stay camera-relative");
+foreach(var style in Enum.GetValues<Style>().Where(x=>x!=Style.Rembrandt)) Check(Lighting.Calculate(subject,camera,Vector3.UnitY,new(){Style=style}).Lamps.All(l=>!l.CastsShadow&&l.ShadowNear==.01f),"other styles keep their shadow settings");
 var normal=Lighting.Calculate(subject,camera,Vector3.UnitY,new());
 var mirrored=Lighting.Calculate(subject,camera,Vector3.UnitY,new(){Mirror=true});
 for(int i=0;i<normal.Lamps.Length;i++) Near(normal.Lamps[i].Position*new Vector3(-1,1,1),mirrored.Lamps[i].Position,"mirror");
@@ -227,4 +291,4 @@ finally
         Directory.Delete(importRoot,true);
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, sampling, RGB, authored recipes, scene colors, group coverage, installer identity and preset import.");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, Rembrandt, sampling, RGB, authored recipes, scene colors, group coverage, installer identity and preset import.");

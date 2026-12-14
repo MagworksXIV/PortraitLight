@@ -1,5 +1,5 @@
 {
-  "release": "0.4.0-rc1",
+  "release": "0.4.0-rc3",
   "preparedDate": "2026-12-14",
   "upstreamBrio": {
     "repository": "https://github.com/Etheirys/Brio",
@@ -12,11 +12,11 @@
   "dotnetSdk": "10.0.401",
   "dalamudFileVersion": "15.0.4.3",
   "dalamudApi": 15,
-  "testsPassed": 3006,
+  "testsPassed": 6130,
   "runtimeVerified": false,
-  "changes": "Distinct PortraitLight installer identity, official Brio conflict guard, separate configuration and temporary folders, preset import, fork support links, original icon, win-x64-only native runtime, native component notices, Dalamud feed tooling. Lighting calculations unchanged from 0.3.0.",
+  "changes": "Distinct PortraitLight installer identity, official Brio conflict guard, separate configuration and temporary folders, preset import, fork support links, original icon, win-x64-only native runtime, native component notices, Dalamud feed tooling. 0.4.0-rc2 (unpublished) corrects head-bone axes, fill angle and three-point rim. 0.4.0-rc3 reworks Rembrandt.",
   "licenseConflict": "Upstream root LICENSE GPLv3 and AGPLv3 footer in Brio.cs, both retained unchanged. See NOTICE.md.",
   "nativeProvenanceLimit": "Original Cargo.lock unavailable. Components recovered from the shipped win-x64 binary; see LICENSES/Blake3-native/NATIVE-COMPONENTS.json for confirmed and inferred versions.",
   "installerInternalName": "PortraitLight",
-  "assemblyVersion": "0.4.0.1"
+  "assemblyVersion": "0.4.0.3"
 }
