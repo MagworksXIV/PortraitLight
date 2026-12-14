@@ -2,7 +2,7 @@
 
 ## Try the fixed recipes first
 
-Unload the old development preview, extract the new ZIP to a separate folder and update its developer-plugin path to the new `Brio.dll`. Keep normal Brio disabled. Verify the window says 0.3.0. Keep 0.2.3 as rollback.
+Verify the window says 0.3.0. Keep 0.2.3 as rollback.
 
 Select a Light target and Reference camera. Choose **NeonCyberpunk** or **BlackAndAmber** under Lighting style, then click **Load recommended recipe defaults**, followed by **Auto Light / Recalculate**. The defaults button intentionally restores that recipe's settings and turns Auto Color off so the original palette can be evaluated. Reference camera selection activates the chosen Brio view; wait for that view before recalculating.
 
@@ -44,11 +44,11 @@ The two new recipes select Brio's existing Cubic falloff enum, while older style
 - [Group Shots](https://www.gposingway.org/articles/019ecde1-89da-7ac5-a59b-4dfac8f77dea/how-to-group-shots): coverage and falloff concerns motivated a shared group rig and range checks.
 - [GPosing Dark-skinned characters](https://www.gposingway.org/articles/019ecde1-ae45-7f05-91ac-561c76d55229/gpose-guide-dark-skinned-characters): reinforces using placement and separation rather than simply raising global brightness. Automatic face-exposure protection and per-person exposure balancing are not implemented in this release.
 
-The source articles were reviewed in this chat. They are artistic references, not evidence of current plugin API behavior. Existing Brio code supplies the verified implementation interfaces. The broader studio-builder/composition/particle-capture ideas remain separate future work.
+The source articles are artistic references, not evidence of current plugin API behavior. Existing Brio code supplies the verified implementation interfaces. The broader studio-builder/composition/particle-capture ideas remain separate future work.
 
 ## Evidence
 
-The normal suite passes **2,996 offline assertions** across all 12 styles, previous selection/RGB/close-up cases, exact recipe arrangements and default serialization, both color intentions, group sizes/centers/ranges, single-member equivalence, translation invariance, invalid group limits and disjoint group masks. The optional screenshot diagnostic adds one assertion using manually annotated body segments, not runtime skeleton data. Full logs and upstream provenance are packaged in `evidence`.
+The normal suite passes **2,996 offline assertions** across all 12 styles, previous selection/RGB/close-up cases, exact recipe arrangements and default serialization, both color intentions, group sizes/centers/ranges, single-member equivalence, translation invariance, invalid group limits and disjoint group masks. The optional screenshot diagnostic adds one assertion using manually annotated body segments, not runtime skeleton data.
 
 Built and offline checked are distinct from runtime verified. No current in-game test was performed for 0.3.0. The sampler still needs a fresh in-game capture with sampling guides, and group exposure/recipe appearance must be assessed on real characters/materials. The upstream MessagePack warning remains unchanged; autosave cleanup/ReadOnly attributes are not modified.
 

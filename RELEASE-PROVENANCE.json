@@ -1,5 +1,5 @@
 {
-  "release": "0.3.1-rc2",
+  "release": "0.4.0-rc1",
   "preparedDate": "2026-12-14",
   "upstreamBrio": {
     "repository": "https://github.com/Etheirys/Brio",
@@ -12,11 +12,11 @@
   "dotnetSdk": "10.0.401",
   "dalamudFileVersion": "15.0.4.3",
   "dalamudApi": 15,
-  "testsPassed": 2996,
+  "testsPassed": 3006,
   "runtimeVerified": false,
-  "changes": "GPL notices, preserved dependency credits/license texts and source archives, explicit fork identity, in-plugin legal notices, local dependency feed, lock files and release verification scripts. Lighting algorithms unchanged from 0.3.0. Privacy revision: neutral compiler path mapping; source-control/SourceLink/source embedding disabled; refreshed candidate identity; recursive release privacy scanner and documentation.",
-  "licenseConflict": "Upstream root LICENSE GPLv3 versus AGPLv3 footer in Brio.cs, retained unchanged.",
-  "nativeProvenanceLimit": "Published Blake3 native binaries have no accompanying Cargo.lock. Declared primary crate sources included; historical transitive provenance not certified.",
-  "brioDllSha256": "F906E55F2E8641FD6F3781020713BC473B7707D9F01AFB3B0D942BE25C1EBE30",
-  "coreDllSha256": "83BE9EF282AC98B0D3AF08B668211EEB2BA6B241C4FC60571C9DF4F3A0C820E4"
+  "changes": "Distinct PortraitLight installer identity, official Brio conflict guard, separate configuration and temporary folders, preset import, fork support links, original icon, win-x64-only native runtime, native component notices, Dalamud feed tooling. Lighting calculations unchanged from 0.3.0.",
+  "licenseConflict": "Upstream root LICENSE GPLv3 and AGPLv3 footer in Brio.cs, both retained unchanged. See NOTICE.md.",
+  "nativeProvenanceLimit": "Original Cargo.lock unavailable. Components recovered from the shipped win-x64 binary; see LICENSES/Blake3-native/NATIVE-COMPONENTS.json for confirmed and inferred versions.",
+  "installerInternalName": "PortraitLight",
+  "assemblyVersion": "0.4.0.1"
 }

@@ -1,1 +1,16 @@
-The pinned Blake3.NET source declares blake3 1.8.2 and libc 0.2.178, with the rayon feature. Their source crates and license texts are included. The NuGet package does not provide the Cargo.lock used for its prebuilt native runtimes. Do not treat these requirement versions as verified binary dependency versions; historical native transitive provenance remains a release audit limitation.
+Native component record for blake3_dotnet.dll (win-x64), from the Blake3 2.2.1 NuGet package.
+
+The package does not include the Cargo.lock used for its native build. The component list here was
+recovered from the shipped file instead:
+
+- Confirmed: the binary contains source locations naming blake3 1.8.2, rayon-core 1.13.0,
+  crossbeam-deque 0.8.6, crossbeam-epoch 0.9.18 and rustc-demangle 0.1.26, and the Rust compiler
+  commit ded5c06cf21d2b93bffd5d884aa6e96934ee4234 (Rust 1.92.0).
+- Inferred: arrayref, arrayvec, cfg-if, constant_time_eq, crossbeam-utils and libc are required by
+  those crates or by Blake3.NET but leave no version text. The listed versions were the only current
+  compatible releases between the last native source change (2025-12-24) and the package build
+  (2026-03-12).
+
+Every listed crate and the Rust standard library use permissive licenses. Their license texts are in
+this folder and NATIVE-COMPONENTS.json records the versions and hashes. The inferred versions are not
+proof of the original Cargo.lock. Native files for other systems are not shipped.

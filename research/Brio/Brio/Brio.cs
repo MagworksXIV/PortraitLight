@@ -1,5 +1,5 @@
 // Portrait Light modified version: source-integrated lighting and release notices.
-// Modification dates: 2026-10-23 through 2026-12-13. See NOTICE.md; upstream notices retained.
+// Modification dates: 2026-10-23 through 2026-12-14. See NOTICE.md; upstream notices retained.
 using Brio.Config;
 using Brio.Core;
 using Brio.Entities;
@@ -43,6 +43,7 @@ using System.Threading;
 using System.Threading.Tasks;
 
 using static Brio.Core.Win32;
+using PluginIdentity = global::PortraitLight.Core.PluginIdentity;
 
 namespace Brio;
 
@@ -55,6 +56,7 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
 
     private readonly IDalamudPluginInterface _pluginInterface = pluginInterface;
     private static ServiceProvider? _services = null;
+    private global::Brio.PortraitLight.BrioConflictGuard? _conflictGuard;
 
     public static IPluginLog Log { get; private set; } = null!;
     public static IFramework Framework { get; private set; } = null!;
@@ -80,6 +82,11 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
             try
             {
                 Log.Info($"Starting {Name}...");
+                Log.Info($"Portrait Light {PluginIdentity.Release}: unofficial modified Brio build");
+
+                // Must run before any service creates a native hook.
+                _conflictGuard = new(_pluginInterface, Log, NotificationManager);
+                _conflictGuard.ThrowIfBrioIsLoaded();
 
                 using(Diagnostics.MeasureTime(ref _perfTracker.Trace, logOnDispose: true, logLabel: "StartUp"))
                 {
@@ -90,6 +97,18 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
 
                     Framework.RunOnTick(() =>
                     {
+                        if(_services is null)
+                            return;
+
+                        if(_conflictGuard.BlocksStartup())
+                        {
+                            _services.Dispose();
+                            _services = null;
+                            return;
+                        }
+
+                        _conflictGuard.WatchForLateConflict();
+
                         // Initialize the singletons
                         foreach(var service in serviceCollection)
                         {
@@ -141,6 +160,8 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
     {
         await Framework.RunOnFrameworkThread(() =>
         {
+            _conflictGuard?.Dispose();
+
             foreach(var service in _services?.GetServices<IDisposable>() ?? [])
             {
                 try
@@ -155,6 +176,7 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
                 }
             }
             _services?.Dispose();
+            _services = null;
 
             Log.Info($"Disposed {Name}!");
         });
@@ -379,9 +401,11 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
 
         StringBuilder sb = new();
 
-        sb.AppendLine("## Brio Support Information");
+        sb.AppendLine("## Portrait Light Support Information");
         sb.AppendLine();
-        sb.AppendLine($"> **`Brio Version:              `** {ConfigurationService.s_version}");
+        sb.AppendLine($"> Unofficial modified Brio build {PluginIdentity.Release}. Report problems to {PluginIdentity.IssuesUrl}, not to the Brio developers.");
+        sb.AppendLine();
+        sb.AppendLine($"> **`Portrait Light Version:    `** {ConfigurationService.s_version}");
         sb.AppendLine($"> **`API Version:               `** {MajorAPIVersion}.{MinorAPIVersion}");
         sb.AppendLine($"> **`Dalamud Version:           `** {plugininterface!.GetDalamudVersion().ToString()}");
         sb.AppendLine($"> **`Game Data:                 `** {(gamedata!.HasModifiedGameDataFiles ? "Modified" : "Unmodified")}");

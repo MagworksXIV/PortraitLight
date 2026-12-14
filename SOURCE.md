@@ -1,6 +1,6 @@
 # Corresponding source and rebuilding
 
-Release candidate: **0.3.1-rc2**, prepared 2026-12-14.
+Release candidate: **0.4.0-rc1**, prepared 2026-12-14.
 
 The source archive includes the complete modified Brio checkout (without Git
 history), the materialized Brio.API submodule, src/, tests/, scripts/, project
@@ -27,7 +27,7 @@ lock files. No Git checkout or submodule initialization is needed. Output is
 research/Brio/Brio/bin/Release; the script also runs the console regression checks.
 
 Package with `./scripts/package.ps1`. Existing releases are never overwritten.
-`./scripts/verify-release.ps1 -ReleaseName 0.3.1-rc2` checks both archives, every
+`./scripts/verify-release.ps1 -ReleaseName 0.4.0-rc1` checks both archives, every
 payload/source hash, notice coverage and excluded private/build files.
 
 ## Dependency sources
@@ -47,13 +47,24 @@ record and its source snapshot is included.
 The dependency audit records this limit. Build-only tools are identified
 separately from runtime libraries.
 
+## Installer identity and feed
+
+The plugin assembly, manifest, dependency file and `InternalName` are all `PortraitLight`. The C# root
+namespace remains `Brio` because embedded resources are looked up by that name. Change the version in
+`Brio.csproj`, `PortraitLight.json` and `src/PortraitLight.Core/PluginIdentity.cs` together; packaging
+stops if the first two disagree.
+
+After packaging, check that the ZIP loads in the layout Dalamud expects:
+
+```powershell
+dotnet run --project tests/InstallerCheck -- dist/0.4.0-rc1/PortraitLight-0.4.0-rc1.zip PortraitLight 0.4.0.1 'C:/path/to/Dalamud'
+```
+
+`./scripts/make-feed.ps1 -ReleaseName 0.4.0-rc1` writes `repo.json` from the manifest inside that ZIP.
+`-CheckOnly` confirms that an existing `repo.json` still matches.
+
 ## Distribution
 
-Keep the matching binary and source assets together, preserve their names and
-SHA256SUMS.txt, and link the source immediately next to the binary on the release
-page. See NOTICE.md for the upstream licensing inconsistency and publication
-hold. The package is a reviewable release candidate, not a claim of complete
-legal clearance or current in-game validation.
-
-
-
+Keep the matching binary and source assets together, preserve their names and SHA256SUMS.txt, and link
+the source immediately next to the binary on the release page. See NOTICE.md for licensing. The package
+is a release candidate, not a claim of legal clearance or in-game validation.

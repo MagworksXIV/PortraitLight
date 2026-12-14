@@ -24,7 +24,7 @@ Rig geometry and intensity remain those of the chosen lighting style. A style wi
 
 Offline checks cover padded RGBA rows, known character/background colors, neutral and chromatic scenes, background hue separation, restrained key color, geometry/intensity preservation, zero-strength blending, black/white frame rejection, invalid row pitch, offscreen regions and preference persistence, alongside the existing placement/subject-selection checks. Build output records the exact total. Runtime capture, UI behavior and appearance are unverified for this new version.
 
-1. Unload the previous custom Brio, extract 0.2.0 to a separate folder, and point the developer plugin at the new `Brio.dll`. Keep normal Brio disabled. Verify the window title says 0.2.0.
+1. Verify the window title says 0.2.0.
 2. Choose an actor against a blue background with a red outfit. Enable Auto Color, then Auto Light. Confirm sampling completes, the swatches reflect the scene, the key remains near neutral and the rim favors a contrasting hue.
 3. Change only the background to red, then Sample scene colors. Compare the background swatch and rim. Repeat with a neutral background and different hair/outfit accents.
 4. Leave a Brio panel over the character while sampling; it should be absent from the pre-ImGui capture. Native game panels may still interfere. Test native UI hidden/shown separately.

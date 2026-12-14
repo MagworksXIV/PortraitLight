@@ -1,3 +1,4 @@
+// Portrait Light modified version, 2026-12-14. See NOTICE.md; upstream notices retained.
 using Brio.Config;
 using Brio.Game.Posing;
 using Brio.Input;
@@ -974,6 +975,12 @@ public class SettingsWindow : Window
     {
         ImBrio.SeparatorText("Support");
 
+        // Portrait Light modification, 2026-12-14: fork-specific support route.
+        ImGui.TextWrapped("This is the unofficial Portrait Light build of Brio. Report its problems on the Portrait Light GitHub page, not to the Brio developers.");
+        if(ImGui.Button("Portrait Light issues (GitHub)"))
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName = global::PortraitLight.Core.PluginIdentity.IssuesUrl, UseShellExecute = true });
+        ImGui.SameLine();
+
         if(ImGui.Button("Copy Support Info to Clipboard"))
         {
             ImGui.SetClipboardText(Brio.GetDebugInfo());
@@ -994,6 +1001,8 @@ public class SettingsWindow : Window
             var log = sr.ReadToEnd();
             ImGui.SetClipboardText(log);
         }
+        if(ImGui.IsItemHovered())
+            ImGui.SetTooltip("The whole Dalamud log can contain your Windows folder names and character names. Review it before posting it publicly.");
 
         ImBrio.SeparatorText("Advanced");
 

@@ -35,8 +35,8 @@ Build SDK: Dalamud.NET.Sdk 15.0.0, declared MIT; XIVLauncher and Dalamud contrib
 
 Brio.API is MIT (LICENSES/Brio.API-MIT.txt). Copied-in upstream code notices are preserved in LICENSES/Embedded-Code/ and Acknowledgements.md. API packages declaring MIT without an upstream license file include their unchanged metadata and an explicitly labeled SPDX MIT template.
 
-Native Blake3/libc declared-source license texts are under LICENSES/Blake3-native/. The distributed upstream native binary has no accompanying Cargo.lock; see PROVENANCE.txt for this unresolved transitive provenance limitation.
+The native library blake3_dotnet.dll (win-x64) statically contains Rust code. Its components were identified from the shipped file; versions, evidence and license texts are under LICENSES/Blake3-native/. Crates marked "inferred" in NATIVE-COMPONENTS.json left no version text in the binary. All listed components use permissive licenses.
 
 Microsoft platform sources are identified by exact repository commits; notices are included. CSVFile source revision was recovered from its packaged PDB SourceLink record. The .NET SDK/runtime and Dalamud host references are prerequisites, not distributed plugin payloads.
 
-The upstream GPLv3/AGPLv3 notice inconsistency and publication hold are described in NOTICE.md.
+Brio carries both GPLv3 and AGPLv3 notices; NOTICE.md explains how this distribution follows both.

@@ -1,3 +1,4 @@
+// Portrait Light modified version, 2026-12-14. See NOTICE.md; upstream notices retained.
 using Brio.Config;
 using Brio.Core;
 using Brio.IPC;
@@ -25,7 +26,7 @@ public class FileCacheService : IDisposable
     private readonly object _fileWriteLock = new();
     private readonly string _csvPath;
 
-    public string TempPath => Path.Join(Path.GetTempPath(), "Brio");
+    public string TempPath => Path.Join(Path.GetTempPath(), "PortraitLight") /* Portrait Light, 2026-12-14: ClearTemp deletes this folder, so never share official Brio's. */;
 
     public string CacheFolder => GetTempPath(); //_configurationService.Configuration.MCDF.CacheFolder;
 

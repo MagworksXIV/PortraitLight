@@ -1,21 +1,29 @@
-param([string]$ReleaseName='0.3.1-rc2')
+param([string]$ReleaseName='0.4.0-rc1')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression
 $taskRoot=Split-Path -Parent $PSScriptRoot
-if($ReleaseName -notmatch '^\d+\.\d+\.\d+-rc\d+$'){throw 'Publication hold: use an RC until upstream GPL/AGPL notices are clarified.'}
+if($ReleaseName -notmatch '^\d+\.\d+\.\d+-rc\d+$'){throw 'Use a release-candidate name such as 0.4.0-rc1 until the owner approves publication.'}
 $release=Join-Path $taskRoot "dist/$ReleaseName"
 if(Test-Path -LiteralPath $release) {throw 'Release already exists. Use a new ReleaseName.'}
-$binary=Join-Path $release 'Brio-PortraitLight'
+$internalName='PortraitLight'
+$binary=Join-Path $release $internalName
 New-Item -ItemType Directory -Path $binary -Force | Out-Null
 $output=Join-Path $taskRoot 'research/Brio/Brio/bin/Release'
-$metadata=Get-Content (Join-Path $output 'Brio.json') -Raw | ConvertFrom-Json
-if($metadata.Name -notlike "*$ReleaseName*"){throw 'Build output identity does not match release.'}
+# Dalamud needs the assembly, manifest, InternalName and version to agree.
+$metadata=Get-Content (Join-Path $output "$internalName.json") -Raw | ConvertFrom-Json
+$assembly=[Reflection.AssemblyName]::GetAssemblyName((Join-Path $output "$internalName.dll"))
+$product=(Get-Item (Join-Path $output "$internalName.dll")).VersionInfo.ProductVersion
+if($metadata.InternalName -ne $internalName -or $assembly.Name -ne $internalName){throw 'Build output identity does not match the installer identity.'}
+if($metadata.AssemblyVersion -ne $assembly.Version.ToString()){throw 'Manifest and assembly versions differ.'}
+if($product -ne ($ReleaseName -replace '-rc(\d+)$','-rc.$1')){throw "Build output is $product, not $ReleaseName."}
+foreach($stale in 'Brio.dll','Brio.json','runtimes'){if(Test-Path (Join-Path $output $stale)){throw "Stale build output: $stale. Delete research/Brio/Brio/bin and rebuild."}}
 Get-ChildItem -LiteralPath $output -File | Where-Object {$_.Extension -in @('.dll','.pdb','.json','.xml')} | Copy-Item -Destination $binary
-Copy-Item -LiteralPath (Join-Path $output 'runtimes') -Destination $binary -Recurse
+New-Item -ItemType Directory (Join-Path $binary 'images') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $taskRoot 'images/icon.png') -Destination (Join-Path $binary 'images')
 $rootFiles=@('README.md','LICENSE','NOTICE.md','CREDITS.md','BRIO-CONTRIBUTORS.txt','THIRD-PARTY-NOTICES.md','DEPENDENCIES.json','SOURCE.md','RELEASE-NOTES.md','RELEASE-PROVENANCE.json','ASSET-PROVENANCE.json','BINARY-INVENTORY.json','PRIVACY.md')
 foreach($name in $rootFiles){Copy-Item -LiteralPath (Join-Path $taskRoot $name) -Destination $binary}
 Copy-Item -LiteralPath (Join-Path $taskRoot 'LICENSES') -Destination $binary -Recurse
-$publicDocs=@('PHOTO-RECIPES-0.3.0.md','AUTO-COLOR-0.2.0.md','CAMERA-SELECTION-0.2.1.md','CLOSEUP-SAMPLING-0.2.3.md','COLOR-ENCODING-FIX-0.2.2.md','RUNTIME-TEST.md','RELEASE-AUDIT-0.3.1-rc2.md')
+$publicDocs=@('PHOTO-RECIPES-0.3.0.md','AUTO-COLOR-0.2.0.md','CAMERA-SELECTION-0.2.1.md','CLOSEUP-SAMPLING-0.2.3.md','COLOR-ENCODING-FIX-0.2.2.md','RUNTIME-TEST.md','RELEASE-AUDIT-0.4.0-rc1.md')
 New-Item -ItemType Directory (Join-Path $binary 'docs') -Force | Out-Null
 foreach($name in $publicDocs){Copy-Item -LiteralPath (Join-Path $taskRoot ('docs/'+$name)) -Destination (Join-Path $binary 'docs')}
 Copy-Item -LiteralPath (Join-Path $taskRoot 'research/Brio/Acknowledgements.md') -Destination $binary
@@ -24,20 +32,20 @@ $payload=Get-ChildItem -LiteralPath $binary -File -Recurse | ForEach-Object {
     [ordered]@{path=[IO.Path]::GetRelativePath($binary,$_.FullName).Replace('\','/');sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash;bytes=$_.Length}
 }
 $payload | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $release 'payload-sha256.json') -Encoding utf8
-[IO.Compression.ZipFile]::CreateFromDirectory($binary,(Join-Path $release "Brio-PortraitLight-$ReleaseName.zip"))
+[IO.Compression.ZipFile]::CreateFromDirectory($binary,(Join-Path $release "$internalName-$ReleaseName.zip"))
 $sourceZip=Join-Path $release "PortraitLight-source-$ReleaseName.zip"
 $archive=[IO.Compression.ZipFile]::Open($sourceZip,[IO.Compression.ZipArchiveMode]::Create)
 try {
-    $paths=@('src','tests','scripts','LICENSES','third-party-source','dependency-packages') | ForEach-Object {Join-Path $taskRoot $_}
-    $files=@(& rg --files --hidden --no-ignore -g '!**/.git/**' -g '!**/bin/**' -g '!**/obj/**' @paths)
+    $paths=@('src','tests','scripts','images','LICENSES','third-party-source','dependency-packages') | ForEach-Object {Join-Path $taskRoot $_}
+    $files=@(Get-ChildItem -LiteralPath $paths -File -Recurse -Force | Where-Object {$_.FullName -notmatch '[\\/](bin|obj|\.git)[\\/]'} | Select-Object -ExpandProperty FullName)
     $upstreamRoot=Join-Path $taskRoot 'research/Brio'
     $apiRoot=Join-Path $upstreamRoot 'Libs/Brio API'
     if(Test-Path -LiteralPath (Join-Path $upstreamRoot '.git')){
-        $tracked=@(& git -C $upstreamRoot -c core.quotepath=false ls-files)
+        $tracked=@(& git -C $upstreamRoot -c core.quotepath=false ls-files --cached --others --exclude-standard)
         if($LASTEXITCODE -ne 0){throw 'Brio source inventory failed.'}
         $apiTracked=@(& git -C $apiRoot -c core.quotepath=false ls-files)
         if($LASTEXITCODE -ne 0){throw 'Brio.API source inventory failed.'}
-        $files+=@($tracked | ForEach-Object {Join-Path $upstreamRoot $_} | Where-Object {Test-Path -LiteralPath $_ -PathType Leaf})
+        $files+=@($tracked | ForEach-Object {Join-Path $upstreamRoot $_} | Where-Object {$_ -notmatch '[\\/](bin|obj)[\\/]'} | Where-Object {Test-Path -LiteralPath $_ -PathType Leaf})
         $files+=@($apiTracked | ForEach-Object {Join-Path $apiRoot $_})
     }else{
         $files+=@(Get-ChildItem -LiteralPath $upstreamRoot -File -Recurse | Where-Object {$_.FullName -notmatch '[\\/](bin|obj|\.git)[\\/]'} | Select-Object -ExpandProperty FullName)
@@ -58,7 +66,7 @@ try {
     [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$sourceManifest,'source-sha256.json') | Out-Null
 } finally {$archive.Dispose()}
 foreach($name in @('RELEASE-NOTES.md','SOURCE.md','NOTICE.md')){Copy-Item -LiteralPath (Join-Path $taskRoot $name) -Destination $release}
-[ordered]@{version=$ReleaseName;publicPublicationReady=$false;publicationHold='Upstream GPLv3 root versus AGPLv3 source footer requires clarification.';buildVerified=$true;runtimeVerified=$false;sourceRebuildVerified=$false;archiveVerified=$false;payloadFiles=@($payload).Count;sourceFiles=$sourceRows.Count} | ConvertTo-Json | Set-Content (Join-Path $release 'RELEASE-STATUS.json') -Encoding utf8
-Get-ChildItem -LiteralPath $release -File | Where-Object {$_.Name -ne 'SHA256SUMS.txt'} | Sort-Object Name | ForEach-Object {"$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"} | Set-Content (Join-Path $release 'SHA256SUMS.txt')
+[ordered]@{version=$ReleaseName;publicPublicationReady=$false;publicationHold='Owner approval and an in-game test are pending.';buildVerified=$true;runtimeVerified=$false;sourceRebuildVerified=$false;archiveVerified=$false;payloadFiles=@($payload).Count;sourceFiles=$sourceRows.Count} | ConvertTo-Json | Set-Content (Join-Path $release 'RELEASE-STATUS.json') -Encoding utf8
+Get-ChildItem -LiteralPath $release -File | Where-Object {$_.Name -ne 'SHA256SUMS.txt'} | Sort-Object Name | ForEach-Object {"$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"} | Join-String -Separator "`n" -OutputSuffix "`n" | Set-Content (Join-Path $release 'SHA256SUMS.txt') -NoNewline
 Write-Host "Prepared ${ReleaseName}: $(@($payload).Count) payload files; $($sourceRows.Count) source files."
 

@@ -1,0 +1,88 @@
+{
+  "binary": "blake3_dotnet.dll",
+  "runtime": "win-x64",
+  "sha256": "ED515032FC106D5F07E113FCC6B1524E8B3F7FC1C90F817BD58290A81136CA53",
+  "package": "Blake3 2.2.1",
+  "rustc": "1.92.0",
+  "rustcCommit": "ded5c06cf21d2b93bffd5d884aa6e96934ee4234",
+  "buildWindow": "2025-12-24 to 2026-03-12",
+  "crates": [
+    {
+      "crate": "blake3",
+      "version": "1.8.2",
+      "evidence": "confirmed",
+      "license": "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception",
+      "crateSha256": "3888AAA89E4B2A40FCA9848E400F6A658A5A3978DE7BE858E209CAFA8BE9A4A0"
+    },
+    {
+      "crate": "rayon-core",
+      "version": "1.13.0",
+      "evidence": "confirmed",
+      "license": "MIT OR Apache-2.0",
+      "crateSha256": "22E18B0F0062D30D4230B2E85FF77FDFE4326FEB054B9783A3460D8435C8AB91"
+    },
+    {
+      "crate": "crossbeam-deque",
+      "version": "0.8.6",
+      "evidence": "confirmed",
+      "license": "MIT OR Apache-2.0",
+      "crateSha256": "9DD111B7B7F7D55B72C0A6AE361660EE5853C9AF73F70C3C2EF6858B950E2E51"
+    },
+    {
+      "crate": "crossbeam-epoch",
+      "version": "0.9.18",
+      "evidence": "confirmed",
+      "license": "MIT OR Apache-2.0",
+      "crateSha256": "5B82AC4A3C2CA9C3460964F020E1402EDD5753411D7737AA39C3714AD1B5420E"
+    },
+    {
+      "crate": "rustc-demangle",
+      "version": "0.1.26",
+      "evidence": "confirmed",
+      "license": "MIT/Apache-2.0",
+      "crateSha256": "56F7D92CA342CEA22A06F2121D944B4FD82AF56988C270852495420F961D4ACE"
+    },
+    {
+      "crate": "arrayref",
+      "version": "0.3.9",
+      "evidence": "inferred",
+      "license": "BSD-2-Clause",
+      "crateSha256": "76A2E8124351FDA1EF8AAAA3BBD7EBBCB486BBCD4225ACA0AA0D84BB2DB8FECB"
+    },
+    {
+      "crate": "arrayvec",
+      "version": "0.7.6",
+      "evidence": "inferred",
+      "license": "MIT OR Apache-2.0",
+      "crateSha256": "7C02D123DF017EFCDFBD739EF81735B36C5BA83EC3C59C80A9D7ECC718F92E50"
+    },
+    {
+      "crate": "cfg-if",
+      "version": "1.0.4",
+      "evidence": "inferred",
+      "license": "MIT OR Apache-2.0",
+      "crateSha256": "9330F8B2FF13F34540B44E946EF35111825727B38D33286EF986142615121801"
+    },
+    {
+      "crate": "constant_time_eq",
+      "version": "0.3.1",
+      "evidence": "inferred",
+      "license": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "crateSha256": "7C74B8349D32D297C9134B8C88677813A227DF8F779DAA29BFC29C183FE3DCA6"
+    },
+    {
+      "crate": "crossbeam-utils",
+      "version": "0.8.21",
+      "evidence": "inferred",
+      "license": "MIT OR Apache-2.0",
+      "crateSha256": "D0A5C400DF2834B80A4C3327B3AAD3A4C4CD4DE0629063962B03235697506A28"
+    },
+    {
+      "crate": "libc",
+      "version": "0.2.178",
+      "evidence": "inferred",
+      "license": "MIT OR Apache-2.0",
+      "crateSha256": "37C93D8DAA9D8A012FD8AB92F088405FB202EA0B6AB73EE2482AE66AF4F42091"
+    }
+  ]
+}

@@ -7,74 +7,11 @@
     "sha256": "5487A86AB58FB7B0242D5A608D0B8FAB45A9CDAC0F34FCF12B8757DF7E850EA8"
   },
   {
-    "file": "runtimes/linux-arm/native/libblake3_dotnet.so",
-    "package": "Blake3",
-    "version": "2.2.1",
-    "packageAsset": "runtimes/linux-arm/native/libblake3_dotnet.so",
-    "sha256": "FE86108C8BB4C2B16C5C62A968FD8F7563202CF46C0FF0E475CE36019C6A1F70"
-  },
-  {
-    "file": "runtimes/linux-arm64/native/libblake3_dotnet.so",
-    "package": "Blake3",
-    "version": "2.2.1",
-    "packageAsset": "runtimes/linux-arm64/native/libblake3_dotnet.so",
-    "sha256": "601A831774C20C5201D46E974382B665A569F57B5756C01F0D9FC1A743D9C670"
-  },
-  {
-    "file": "runtimes/linux-musl-arm64/native/libblake3_dotnet.so",
-    "package": "Blake3",
-    "version": "2.2.1",
-    "packageAsset": "runtimes/linux-musl-arm64/native/libblake3_dotnet.so",
-    "sha256": "C77345C5CDDC1A3FDB5210660062CC67A5EC734C83365F727EDC42121FCA8629"
-  },
-  {
-    "file": "runtimes/linux-musl-x64/native/libblake3_dotnet.so",
-    "package": "Blake3",
-    "version": "2.2.1",
-    "packageAsset": "runtimes/linux-musl-x64/native/libblake3_dotnet.so",
-    "sha256": "49A553E1F8136809BCCFB3C14F55793FD951600BCB46C94D824476A3BCCE9893"
-  },
-  {
-    "file": "runtimes/linux-x64/native/libblake3_dotnet.so",
-    "package": "Blake3",
-    "version": "2.2.1",
-    "packageAsset": "runtimes/linux-x64/native/libblake3_dotnet.so",
-    "sha256": "613AC9B92836489B8DF713D6AB4560BCA12EFF3F54AC2F8B127DD100745A305C"
-  },
-  {
-    "file": "runtimes/osx-arm64/native/libblake3_dotnet.dylib",
-    "package": "Blake3",
-    "version": "2.2.1",
-    "packageAsset": "runtimes/osx-arm64/native/libblake3_dotnet.dylib",
-    "sha256": "3D8D65FD6410CDA1311DBA83F69C2CD0F811B99218BE9B7832221DF7052C300E"
-  },
-  {
-    "file": "runtimes/osx-x64/native/libblake3_dotnet.dylib",
-    "package": "Blake3",
-    "version": "2.2.1",
-    "packageAsset": "runtimes/osx-x64/native/libblake3_dotnet.dylib",
-    "sha256": "3FAE6987DE66A40B0E93DF5E7E9892E57AAF566FAE3DD8F0DB6971D71C628263"
-  },
-  {
-    "file": "runtimes/win-arm64/native/blake3_dotnet.dll",
-    "package": "Blake3",
-    "version": "2.2.1",
-    "packageAsset": "runtimes/win-arm64/native/blake3_dotnet.dll",
-    "sha256": "90B8C5BB44C2C1739ECE1A36852E3EF7C42333E5794C688DA4D71F059DE8A96B"
-  },
-  {
-    "file": "runtimes/win-x64/native/blake3_dotnet.dll",
+    "file": "blake3_dotnet.dll",
     "package": "Blake3",
     "version": "2.2.1",
     "packageAsset": "runtimes/win-x64/native/blake3_dotnet.dll",
     "sha256": "ED515032FC106D5F07E113FCC6B1524E8B3F7FC1C90F817BD58290A81136CA53"
-  },
-  {
-    "file": "runtimes/win-x86/native/blake3_dotnet.dll",
-    "package": "Blake3",
-    "version": "2.2.1",
-    "packageAsset": "runtimes/win-x86/native/blake3_dotnet.dll",
-    "sha256": "912B841198037CF6FE06CB27AFF6F165FD42AFBBADBB77A26D1D5BCE412F844C"
   },
   {
     "file": "CSVFile.dll",

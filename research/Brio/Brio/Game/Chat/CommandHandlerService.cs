@@ -1,4 +1,5 @@
-﻿using Brio.Services;
+﻿// Portrait Light modified version, 2026-12-14. See NOTICE.md; upstream notices retained.
+using Brio.Services;
 using Brio.UI;
 using Dalamud.Game.Command;
 using Dalamud.Plugin.Services;
@@ -26,7 +27,7 @@ public class CommandHandlerService : IDisposable
 
         _commandManager.AddHandler(BrioCommandName, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Toggles the Brio window.",
+            HelpMessage = "Toggles the Brio window (Portrait Light build).",
             ShowInHelp = true,
         });
         _commandManager.AddHandler(XATCommandName, new CommandInfo(OnCommand)

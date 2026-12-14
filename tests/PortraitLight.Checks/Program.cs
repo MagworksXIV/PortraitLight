@@ -193,4 +193,38 @@ var leftMask=new SampleSegment(new(.2f,.2f),new(.2f,.8f),.06f);
 var rightMask=new SampleSegment(new(.8f,.2f),new(.8f,.8f),.06f);
 var unionMask=new ColorSampleMask(null,[leftMask,rightMask]);
 Check(unionMask.Contains(.2f,.5f)&&unionMask.Contains(.8f,.5f)&&!unionMask.Contains(.5f,.5f),"group sample mask includes both actors and leaves the gap as background");
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, sampling, RGB, authored recipes, scene colors and group coverage.");
+// Installer identity: only a loaded Brio conflicts, and this build never conflicts with itself.
+Check(PluginIdentity.Conflicts("Brio",true)&&PluginIdentity.Conflicts("brio",true),"loaded Brio conflicts");
+Check(!PluginIdentity.Conflicts("Brio",false),"installed but disabled Brio does not conflict");
+Check(!PluginIdentity.Conflicts(PluginIdentity.InternalName,true)&&!PluginIdentity.Conflicts("BrioHelper",true)&&!PluginIdentity.Conflicts(null,true),"other plugins do not conflict");
+var importRoot=Path.Combine(Path.GetTempPath(),"PortraitLight.Checks-"+Guid.NewGuid().ToString("N"));
+try
+{
+    var configDirectory=Path.Combine(importRoot,PluginIdentity.InternalName);
+    var legacy=PluginIdentity.LegacyPresetDirectory(configDirectory+Path.DirectorySeparatorChar)!;
+    Check(legacy==Path.Combine(importRoot,"Brio","PortraitLight","presets"),"legacy preset location is the sibling Brio folder");
+    var current=Path.Combine(configDirectory,"presets");
+    Check(PresetImport.CopyMissing(legacy,current)==default&&!Directory.Exists(current),"missing legacy folder is a no-op");
+    Directory.CreateDirectory(legacy);Directory.CreateDirectory(current);
+    var warm=JsonSerializer.Serialize(new Settings{Style=Style.Rembrandt});
+    File.WriteAllText(Path.Combine(legacy,"warm.json"),warm);
+    File.WriteAllText(Path.Combine(legacy,"kept.json"),warm);
+    File.WriteAllText(Path.Combine(current,"kept.json"),"mine");
+    File.WriteAllText(Path.Combine(legacy,"broken.json"),"{");
+    File.WriteAllText(Path.Combine(legacy,"huge.json"),new string(' ',70000));
+    File.SetAttributes(Path.Combine(legacy,"warm.json"),FileAttributes.ReadOnly);
+    Check(PresetImport.CopyMissing(legacy,current)==new PresetImport.Result(1,1,2),"import copies valid, skips existing, rejects damaged and oversized presets");
+    Check(File.ReadAllText(Path.Combine(current,"kept.json"))=="mine","import never overwrites a preset");
+    Check(File.ReadAllText(Path.Combine(current,"warm.json"))==warm&&File.Exists(Path.Combine(legacy,"warm.json")),"import preserves preset bytes and the original");
+    Check((File.GetAttributes(Path.Combine(current,"warm.json"))&FileAttributes.ReadOnly)==0,"imported preset stays editable");
+    Check(PresetImport.CopyMissing(legacy,current)==new PresetImport.Result(0,2,2),"import is repeatable");
+}
+finally
+{
+    if(Directory.Exists(importRoot))
+    {
+        foreach(var file in Directory.GetFiles(importRoot,"*",SearchOption.AllDirectories)) File.SetAttributes(file,FileAttributes.Normal);
+        Directory.Delete(importRoot,true);
+    }
+}
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, sampling, RGB, authored recipes, scene colors, group coverage, installer identity and preset import.");

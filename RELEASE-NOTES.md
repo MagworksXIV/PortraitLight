@@ -1,45 +1,35 @@
-# Portrait Light 0.3.1-rc2
+# Portrait Light 0.4.0-rc1
 
-Unofficial modified Brio build. Prepared 2026-12-14 for release review.
+Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
+Release candidate, prepared 2026-12-14. **Not yet tested in game.**
 
-This candidate adds complete dependency attribution, preserved license texts,
-credits, matching-source packaging, pinned dependency packages, archive checks,
-and an in-plugin license/credits notice. This candidate additionally rebuilds debug metadata with neutral source paths; see PRIVACY.md. Lighting algorithms are unchanged from
-0.3.0. No live plugin files or saved scenes are changed by preparing this build.
+## Changes since 0.3.1-rc2
 
-## Install and rollback
+- Portrait Light now has its own installer identity (`PortraitLight`) instead of using Brio's, so Dalamud
+  can install and update it from a custom repository.
+- It refuses to start while official Brio is loaded, and warns if Brio is enabled later.
+- Settings, projects, autosaves and temporary files are separate from Brio's. **Import older presets** copies
+  lighting presets from earlier Portrait Light builds without changing them.
+- Support links and copied support information point to the Portrait Light GitHub page.
+- Only the Windows x64 native library is included; files for other systems were never used by the game.
+- License notices now cover the code inside that native library.
 
-1. Extract the binary ZIP into a new **local** folder (not a cloud-drive mount).
-2. Disable/unload official Brio and any earlier Portrait Light development build.
-   This fork retains Brio's plugin identity; do not run both together.
-3. Add this folder's Brio.dll as a Dalamud development plugin and enable it.
-4. Enter GPose and run `/portraitlight`. Follow README.md for lighting controls.
-5. To roll back, unload this candidate and select the previous local build, or
-   re-enable official Brio. Keep earlier releases and configuration backups.
+Lighting calculations are unchanged from 0.3.0.
 
-## Known issues and validation limits
+## Install
 
-- Automatic targeting can report `No head bone available` while the selected
-  skeleton is unavailable. Retry after redraw completes, test group members
-  individually, or use Manual target. This candidate does not fix that issue.
-- Old installed folders and autosave retention may produce access-denied cleanup
-  errors. Do not delete configuration, scenes or poses to troubleshoot lighting.
-- MessagePack 3.1.7 retains upstream advisory GHSA-qhrr-8q5h-9q3h (NU1902).
-- Color sampling, photography recipes, group exposure and character-shadow
-  appearance still need a controlled in-game test on the intended game version.
-- Brio's root GPLv3 declaration conflicts with an AGPLv3 footer in Brio.cs.
-  Both are preserved. Clarify upstream intent before public publication.
+Disable official Brio and earlier Portrait Light builds, then follow the README. To go back, disable
+Portrait Light and enable Brio.
 
-## Release-page source notice
+## Known problems
 
-When the publication hold is resolved, place the binary and matching source
-downloads together. Suggested release text:
+- Automatic targeting can report `No head bone available` while a character's skeleton is unavailable.
+  Retry after the character finishes loading, or use Manual target.
+- Autosave cleanup can fail with "access denied" when save folders are read-only.
+- MessagePack 3.1.7 has advisory GHSA-qhrr-8q5h-9q3h. The affected data type is not used here.
+- Color sampling, recipes, group exposure, character shadows and the Brio conflict check need in-game testing.
 
-> Portrait Light is an unofficial modified Brio build, based on work by
-> Minmoose, Asgard, and Brio contributors. Matching source and build scripts are
-> supplied in PortraitLight-source-0.3.1-rc2.zip alongside the binary. See the
-> bundled NOTICE.md, LICENSE and third-party notices for licensing terms.
+## Source
 
-See RELEASE-STATUS.json for the actual build, source-rebuild and archive checks.
-
-
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc1.zip`, beside the plugin download.
+See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

@@ -66,6 +66,9 @@ sealed class Scanner
                 CheckText(label,Encoding.Unicode.GetString(data,1,data.Length-1));CheckText(label,Encoding.BigEndianUnicode.GetString(data,1,data.Length-1));
             }
         }
+        // Zstandard content (used by Affinity design files) cannot be opened here. Report it for separate
+        // review instead of letting it pass as clean.
+        if(data.AsSpan().IndexOf(new byte[]{0x28,0xb5,0x2f,0xfd})>=0) Add(label,"opaque-zstd-content-review");
         // Embedded portable PDBs are deflate-compressed inside PE debug data.
         if(data.Length>64&&data[0]=='M'&&data[1]=='Z'){
             for(int i=0;i+8<data.Length;i++) if(data[i]=='M'&&data[i+1]=='P'&&data[i+2]=='D'&&data[i+3]=='B'){

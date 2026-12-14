@@ -1,4 +1,5 @@
-﻿using Brio.Config;
+﻿// Portrait Light modified version, 2026-12-14. See NOTICE.md; upstream notices retained.
+using Brio.Config;
 using Brio.Files;
 using Brio.Resources;
 using Brio.UI.Controls.Stateless;
@@ -156,6 +157,8 @@ public class UpdateWindow : Window
         using(ImRaii.PushColor(ImGuiCol.Button, new Vector4(65, 90, 240, 200) / 255))
             if(ImGui.Button("Brio Community Discord", buttonSize))
                 Process.Start(new ProcessStartInfo { FileName = "https://discord.gg/GCb4srgEaH ", UseShellExecute = true });
+        if(ImGui.IsItemHovered())
+            ImGui.SetTooltip("Official Brio community. Please do not ask there for help with the unofficial Portrait Light build.");
         ImGui.SameLine();
 
         using(ImRaii.PushColor(ImGuiCol.Button, new Vector4(96, 108, 246, 200) / 255))

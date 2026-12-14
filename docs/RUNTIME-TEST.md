@@ -1,8 +1,20 @@
 # Focused runtime acceptance — pending
 
-Use a separate scene and record the Brio/Dalamud/game versions, camera and settings. Keep the normal Brio build available. Never load the normal and custom builds together.
+Use a separate scene and record the Brio/Dalamud/game versions, camera and settings. Keep official Brio installed but disabled.
 
-1. Load the preview through Dalamud developer plugins. Verify `/portraitlight` opens once and Brio's usual controls remain usable.
+## Installer identity (0.4.0)
+
+- With Brio disabled, Portrait Light loads, appears under its own name and icon, and `/portraitlight` and `/brio` each open once.
+- With Brio already loaded, enabling Portrait Light fails with the conflict message and Brio keeps working.
+- With both enabled, restart the game. Portrait Light stays inactive or warns; there is no crash or doubled window.
+- Enabling Brio while Portrait Light runs shows the conflict warning.
+- Brio's own settings file is unchanged afterwards. **Import older presets** copies presets and does not overwrite any.
+- Installing and then updating through the custom repository keeps settings and presets.
+- Disabling and deleting Portrait Light succeeds without leftover-file errors.
+
+## Lighting
+
+1. Verify `/portraitlight` opens once and Brio's usual controls remain usable.
 2. Enter GPose with existing lights, choose an actor from Portrait Light's Subject dropdown and apply ThreePoint. Verify exactly three named lights are added, only the chosen actor is targeted, and existing lights/settings remain unchanged. Verify a sole actor resolves without Brio selection and that selecting a camera/light in Brio retains the chosen subject. With multiple actors, explicitly choose the intended subject. Without a subject, Auto Light should be disabled and explain the missing choice.
 3. With the camera fixed, compare ThreePoint → Rembrandt → Butterfly → Split. Record two screenshots per setup, then adjust the key elevation/side and fill. Confirm visible patterns rather than inferring success from light coordinates.
 4. Toggle individual lights and Before/Show. Confirm disabled roles stay disabled during follow and that Before/Show restores their previous enable state.
@@ -13,4 +25,4 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 9. Delete an owned light, delete the subject, import another scene, exit/reenter GPose and unload the preview while lights exist. Confirm clean removal/ownership handling without crash, leaks, or deletion of unrelated lights. Scene-saved copies are not automatically adopted.
 10. Repeat portraits in daylight, a dark room and strong ambient light with varied skin tones, glossy gear, hair and custom materials. Record where existing ambient, shadows or materials defeat the intended pattern.
 
-Restore by disabling the development build and enabling normal Brio. Mark runtime verified only after the relevant checks pass, with screenshots/recordings and exact binaries identified by SHA-256.
+Restore by disabling Portrait Light and enabling official Brio. Mark runtime verified only after the relevant checks pass, with screenshots/recordings and exact binaries identified by SHA-256.

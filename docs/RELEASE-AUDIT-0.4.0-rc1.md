@@ -1,6 +1,6 @@
-# Release preparation audit — 0.3.1-rc2
+# Release preparation audit — 0.4.0-rc1
 
-Prepared 2026-12-14. This is a release candidate, with public publication on hold.
+Prepared 2026-12-14. This is a release candidate. Publication waits for an in-game test and the owner's approval.
 
 ## Included
 
@@ -23,10 +23,10 @@ Prepared 2026-12-14. This is a release candidate, with public publication on hol
 
 ## Findings and limits
 
-1. **Publication hold:** upstream LICENSE/README identify GPLv3, but a footer in
-   the pinned Brio.cs says AGPLv3. Both original notices and full license texts
-   are retained. Ask upstream to clarify the scope of that footer before
-   representing this candidate as fully cleared for public distribution.
+1. **GPLv3 and AGPLv3 notices:** upstream LICENSE/README identify GPLv3 while a footer in Brio.cs says
+   AGPLv3. Rechecked upstream on 2026-12-14: both remain. Section 13 of each license permits combining the
+   two, and this distribution supplies what both require (see NOTICE.md). Which license the authors intended
+   for that file remains unanswered; nobody has been contacted.
 2. **API license text provenance:** Glamourer.Api and Penumbra.Api declare MIT in
    their exact NuGet metadata but provide no separate root license file at the
    recorded API commit. Original metadata plus the standard text are included;
@@ -44,14 +44,15 @@ Prepared 2026-12-14. This is a release candidate, with public publication on hol
 6. **Known runtime issues:** the unavailable-head-bone failure, historical
    autosave cleanup errors and visual calibration remain documented. Source
    build/archive checks cannot prove game-native compatibility or appearance.
-7. **Dependency advisory:** MessagePack remains at upstream 3.1.7, with known
-   advisory GHSA-qhrr-8q5h-9q3h. This packaging change does not fix it.
-8. **Native dependency provenance:** Blake3.NET distributes native Rust
-   binaries without their Cargo.lock. Declared blake3 1.8.2 and libc 0.2.178
-   source crates and license texts are included, but the historical native
-   transitive dependency versions are not certified. This remains part of the
-   publication review rather than a claim that every transitive notice is
-   conclusively accounted for.
+7. **Dependency advisory:** MessagePack remains at upstream 3.1.7, with advisory GHSA-qhrr-8q5h-9q3h. It
+   needs data read as `object`. InstallerCheck inspects every MessagePack type in the built assembly and
+   finds no such member. The library is not updated and the advisory still applies to it.
+8. **Native dependency provenance:** only the win-x64 BLAKE3 library is shipped. Its crates and compiler
+   were identified from the binary and license texts are included for all of them. Five crate versions are
+   confirmed and six are inferred; the original Cargo.lock is still unavailable.
+9. **Installer identity:** assembly, manifest, dependency file and InternalName are `PortraitLight`.
+   Offline checks cover layout, resource lookup, native loading and preset import. Hooks, the conflict
+   check, installation and updating through Dalamud need an in-game test.
 
 ## Reusable release process
 

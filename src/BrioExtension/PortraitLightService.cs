@@ -58,6 +58,7 @@ public sealed unsafe class PortraitLightService : IDisposable
     private string selectedPreset = "";
     private string[] presets = [];
     private readonly string presetDirectory;
+    private readonly string? legacyPresetDirectory;
     private Rig? lastRig;
     private DateTime nextFollow;
     private readonly SceneColorSampler sampler;
@@ -84,7 +85,8 @@ public sealed unsafe class PortraitLightService : IDisposable
         this.lighting=lighting; this.cameras=cameras; this.gpose=gpose;
         this.virtualCameras=virtualCameras;
         sampler=new SceneColorSampler(textures,readback);
-        presetDirectory = Path.Combine(pi.GetPluginConfigDirectory(), "PortraitLight", "presets");
+        presetDirectory = Path.Combine(pi.GetPluginConfigDirectory(), "presets");
+        legacyPresetDirectory = PluginIdentity.LegacyPresetDirectory(pi.GetPluginConfigDirectory());
         commands.AddHandler("/portraitlight", new CommandInfo((_,_) => open=!open) { HelpMessage="Open Portrait Light automatic photography lighting." });
         pi.UiBuilder.Draw += Draw;
         framework.Update += Update;
@@ -312,6 +314,14 @@ public sealed unsafe class PortraitLightService : IDisposable
         Directory.CreateDirectory(presetDirectory);
         presets=Directory.GetFiles(presetDirectory,"*.json").Select(Path.GetFileNameWithoutExtension).OfType<string>().Order().ToArray();
     }
+    private void ImportLegacyPresets()
+    {
+        var result=PresetImport.CopyMissing(legacyPresetDirectory,presetDirectory);
+        RefreshPresets();
+        status=result.Copied+result.AlreadyPresent+result.Rejected==0
+            ? "No presets from an earlier Portrait Light build were found."
+            : $"Imported {result.Copied} preset(s); {result.AlreadyPresent} already here; {result.Rejected} unreadable. The originals were not changed.";
+    }
     private void SavePreset()
     {
         settings.Validate();
@@ -326,14 +336,16 @@ public sealed unsafe class PortraitLightService : IDisposable
     {
         if(!open) return;
         ImGui.SetNextWindowSize(new Vector2(470,680),ImGuiCond.FirstUseEver);
-        if(!ImGui.Begin("Portrait Light — Unofficial Brio build 0.3.1-rc2",ref open)) { ImGui.End(); return; }
+        if(!ImGui.Begin($"Portrait Light {PluginIdentity.Release} — unofficial Brio build###portrait_light_window",ref open)) { ImGui.End(); return; }
         try
         {
             if(ImGui.CollapsingHeader("License, credits and source"))
             {
-                ImGui.TextWrapped("Unofficial modified Brio build. Brio: Minmoose, Asgard and contributors. Portrait Light modifications: 2026, including release notices dated 2026-12-13.");
+                ImGui.TextWrapped("Unofficial modified Brio build. Brio: Minmoose, Asgard and contributors. Portrait Light modifications: 2026, including release notices dated 2026-12-14.");
                 ImGui.TextWrapped("Free software; modification and redistribution permitted under the applicable licenses. NO WARRANTY, including MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE, NOTICE.md, CREDITS.md and LICENSES in this plugin folder.");
-                ImGui.TextWrapped("Brio declares GPLv3; an upstream AGPLv3 footer is also retained. See NOTICE.md for the publication hold and both license texts. Matching source: PortraitLight-source-0.3.1-rc2.zip beside the binary download.");
+                ImGui.TextWrapped($"Brio declares GPLv3 and one of its source files declares AGPLv3. Both notices are kept and this build follows both; see NOTICE.md. Matching source: PortraitLight-source-{PluginIdentity.Release}.zip beside the binary download.");
+                if(ImGui.Button("Source and releases")) OpenLink(PluginIdentity.RepositoryUrl+"/releases");
+                ImGui.SameLine(); if(ImGui.Button("Report a problem")) OpenLink(PluginIdentity.IssuesUrl);
             }
             ImGui.TextWrapped("Choose a subject, choose a style, then Auto Light. Preview: visual calibration in-game is pending.");
             if(!gpose.IsGPosing) { ImGui.TextWrapped("Enter GPose to apply lights."); return; }
@@ -482,6 +494,8 @@ public sealed unsafe class PortraitLightService : IDisposable
             ImGui.Separator(); ImGui.InputText("Preset name",ref presetName,80);
             if(ImGui.Button("Save preset")) Run(SavePreset);
             ImGui.SameLine(); if(ImGui.Button("Refresh presets")) Run(RefreshPresets);
+            ImGui.SameLine(); if(ImGui.Button("Import older presets")) Run(ImportLegacyPresets);
+            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Copies presets saved by Portrait Light 0.3 and earlier. Nothing is overwritten or removed.");
             if(ImGui.BeginCombo("Saved presets",selectedPreset))
             {
                 foreach(var name in presets) if(ImGui.Selectable(name,name==selectedPreset)) selectedPreset=name;
@@ -498,6 +512,7 @@ public sealed unsafe class PortraitLightService : IDisposable
         catch(Exception ex) {status=ex.Message;follow=false;}
         finally { ImGui.End(); }
     }
+    private static void OpenLink(string url) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName=url,UseShellExecute=true });
     private static bool Slider(string name,float value,float min,float max,Action<float> set)
     { if(!ImGui.SliderFloat(name,ref value,min,max)) return false;set(value);return true; }
     private static string Rgb(Vector3 color) => $"{MathF.Round(color.X*255):0}, {MathF.Round(color.Y*255):0}, {MathF.Round(color.Z*255):0}";
