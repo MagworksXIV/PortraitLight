@@ -35,7 +35,7 @@ public class LightWindow : Window, IDisposable
         WindowSizeConstraints constraints = new()
         {
             MinimumSize = new(250, 300),
-            MaximumSize = new(355, 750)
+            MaximumSize = new(1200, 4000) // Portrait Light: was 355 x 750
         };
         this.SizeConstraints = constraints;
 

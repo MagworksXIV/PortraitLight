@@ -36,7 +36,7 @@ public class MainWindow : Window, IDisposable
     private readonly EntitySectionWindow _entitySectionWindow;
     private readonly ProjectSystem _projectSystem;
 
-    private float MaxHeight => (1050 * ImGuiHelpers.GlobalScale);
+    private static float MaxHeight => 4000;
 
     public MainWindow(
         ConfigurationService configService,
@@ -52,7 +52,7 @@ public class MainWindow : Window, IDisposable
         EntitySectionWindow entitySectionWindow,
         ProjectSystem projectSystem
         )
-        : base($" {Brio.Name} [{configService.Version}]###brio_main_window", ImGuiWindowFlags.AlwaysAutoResize)
+        : base($" {Brio.Name} [{configService.Version}]###brio_main_window", ImGuiWindowFlags.None)
     //: base($" {Brio.Name} [0.8.0.0]###brio_main_window", ImGuiWindowFlags.AlwaysAutoResize)
     {
         Namespace = "brio_main_namespace";
@@ -74,36 +74,28 @@ public class MainWindow : Window, IDisposable
         RespectCloseHotkey = false;
         AllowBackgroundBlur = false;
 
+        // Portrait Light: the main window can be resized; it no longer sizes itself to its contents.
+        Size = new Vector2(280, 700);
+        SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
-            MaximumSize = new Vector2(280, MaxHeight),
+            MaximumSize = new Vector2(MaxWidth, MaxHeight),
             MinimumSize = new Vector2(280, 200)
         };
     }
+
+    private const float MaxWidth = 1200;
 
     public override void Draw()
     {
         ImBrio.BlurWindow(ImGuiWindowFlags.None);
 
-        bool hasScrollbar = ImGui.GetScrollMaxY() > 0;
-        if(hasScrollbar)
+        var minimumWidth = 280 + (ImGui.GetScrollMaxY() > 0 ? ImGui.GetStyle().ScrollbarSize : 0);
+        SizeConstraints = new WindowSizeConstraints
         {
-            var style = ImGui.GetStyle();
-
-            SizeConstraints = new WindowSizeConstraints
-            {
-                MaximumSize = new Vector2(280 + style.ScrollbarSize, MaxHeight),
-                MinimumSize = new Vector2(280 + style.ScrollbarSize, 200)
-            };
-        }
-        else if(hasScrollbar is false)
-        {
-            SizeConstraints = new WindowSizeConstraints
-            {
-                MaximumSize = new Vector2(280, MaxHeight),
-                MinimumSize = new Vector2(280, 200)
-            };
-        }
+            MaximumSize = new Vector2(MaxWidth, MaxHeight),
+            MinimumSize = new Vector2(minimumWidth, 200)
+        };
 
         //
 

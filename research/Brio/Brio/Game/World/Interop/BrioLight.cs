@@ -101,6 +101,9 @@ public unsafe struct LightRenderObject
     [FieldOffset(0xA0)] public StructsAABounds CullingBounds;
     [FieldOffset(0xC0)] public StructsAABounds RangeBounds;
 
+    // Portrait Light: the render copy of the projected texture; cleared together with BrioLight.ProjectedCubemapTexture.
+    [FieldOffset(0x120)] public void* ProjectedTexture;
+
     public Vector3 Color { readonly get => new(ColorIntensity.X, ColorIntensity.Y, ColorIntensity.Z); set => ColorIntensity = new Vector4(value, ColorIntensity.W); }
     public float Intensity { readonly get => ColorIntensity.W; set => ColorIntensity.W = value; }
 }

@@ -43,4 +43,7 @@ public class LightDTO
     public float CharacterShadowRange { get; set; }
     public float ShadowPlaneNear { get; set; }
     public float ShadowPlaneFar { get; set; }
+
+    // Portrait Light: game path of a projected light texture, or null for none.
+    public string? TexturePath { get; set; }
 }

@@ -13,6 +13,10 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT='1'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE='false'
 if (!(Test-Path -LiteralPath (Join-Path $DalamudPath 'Dalamud.dll'))) {throw 'Dalamud.dll is missing.'}
 $project=Join-Path $taskRoot 'research/Brio/Brio/Brio.csproj'
+if($Restore -and !(Test-Path -LiteralPath (Join-Path $taskRoot 'dependency-packages'))) {
+    Write-Host 'dependency-packages/ is missing (the GitHub repository leaves it out); fetching the release packages from nuget.org.'
+    & (Join-Path $PSScriptRoot 'fetch-dependencies.ps1')
+}
 if($Restore) {
     $lockMode=if($UpdateLockFiles){'--use-lock-file'}else{'--locked-mode'}
     & $Dotnet restore $project --configfile (Join-Path $taskRoot 'NuGet.config') $lockMode --disable-parallel -m:1

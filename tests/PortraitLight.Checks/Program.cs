@@ -314,4 +314,23 @@ finally
         Directory.Delete(importRoot,true);
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity and preset import.");
+// Light textures: game paths only, never disk paths; the bundled list parses completely.
+Check(LightTextures.Normalize(@" BG\FFXIV\fst_f1\evt\f1e4\texture\F1E4_A.TEX ")=="bg/ffxiv/fst_f1/evt/f1e4/texture/f1e4_a.tex","texture path is trimmed, lower-cased and uses forward slashes");
+Check(LightTextures.Normalize("|penumbra_1|bgcommon/texture/x.tex")=="bgcommon/texture/x.tex","resource prefix is stripped");
+foreach(var bad in new[]{null,"","   ","C:/mods/x.tex",@"D:\mods\x.tex","/abs/x.tex","bg/../../x.tex","bg/x.png","x.tex","bg/x.tex\nbg/y.tex","|unterminated/x.tex",new string('a',300)+"/x.tex"})
+    Check(LightTextures.Normalize(bad) is null,$"texture path refused: {bad?.Replace("\n","\\n")}");
+var badCsv=new StringReader("path,name\nbg/a/x.tex,Good\nbg/a/y.tex,Two,Commas\nC:/disk/z.tex,Disk\n\nbg/a/w.tex, \nbg/a/v.tex,Also Good\n");
+var parsedCsv=LightTextures.Parse(badCsv).ToList();
+Check(parsedCsv.Count==2&&parsedCsv[0]==new LightTextureEntry("Good","bg/a/x.tex")&&parsedCsv[1].Name=="Also Good","texture list skips malformed rows");
+Check(!LightTextures.Parse(new StringReader("just one column\nbg/a/x.tex,Name\n")).Any(),"texture list needs a two-column header");
+var textureCsv=new DirectoryInfo(AppContext.BaseDirectory);
+while(textureCsv is not null&&!File.Exists(Path.Combine(textureCsv.FullName,"research","Brio","Brio","Resources","Embedded","Data","LightTextures.csv"))) textureCsv=textureCsv.Parent;
+Check(textureCsv is not null,"bundled texture list found");
+using(var reader=new StreamReader(Path.Combine(textureCsv!.FullName,"research","Brio","Brio","Resources","Embedded","Data","LightTextures.csv")))
+{
+    var bundled=LightTextures.Parse(reader).ToList();
+    Check(bundled.Count==88,"all 88 bundled light textures parse");
+    Check(bundled.Select(x=>x.Path).Distinct().Count()==88,"bundled light texture paths are unique");
+    Check(bundled.All(x=>x.Path.StartsWith("bg/")||x.Path.StartsWith("bgcommon/")),"bundled light textures are game paths");
+}
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import and light textures.");

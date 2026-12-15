@@ -24,7 +24,7 @@ public class EntitySectionWindow : Window, IDisposable
         SizeConstraints = new WindowSizeConstraints
         {
             MinimumSize = new Vector2(280, 200),
-            MaximumSize = new Vector2(400, 1050)
+            MaximumSize = new Vector2(1200, 4000) // Portrait Light: was 400 x 1050
         };
 
         this.AllowBackgroundBlur = false;

@@ -1,6 +1,6 @@
 # Corresponding source and rebuilding
 
-Release candidate: **0.4.0-rc4**, prepared 2026-12-14.
+Release candidate: **0.4.0-rc6**, prepared 2026-12-14.
 
 The source archive includes the complete modified Brio checkout (without Git
 history), the materialized Brio.API submodule, src/, tests/, scripts/, project
@@ -22,18 +22,21 @@ Extract the source archive into an ordinary local directory, then run:
 ./scripts/build.ps1 -Dotnet 'C:/path/to/dotnet.exe' -DalamudPath 'C:/path/to/Dalamud' -Restore
 ```
 
-NuGet.config uses the included dependency-packages/ feed. Restore uses pinned
+NuGet.config uses the dependency-packages/ feed included in the source archive. The GitHub
+repository leaves out dependency-packages/ and third-party-source/ to stay small; there, `-Restore`
+downloads the same packages from nuget.org and checks each against
+scripts/dependency-packages.sha256 before using it. Restore uses pinned
 lock files. No Git checkout or submodule initialization is needed. Output is
 research/Brio/Brio/bin/Release; the script also runs the console regression checks.
 
 Package with `./scripts/package.ps1`. Existing releases are never overwritten.
-`./scripts/verify-release.ps1 -ReleaseName 0.4.0-rc4` checks both archives, every
+`./scripts/verify-release.ps1 -ReleaseName 0.4.0-rc6` checks both archives, every
 payload/source hash, notice coverage and excluded private/build files.
 
 ## Dependency sources
 
 DEPENDENCIES.json records original NuGet metadata, authors, licenses, exact
-package hashes and source provenance. third-party-source/ includes the pinned
+package hashes and source provenance. third-party-source/ (in the source archive) includes the pinned
 LuminaSupplemental.Excel GPL source (including generated inputs needed to build
 that library) and available source snapshots for the non-platform runtime
 libraries. dependency-packages/ contains the exact unmodified NuGet inputs used
@@ -57,10 +60,10 @@ stops if the first two disagree.
 After packaging, check that the ZIP loads in the layout Dalamud expects:
 
 ```powershell
-dotnet run --project tests/InstallerCheck -- dist/0.4.0-rc4/PortraitLight-0.4.0-rc4.zip PortraitLight 0.4.0.4 'C:/path/to/Dalamud'
+dotnet run --project tests/InstallerCheck -- dist/0.4.0-rc6/PortraitLight-0.4.0-rc6.zip PortraitLight 0.4.0.6 'C:/path/to/Dalamud'
 ```
 
-`./scripts/make-feed.ps1 -ReleaseName 0.4.0-rc4` writes `repo.json` from the manifest inside that ZIP.
+`./scripts/make-feed.ps1 -ReleaseName 0.4.0-rc6` writes `repo.json` from the manifest inside that ZIP.
 `-CheckOnly` confirms that an existing `repo.json` still matches.
 
 ## Distribution

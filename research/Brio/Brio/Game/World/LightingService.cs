@@ -138,6 +138,79 @@ public unsafe class LightingService : MediatorSubscriberBase
         }
     }
 
+    // Portrait Light: projected light textures ("gobos"). Game paths only; call on the framework thread.
+    private readonly Dictionary<nint, string> _lightTexturePaths = [];
+
+    public string? GetLightTexturePath(BrioLight* light)
+    {
+        if(light == null || light->ProjectedCubemapTexture == null)
+            return null;
+
+        if(_lightTexturePaths.TryGetValue((nint)light, out var known))
+            return known;
+
+        try
+        {
+            return LightTextureLibrary.Normalize(light->ProjectedCubemapTexture->FileName.ToString());
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public void ClearLightTexture(BrioLight* light)
+    {
+        if(light == null)
+            return;
+
+        _lightTexturePaths.Remove((nint)light);
+
+        if(light->ProjectedCubemapTexture != null)
+        {
+            light->ProjectedCubemapTexture->DecRef();
+            light->ProjectedCubemapTexture = null;
+        }
+
+        if(light->RenderLight != null)
+            light->RenderLight->ProjectedTexture = null;
+
+        light->UpdateRender();
+        light->Update();
+    }
+
+    public bool SetLightTexture(BrioLight* light, string? path)
+    {
+        if(light == null)
+            return false;
+
+        var clean = LightTextureLibrary.Normalize(path);
+        if(clean is not null && string.Equals(clean, GetLightTexturePath(light), StringComparison.Ordinal))
+            return true;
+
+        if(clean is null)
+        {
+            if(light->ProjectedCubemapTexture != null)
+                ClearLightTexture(light);
+            return string.IsNullOrWhiteSpace(path);
+        }
+
+        if(!Brio.DataManager.FileExists(clean))
+        {
+            Brio.Log.Warning($"Light texture {clean} is not in the game data.");
+            return false;
+        }
+
+        if(light->ProjectedCubemapTexture != null)
+            ClearLightTexture(light);
+
+        if(!SetLightCubemap(light, clean))
+            return false;
+
+        _lightTexturePaths[(nint)light] = clean;
+        return true;
+    }
+
     private BrioLight* LightCtor(BrioLight* light)
     {
         var value = _lightCtorHook.Original(light);
@@ -184,6 +257,8 @@ public unsafe class LightingService : MediatorSubscriberBase
 
     private nint LightDtor(BrioLight* light, bool free)
     {
+        _lightTexturePaths.Remove((nint)light);
+
         if(_worldGameLights.Contains((nint)light))
         {
             _worldGameLights.Remove((nint)light);
@@ -404,7 +479,17 @@ public unsafe class LightingService : MediatorSubscriberBase
 
             gameLight->Update();
             gameLight->UpdateTransforms(false);
+            ApplyDtoTexture(gameLight, dto);
         });
+    }
+
+    // Only touches a texture the DTO names or one Portrait Light set, never a world light's own.
+    private void ApplyDtoTexture(BrioLight* gameLight, LightDTO dto)
+    {
+        if(dto.TexturePath is not null)
+            SetLightTexture(gameLight, dto.TexturePath);
+        else if(_lightTexturePaths.ContainsKey((nint)gameLight))
+            ClearLightTexture(gameLight);
     }
 
     public LightDTO? SaveLightDTO(IGameLight light, Vector3 anchor)
@@ -437,7 +522,8 @@ public unsafe class LightingService : MediatorSubscriberBase
             ShadowPlaneNear = renderLight->ShadowPlaneNear,
             ShadowPlaneFar = renderLight->ShadowPlaneFar,
             IsGPoseLight = light.IsGPoseLight,
-            GposeLightIndex = light.GposeLightIndex
+            GposeLightIndex = light.GposeLightIndex,
+            TexturePath = GetLightTexturePath(gameLight)
         };
     }
 
@@ -487,6 +573,7 @@ public unsafe class LightingService : MediatorSubscriberBase
 
            gameLight->Update();
            gameLight->UpdateTransforms(false);
+           ApplyDtoTexture(gameLight, dto);
 
            var entity = CreateEntity(light);
 

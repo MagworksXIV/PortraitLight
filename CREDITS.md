@@ -11,6 +11,11 @@
   Glamourer, FFXIVClientStructs, VFXEditor, Cammy, Dynamis, OtterGui, darkarchon,
   Zero Electric, ImGuizmo/ImSequencer, and NoHideout's TimelineAnimator.
   Original notices remain in Acknowledgements.md and LICENSES/Embedded-Code/.
+- **Light textures:** the named texture list (LightTextures.csv) is copied
+  unchanged from Ktisis by the Ktisis contributors, GPL-3.0,
+  https://github.com/ktisis-tools/ktisis. Ktisis's light editor also showed
+  how to clear a projected texture. Portrait Light's picker and texture
+  handling are its own code on Brio's existing game hook.
 - **Timeline helpers:** Cedric Guillemet and contributors; NoHideout (Leyla),
   Glorou (Karou), and Brio contributors, as credited in ZoomScrollbar.cs.
 - **Photography references:** Gposingway and the authors credited on its Neon

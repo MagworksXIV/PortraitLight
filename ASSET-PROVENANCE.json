@@ -85,6 +85,11 @@
     "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."
   },
   {
+    "path": "Brio/Resources/Embedded/Data/LightTextures.csv",
+    "sha256": "543A8129225A600CCAA50EB954B20FC60C361E231CBDD28C13DC7E78220826E1",
+    "provenance": "Copied unchanged from Ktisis (https://github.com/ktisis-tools/ktisis, commit 2c8015c6bd2585869e176a293dad31a859776076, Ktisis/Data/Library/gobos.csv), GPL-3.0, by the Ktisis contributors. Lists FFXIV game texture paths with names; no game files are bundled."
+  },
+  {
     "path": "Brio/Resources/Embedded/Data/NpcNames.json",
     "sha256": "8D27E6774E2B9E0A97082EF84633C11A71D19460F08C829C3FE52E8F431CCE77",
     "provenance": "Preserved from pinned Brio source; original owners retain rights. No separate asset rights clearance claimed."

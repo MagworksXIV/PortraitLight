@@ -17,3 +17,7 @@ dist/
 /UPSTREAM-LICENSE-QUESTION.md
 /release-assets/
 /handoffs/
+
+# Not stored in the repository: build.ps1 -Restore downloads them (hash-checked), and each release source ZIP includes both.
+/dependency-packages/
+/third-party-source/

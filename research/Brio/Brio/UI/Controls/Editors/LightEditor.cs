@@ -1,13 +1,17 @@
 ﻿using Brio.Capabilities.World;
 using Brio.Game.World.Interop;
+using Brio.Game.World.Lights;
 using Brio.Input;
 using Brio.Services;
+using Brio.UI.Controls.Core;
 using Brio.UI.Controls.Stateless;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using System;
 using System.Numerics;
+using LightTextureEntry = PortraitLight.Core.LightTextureEntry;
 
 namespace Brio.UI.Controls.Editors;
 
@@ -156,6 +160,9 @@ public class LightEditor
                 break;
         }
 
+        if(light->EmissionType is LightType.SpotLight or LightType.FlatLight)
+            DrawLightTexture(Capability);
+
         // Falloff Power
         ImBrio.CenterNextElementWithPadding(15);
         ImGui.DragFloat("###falloffPower"u8, ref light->FalloffFactor, 0.01f, 0.0f, 1000.0f);
@@ -217,6 +224,136 @@ public class LightEditor
                 else light->LightFlags &= ~flag;
             }
         }
+    }
+
+    // Portrait Light: project a game texture through a spot or flat light (a "gobo").
+    private static void DrawLightTexture(LightRenderingCapability Capability)
+    {
+        var current = Capability.TexturePath;
+        var label = $"Texture: {LightTextureLibrary.DisplayName(current)}";
+
+        ImBrio.CenterNextElementWithPadding(15);
+        var width = ImGui.CalcItemWidth();
+        if(ImGui.Button($"{label}###light_texture_button", new Vector2(width, 0)))
+        {
+            Capability.TextureError = null;
+            ImGui.OpenPopup("light_texture_popup");
+        }
+
+        if(current is not null && ImGui.IsItemClicked(ImGuiMouseButton.Right))
+            Capability.SetTexture(null);
+
+        ImBrio.AttachToolTip(current is null
+            ? "Shine the light through a game texture, such as a window or a leaf pattern.\nAim the light at the subject to see the pattern."
+            : $"{current}\nClick to choose another texture. Right-click to remove it.");
+
+        DrawLightTexturePopup(Capability, current);
+    }
+
+    private static void DrawLightTexturePopup(LightRenderingCapability Capability, string? current)
+    {
+        using var popup = ImRaii.Popup("light_texture_popup");
+        if(!popup.Success)
+            return;
+
+        var scale = ImGuiHelpers.GlobalScale;
+        var rowHeight = 40f * scale;
+        var listWidth = 360f * scale;
+
+        if(ImGui.IsWindowAppearing())
+            ImGui.SetKeyboardFocusHere();
+        ImGui.SetNextItemWidth(listWidth);
+        ImGui.InputTextWithHint("###light_texture_search", "Search", ref Capability.TextureSearch, 128);
+
+        if(ImGui.Selectable("None###light_texture_none", current is null))
+        {
+            Capability.SetTexture(null);
+            ImGui.CloseCurrentPopup();
+        }
+
+        var search = Capability.TextureSearch.Trim();
+        using(var list = ImRaii.Child("###light_texture_list", new Vector2(listWidth, rowHeight * 8.5f), true))
+        {
+            if(list.Success)
+            {
+                foreach(var entry in LightTextureLibrary.Entries)
+                {
+                    if(search.Length > 0
+                        && !entry.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+                        && !entry.Path.Contains(search, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    if(DrawLightTextureRow(Capability, entry, current, rowHeight))
+                    {
+                        if(Capability.SetTexture(entry.Path))
+                            ImGui.CloseCurrentPopup();
+                        else
+                            Capability.TextureError = "The game did not accept this texture.";
+                    }
+                }
+            }
+        }
+
+        ImGui.SetNextItemWidth(listWidth - (70 * scale));
+        ImGui.InputTextWithHint("###light_texture_custom", "Game path to any .tex file", ref Capability.CustomTexturePath, 260);
+        ImGui.SameLine();
+        if(ImGui.Button("Apply###light_texture_apply", new Vector2(-1, 0)) || (ImGui.IsItemFocused() && ImGui.IsKeyPressed(ImGuiKey.Enter)))
+        {
+            var path = LightTextureLibrary.Normalize(Capability.CustomTexturePath);
+            if(path is null)
+                Capability.TextureError = "Enter a game path ending in .tex, not a file on disk.";
+            else if(!Brio.DataManager.FileExists(path))
+                Capability.TextureError = "That texture is not in the game data.";
+            else if(Capability.SetTexture(path))
+            {
+                Capability.TextureError = null;
+                ImGui.CloseCurrentPopup();
+            }
+            else
+                Capability.TextureError = "The game did not accept this texture.";
+        }
+
+        if(Capability.TextureError is not null)
+        {
+            using(ImRaii.PushColor(ImGuiCol.Text, UIConstants.GizmoRed))
+                ImGui.TextWrapped(Capability.TextureError);
+        }
+
+        using(ImRaii.PushColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled)))
+            ImGui.Text("Texture list from Ktisis (GPL-3.0)."u8);
+    }
+
+    private static bool DrawLightTextureRow(LightRenderingCapability Capability, LightTextureEntry entry, string? current, float rowHeight)
+    {
+        var start = ImGui.GetCursorPos();
+        var clicked = ImGui.Selectable($"###light_texture_{entry.Path}", entry.Path == current, ImGuiSelectableFlags.None, new Vector2(0, rowHeight));
+        var visible = ImGui.IsItemVisible();
+        ImBrio.AttachToolTip(entry.Path);
+
+        if(visible)
+        {
+            var thumb = new Vector2(rowHeight - 4, rowHeight - 4);
+            ImGui.SetCursorPos(start + new Vector2(2, 2));
+            try
+            {
+                var wrap = Capability.TextureProvider.GetFromGame(entry.Path).GetWrapOrEmpty();
+                ImGui.Image(wrap.Handle, thumb);
+            }
+            catch
+            {
+                ImGui.Dummy(thumb);
+            }
+
+            var textX = start.X + rowHeight + ImGui.GetStyle().ItemSpacing.X;
+            ImGui.SetCursorPos(new Vector2(textX, start.Y + 2));
+            ImGui.Text(entry.Name);
+            ImGui.SetCursorPos(new Vector2(textX, start.Y + 2 + ImGui.GetTextLineHeight()));
+            using(ImRaii.PushColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled)))
+                ImGui.Text(entry.Path);
+        }
+
+        ImGui.SetCursorPos(start + new Vector2(0, rowHeight + ImGui.GetStyle().ItemSpacing.Y));
+        return clicked;
     }
 
     public static unsafe void DrawLightTransformHeader(LightTransformCapability Capability)

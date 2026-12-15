@@ -2,6 +2,8 @@
 
 Each component retains its own license and notices. See LICENSES/ for original texts and metadata, and DEPENDENCIES.json for exact package hashes and source revisions.
 
+Brio/Resources/Embedded/Data/LightTextures.csv is copied unchanged from Ktisis (https://github.com/ktisis-tools/ktisis, Ktisis/Data/Library/gobos.csv) by the Ktisis contributors, under GPL-3.0; the license text is in LICENSE and LICENSES/Upstream-Acknowledgements.md. It names FFXIV game texture paths; no game files are bundled.
+
 CsvHelper is used under the Apache-2.0 alternative. Its original dual-license text also contains MS-PL, which is not the selected alternative here. LuminaSupplemental.Excel is GPLv3 and its source is included.
 
 | Component | Version | Authors | Scope | Notices |
