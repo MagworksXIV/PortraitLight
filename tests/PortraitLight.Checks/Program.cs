@@ -58,13 +58,17 @@ foreach(var tilt in new[]{0f,.35f,-.35f})
         Check(Vector3.Dot(Offset("Rim"),faceFront)<-.5f&&Vector3.Dot(Offset("Rim"),faceUp)>.2f,"rim is behind and above");
         if(style==Style.Rim) continue;
         var key=Offset("Key");
-        Check(Vector3.Dot(key,faceUp)>.35f,"key is above the face");
+        Check(Vector3.Dot(key,faceUp)>(style==Style.Split?.1f:.35f),"key is above the face");
         if(style is not (Style.Butterfly or Style.Clamshell)) Check(Vector3.Dot(key,faceLeft)*Vector3.Dot(fill,faceLeft)<0,"fill is across from the key");
-        if(style is Style.ThreePoint or Style.Rembrandt) Check(Vector3.Dot(key,faceLeft)*Vector3.Dot(Offset("Rim"),faceLeft)>0,"key-side rim is diagonal to the fill");
+        if(style is Style.ThreePoint or Style.Rembrandt or Style.LowKey) Check(Vector3.Dot(key,faceLeft)*Vector3.Dot(Offset("Rim"),faceLeft)>0,"key-side rim is diagonal to the fill");
     }
 }
-Check(Lighting.Recipe(Style.Rembrandt).Elevation==35&&Lighting.Recipe(Style.Loop).Elevation==25,"Rembrandt default key height");
-// Rembrandt: the key must hold its angle to the face whatever the camera, framing or head direction.
+// Face patterns: the key must hold its angle to the face whatever the camera, framing or head direction.
+var patterns=new Dictionary<Style,(float Azimuth,float Elevation)>{[Style.Rembrandt]=(50,35),[Style.Loop]=(30,25),[Style.Butterfly]=(0,35),[Style.Clamshell]=(0,35),[Style.Split]=(90,10)};
+Check(Enum.GetValues<Style>().Where(Lighting.IsFacePattern).Order().SequenceEqual(patterns.Keys.Order()),"face pattern list");
+foreach(var (style,(azimuth,elevation)) in patterns) Check(Lighting.Recipe(style).Elevation==elevation,"face pattern default key height");
+foreach(var style in Enum.GetValues<Style>().Where(x=>!Lighting.IsFacePattern(x)&&x is not (Style.NeonCyberpunk or Style.BlackAndAmber))) Check(Lighting.Recipe(style).Elevation==25,"other styles keep their key height");
+foreach(var (style,(azimuth,elevation)) in patterns)
 foreach(var turn in new[]{0f,1.2f,-2.4f})
 foreach(var pitch in new[]{0f,.3f})
 foreach(var framing in Enum.GetValues<Framing>())
@@ -74,26 +78,42 @@ foreach(float yaw in new[]{-50f,-30f,-5f,0f,5f,30f,50f})
     var head=Quaternion.CreateFromAxisAngle(Vector3.UnitY,turn)*Quaternion.CreateFromAxisAngle(Vector3.UnitX,pitch);
     var actor=new Subject(new(4,1.6f,1),head,new(4,0,1),1.8f);
     var eye=actor.Head+3*Vector3.Transform(Vector3.UnitZ,head*Quaternion.CreateFromAxisAngle(Vector3.UnitY,yaw*MathF.PI/180));
-    var mirror=Lighting.RembrandtMirror(actor,eye);
-    Check(Math.Abs(yaw)<10?mirror==null:mirror==(yaw>0),"triangle side faces the camera");
-    var rig=Lighting.Calculate(actor,eye,Vector3.UnitY,Lighting.Recipe(Style.Rembrandt) with {Framing=framing,Alignment=alignment,Mirror=mirror??false});
+    var settings=Lighting.Recipe(style) with {Framing=framing,Alignment=alignment};
+    var mirror=Lighting.AutoMirror(actor,eye,settings);
+    if(Lighting.PicksSide(style)) Check(Math.Abs(yaw)<10?mirror==null:mirror==(yaw>0),"pattern side faces the camera");
+    else Check(mirror==null,"styles that work on either side keep Mirror");
+    var rig=Lighting.Calculate(actor,eye,Vector3.UnitY,settings with {Mirror=mirror??false});
     var key=rig.Lamps.Single(l=>l.Role=="Key");
     var local=Vector3.Normalize(Vector3.Transform(key.Position-actor.Head,Quaternion.Inverse(head)));
-    Check(Math.Abs(MathF.Asin(local.Y)*180/MathF.PI-35)<.1f,"Rembrandt key height is measured at the face");
-    Check(Math.Abs(Math.Abs(MathF.Atan2(local.X,local.Z)*180/MathF.PI)-50)<.1f,"Rembrandt key stays 50 degrees from the nose");
+    Check(Math.Abs(MathF.Asin(local.Y)*180/MathF.PI-elevation)<.1f,"pattern key height is measured at the face");
+    Check(Math.Abs(Math.Abs(MathF.Atan2(local.X,local.Z)*180/MathF.PI)-azimuth)<.1f,"pattern key keeps its angle to the nose");
     if(mirror!=null) Check(MathF.Sign(local.X)!=MathF.Sign(yaw),"key is on the far side, so the shadowed cheek is visible");
-    Check(key.Range>=Vector3.Distance(key.Position,actor.Body),"Rembrandt key reaches the body");
-    Check(key.CastsShadow&&key.ShadowNear is >.01f and <=.5f&&key.ShadowNear<Vector3.Distance(key.Position,actor.Head)/2,"Rembrandt key casts the nose shadow");
+    Check(key.Range>=Vector3.Distance(key.Position,actor.Body),"pattern key reaches the body");
+    Check(key.CastsShadow&&key.ShadowNear is >.01f and <=.5f&&key.ShadowNear<Vector3.Distance(key.Position,actor.Head)/2,"pattern key casts the nose shadow");
     Check(rig.Lamps.Where(l=>l.Role!="Key").All(l=>!l.CastsShadow),"fill and rim add no second nose shadow");
-    Check(rig.Lamps.Single(l=>l.Role=="Fill").Intensity is >0 and <.2f,"Rembrandt fill leaves the shadow side dark");
+    if(style==Style.Rembrandt) Check(rig.Lamps.Single(l=>l.Role=="Fill").Intensity is >0 and <.2f,"Rembrandt fill leaves the shadow side dark");
 }
 var blind=subject with {HasFace=false};
-Check(Lighting.RembrandtMirror(blind,camera)==null,"manual target keeps the chosen side");
+Check(Enum.GetValues<Style>().All(x=>Lighting.AutoMirror(blind,camera+Vector3.UnitX*3,new(){Style=x})==null),"manual target keeps the chosen side");
 var sideCamera=subject.Head+Vector3.UnitX*4;
 Near(Vector3.Normalize(Lighting.Calculate(blind,sideCamera,Vector3.UnitY,new(){Style=Style.Rembrandt}).Front),Vector3.UnitX,"manual target stays camera-relative");
 Near(Lighting.Calculate(subject,sideCamera,Vector3.UnitY,new(){Style=Style.Rembrandt,Alignment=Alignment.World}).Front,Vector3.UnitZ,"fixed placement ignores the face");
-Near(Vector3.Normalize(Lighting.Calculate(subject,sideCamera,Vector3.UnitY,new(){Style=Style.Loop}).Front),Vector3.UnitX,"other styles stay camera-relative");
-foreach(var style in Enum.GetValues<Style>().Where(x=>x!=Style.Rembrandt)) Check(Lighting.Calculate(subject,camera,Vector3.UnitY,new(){Style=style}).Lamps.All(l=>!l.CastsShadow&&l.ShadowNear==.01f),"other styles keep their shadow settings");
+Near(Vector3.Normalize(Lighting.Calculate(subject,sideCamera,Vector3.UnitY,new(){Style=Style.ThreePoint}).Front),Vector3.UnitX,"other styles stay camera-relative");
+// Camera-placed contrast styles: with the head turned, Auto Light keeps the key well away from the nose.
+foreach(var style in new[]{Style.ThreePoint,Style.LowKey,Style.Cinematic})
+foreach(float yaw in new[]{-60f,-30f,-15f,15f,30f,60f})
+{
+    var eye=subject.Head+3*new Vector3(MathF.Sin(yaw*MathF.PI/180),0,MathF.Cos(yaw*MathF.PI/180));
+    var settings=Lighting.Recipe(style);
+    var mirror=Lighting.AutoMirror(subject,eye,settings);
+    Check(mirror==(yaw<0),"camera-placed key moves off the nose");
+    var key=Vector3.Normalize(Lighting.Calculate(subject,eye,Vector3.UnitY,settings with {Mirror=mirror!.Value}).Lamps.Single(l=>l.Role=="Key").Position-subject.Head);
+    Check(MathF.Abs(MathF.Atan2(key.X,key.Z)*180/MathF.PI)>=Math.Abs(yaw)+39,"key is further from the nose than the camera is");
+    Check(Lighting.AutoMirror(subject,eye,settings with {Alignment=Alignment.Subject})==null,"character placement keeps Mirror");
+}
+Check(Lighting.AutoMirror(subject,camera,new(){Style=Style.ThreePoint})==null,"front-on face keeps Mirror");
+foreach(var style in new[]{Style.HighKey,Style.Rim,Style.NeonCyberpunk,Style.BlackAndAmber}) Check(Lighting.AutoMirror(subject,subject.Head+new Vector3(2,0,2),new(){Style=style})==null,"other styles keep Mirror");
+foreach(var style in Enum.GetValues<Style>().Where(x=>!Lighting.IsFacePattern(x))) Check(Lighting.Calculate(subject,camera,Vector3.UnitY,new(){Style=style}).Lamps.All(l=>!l.CastsShadow&&l.ShadowNear==.01f),"other styles keep their shadow settings");
 var normal=Lighting.Calculate(subject,camera,Vector3.UnitY,new());
 var mirrored=Lighting.Calculate(subject,camera,Vector3.UnitY,new(){Mirror=true});
 for(int i=0;i<normal.Lamps.Length;i++) Near(normal.Lamps[i].Position*new Vector3(-1,1,1),mirrored.Lamps[i].Position,"mirror");
@@ -253,6 +273,9 @@ foreach(int count in new[]{0,9}) {
 }
 var eightMembers=Enumerable.Range(0,8).Select(i=>subject with {Head=subject.Head+new Vector3(i,0,0),Body=subject.Body+new Vector3(i,0,0)}).ToArray();
 Check(GroupLighting.Calculate(eightMembers,camera,Vector3.UnitY,new()).Lamps.Length==3,"eight-member group accepted");
+var turnedPair=new[]{new Subject(new(0,1.6f,0),Quaternion.CreateFromAxisAngle(Vector3.UnitY,1f),Vector3.Zero,1.8f),new Subject(new(1,1.6f,0),Quaternion.Identity,new(1,0,0),1.8f)};
+Check(GroupLighting.Calculate(turnedPair,camera,Vector3.UnitY,new(){Style=Style.Loop}).Front.X>.5f,"group pattern follows the first face");
+Near(Vector3.Normalize(GroupLighting.Calculate(turnedPair.Select(x=>x with {HasFace=false}).ToArray(),camera,Vector3.UnitY,new(){Style=Style.Loop}).Front),Vector3.Normalize(camera-new Vector3(.5f,1.6f,0)),"group without faces stays camera-relative");
 var leftMask=new SampleSegment(new(.2f,.2f),new(.2f,.8f),.06f);
 var rightMask=new SampleSegment(new(.8f,.2f),new(.8f,.8f),.06f);
 var unionMask=new ColorSampleMask(null,[leftMask,rightMask]);
@@ -291,4 +314,4 @@ finally
         Directory.Delete(importRoot,true);
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, Rembrandt, sampling, RGB, authored recipes, scene colors, group coverage, installer identity and preset import.");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity and preset import.");

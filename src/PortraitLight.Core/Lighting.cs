@@ -60,27 +60,37 @@ public static class HeadAxes
 
 public static class Lighting
 {
-    public static float DefaultElevation(Style style) => style == Style.Rembrandt ? 35 : 25;
-    // The Rembrandt triangle depends on the angle between the key and the nose, so its key follows the face
-    // even when the rest of the rig follows the camera. Fixed world placement and manual targets have no face to follow.
+    public static float DefaultElevation(Style style) => style switch {
+        Style.Rembrandt => 35, Style.Butterfly or Style.Clamshell => 35, Style.Split => 10, _ => 25 };
+    // These styles are named after the shadow the nose casts on the face, so their key needs a character
+    // shadow and is placed around the face rather than the camera.
+    public static bool IsFacePattern(Style style) => style is Style.Rembrandt or Style.Loop or Style.Butterfly or Style.Clamshell or Style.Split;
+    // Styles whose pattern sits on the cheek away from the key; Auto Light turns that cheek toward the camera.
+    public static bool PicksSide(Style style) => style is Style.Rembrandt or Style.Loop;
+    // Camera-placed styles whose key sits 40° from the camera. With the head turned toward that side the key ends up
+    // almost in front of the nose and the face goes flat, so Auto Light moves it to the other side.
+    private static bool AvoidsFlatKey(Style style) => style is Style.ThreePoint or Style.LowKey or Style.Cinematic;
+    // Fixed world placement and manual targets have no face to follow.
     private static bool FollowsFace(Subject subject, Settings s) =>
-        s.Style == Style.Rembrandt && s.Alignment != Alignment.World && subject.HasFace;
-    // The triangle falls on the cheek away from the key. Returns the Mirror value that turns that cheek toward
-    // the camera, or null when the face is close to front-on and either side works.
-    public static bool? RembrandtMirror(Subject subject, Vector3 camera)
+        IsFacePattern(s.Style) && s.Alignment != Alignment.World && subject.HasFace;
+    // The Mirror value Auto Light chooses, or null to keep the current one: when the face is close to front-on,
+    // when there is no face to measure, and for styles that work on either side.
+    public static bool? AutoMirror(Subject subject, Vector3 camera, Settings s)
     {
-        if (!subject.HasFace || subject.Rotation.LengthSquared() < 1e-8f) return null;
+        bool pattern = PicksSide(s.Style) && FollowsFace(subject, s), flat = AvoidsFlatKey(s.Style) && s.Alignment == Alignment.Camera;
+        if (!(pattern || flat) || !subject.HasFace || subject.Rotation.LengthSquared() < 1e-8f) return null;
         var toCamera = Vector3.Transform(camera - subject.Head, Quaternion.Inverse(Quaternion.Normalize(subject.Rotation)));
         float yaw = MathF.Atan2(toCamera.X, toCamera.Z) * 180 / MathF.PI;
-        return MathF.Abs(yaw) < 10 ? null : yaw > 0;
+        // Face patterns turn the shadowed cheek toward the camera; the others keep the key away from the nose.
+        return MathF.Abs(yaw) < 10 ? null : pattern ? yaw > 0 : yaw < 0;
     }
     public static readonly string[] Descriptions = [
         "Key lights the face; fill sits in front on the other side and colors the key's shadows; rim behind the key side separates the silhouette.",
         "Side key that follows the face, so the nose shadow leaves a triangle of light on the far cheek. Strong ambient light can hide it.",
-        "Off-center key aims for a small nose shadow separated from the cheek shadow.",
-        "Centered elevated key aims for a small shadow below the nose.",
-        "Butterfly key with weaker lower fill for a beauty portrait.",
-        "Side key aims to light one half of the face.",
+        "Key 30° from the nose casts a small loop of shadow beside it, kept apart from the cheek shadow.",
+        "Key above the nose, straight in front of the face, casts a small shadow under it.",
+        "Butterfly key with a fill from below that softens the shadows under the chin and eyes.",
+        "Key at 90° to the face lights one half and leaves the other in shadow.",
         "Backlighting emphasizes silhouette; existing ambient affects the result.",
         "Stronger fill reduces contrast; the background and ambient still matter.",
         "Restrained fill preserves shadow contrast; ambient may need manual adjustment.",
@@ -143,24 +153,24 @@ public static class Lighting
             }).ToArray());
         }
         var keyAngle = s.Style switch { Style.Rembrandt => 50f, Style.Loop => 30f, Style.Split => 90f,
-            Style.Butterfly or Style.Clamshell => 0f, _ => 40f };
+            Style.Butterfly or Style.Clamshell => 0f, Style.LowKey => 60f, _ => 40f };
         if (s.Style != Style.Rim) Add("Key", keyAngle, s.Elevation, 1,
             s.Style == Style.Cinematic ? neutral * new Vector3(1,.65f,.4f) : null);
         // Keep the key's angle measured at the face for every framing; the wider framings aim lower on the body.
-        if (s.Style == Style.Rembrandt) lamps[0] = lamps[0] with {
+        if (IsFacePattern(s.Style)) lamps[0] = lamps[0] with {
             Position = lamps[0].Position - target + subject.Head,
             Range = lamps[0].Range + Vector3.Distance(target, subject.Head),
             CastsShadow = true,
             // A shadow plane very close to the light leaves little depth precision for something as small as a nose.
             ShadowNear = Math.Clamp(distance * .15f, .05f, .5f) };
         float fill = s.Style switch { Style.LowKey or Style.Split or Style.Rim => s.Fill * .15f,
-            Style.HighKey => .65f + s.Fill*.35f, Style.Rembrandt => s.Fill * .5f, _ => s.Fill };
+            Style.HighKey => .65f + s.Fill*.35f, Style.Rembrandt or Style.Cinematic => s.Fill * .5f, _ => s.Fill };
         // Fill stays in front, across from the key, so it lands on the shadows the key casts.
         float fillAngle = s.Style switch { Style.Clamshell => 0f, Style.Butterfly => -25f, _ => -45f };
         Add("Fill", fillAngle, s.Style == Style.Clamshell ? -25 : 5, fill);
         // These place the rim behind the key side, diagonal to the fill. Rembrandt also needs it there
         // to keep the shadowed side of the head dark.
-        bool keySideRim = s.Style is Style.ThreePoint or Style.Rembrandt;
+        bool keySideRim = s.Style is Style.ThreePoint or Style.Rembrandt or Style.LowKey;
         Add("Rim", keySideRim ? 145 : -145, keySideRim ? 35 : 20, s.Style == Style.Butterfly || s.Style == Style.Split ? 0 : s.Rim,
             s.Style == Style.Cinematic ? new Vector3(.35f,.65f,1) : null);
         return new(target, front, up, lamps.ToArray());

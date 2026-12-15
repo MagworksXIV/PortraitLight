@@ -190,8 +190,8 @@ public sealed unsafe class PortraitLightService : IDisposable
             : ActiveTargets().Select(ReadSubject).ToArray();
         var camera=cameras.GetCurrentCamera();
         if (camera == null || !Matrix4x4.Invert(camera->GetViewMatrix(),out var inverse)) throw new InvalidOperationException("Active camera is unavailable.");
-        // Only on Auto Light: pick the side that shows the triangle. Mirror still switches it afterwards.
-        if(select && settings.Style==Style.Rembrandt && settings.Alignment!=Alignment.World && Lighting.RembrandtMirror(scenes[0],inverse.Translation) is bool side) settings.Mirror=side;
+        // Only on Auto Light: pick the side that shows the pattern, or keeps the key off the nose. Mirror still switches it afterwards.
+        if(select && Lighting.AutoMirror(scenes[0],inverse.Translation,settings) is bool side) settings.Mirror=side;
         var rig=GroupLighting.Calculate(scenes,inverse.Translation,Vector3.TransformNormal(Vector3.UnitY,inverse),settings);
         if(settings.AutoColor)
         {
@@ -454,7 +454,8 @@ public sealed unsafe class PortraitLightService : IDisposable
                 }
                 ImGui.TextWrapped("Recipe defaults use fixed colors with Auto Color off. Enable Auto Color to deliberately recolor the recipe.");
             }
-            if(settings.Style==Style.Rembrandt) ImGui.TextWrapped("The key always casts character shadows in this style, because the nose shadow draws the triangle. Auto Light picks the side that faces the camera; use Mirror to switch. If the triangle is faint, lower Fill amount and the GPose ambient light.");
+            if(Lighting.IsFacePattern(settings.Style)) ImGui.TextWrapped("The key follows the face and always casts character shadows in this style, because the shadow of the nose draws the pattern."+(Lighting.PicksSide(settings.Style)?" Auto Light picks the side that faces the camera; use Mirror to switch.":"")+" If the pattern is faint, lower Fill amount and the GPose ambient light.");
+            else if(settings.Style is Style.ThreePoint or Style.LowKey or Style.Cinematic && settings.Alignment==Alignment.Camera) ImGui.TextWrapped("When the head is turned, Auto Light moves the key to the side that keeps it off the nose; use Mirror to switch.");
             bool shadows=settings.CharacterShadows;
             if(ImGui.Checkbox("Character shadows (experimental)",ref shadows)) {settings.CharacterShadows=shadows;changed=true;}
             if(settings.CharacterShadows) ImGui.TextWrapped("Requests Brio's character-shadow flag. Actual point-light shadows depend on the renderer and require an in-game check.");

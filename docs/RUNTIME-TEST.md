@@ -12,11 +12,15 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Installing and then updating through the custom repository keeps settings and presets.
 - Disabling and deleting Portrait Light succeeds without leftover-file errors.
 
-## Light placement (0.4.0-rc3)
+## Light placement (0.4.0-rc4)
 
 - ThreePoint, both moving placement modes: key high in front, fill in front on the other side, rim behind on the key side.
 - Turn and tilt the head, and turn the character away from the camera. The key stays above the face.
 - Rembrandt, ambient light low: a patch of light under the eye on the shadowed side, with the head straight on and turned about 30° each way. The key reads `character shadows: True`.
+- Loop: a small nose shadow beside the nose, not joined to the cheek shadow.
+- Butterfly and Clamshell: a small shadow centred under the nose.
+- Split: one half of the face lit, the other dark.
+- Three-Point, Low Key, Cinematic with the head turned 30° toward the key: after Auto Light the face is not flat.
 - Rembrandt after Mirror: the patch moves to the other cheek. Repeat with half-body and full-body framing.
 
 ## Lighting

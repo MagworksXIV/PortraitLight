@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc3
+# Portrait Light 0.4.0-rc4
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-14. **The new light placement has not been tested in game.**
@@ -13,6 +13,9 @@ Release candidate, prepared 2026-12-14. **The new light placement has not been t
   patch of light under the eye. Auto Light picks the side that shows it, and Mirror switches it. It does not work on
   Lalafell or most Hrothgar faces. Details: docs/REMBRANDT-0.4.0-rc3.md.
 - With Character shadows on, the fill no longer casts one.
+- **Other styles corrected (new in rc4).** Loop, Butterfly, Clamshell and Split now follow the face and cast the nose
+  shadow they are named after; before, they cast none. Three-Point, Low Key and Cinematic no longer go flat when the
+  head is turned toward the key. Low Key and Cinematic have more contrast. Details: docs/LIGHTING-STYLES-0.4.0-rc4.md.
 
 Saved presets still load, but their lights will move. Reset **Mirror** or a negative key elevation if you used them
 to work around the old placement. Details: docs/HEAD-AXES-FIX-0.4.0-rc2.md.
@@ -33,5 +36,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc3.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc4.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

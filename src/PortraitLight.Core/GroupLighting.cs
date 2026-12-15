@@ -16,7 +16,7 @@ public static class GroupLighting
         var head=subjects.Aggregate(Vector3.Zero,(sum,s)=>sum+s.Head)/subjects.Count;
         var body=subjects.Aggregate(Vector3.Zero,(sum,s)=>sum+s.Body)/subjects.Count;
         float size=Math.Max(subjects.Max(s=>s.Size),subjects.Max(s=>Vector3.Distance(s.Head,head)+s.Size*.5f)*2);
-        var rig=Lighting.Calculate(new Subject(head,subjects[0].Rotation,body,size),camera,cameraUp,settings);
+        var rig=Lighting.Calculate(new Subject(head,subjects[0].Rotation,body,size){HasFace=subjects.All(x=>x.HasFace)},camera,cameraUp,settings);
         // The shared rig must reach every head/body, without multiplying intensity by group size.
         return rig with {Lamps=rig.Lamps.Select(l=>l with {Range=Math.Max(l.Range,subjects.Max(s=>
             Math.Max(Vector3.Distance(l.Position,s.Head),Vector3.Distance(l.Position,s.Body))+s.Size*.5f))}).ToArray()};
