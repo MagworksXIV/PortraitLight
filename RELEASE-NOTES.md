@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc6
+# Portrait Light 0.4.0-rc7
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-14. **The new light placement has not been tested in game.**
@@ -25,6 +25,10 @@ to work around the old placement. Details: docs/HEAD-AXES-FIX-0.4.0-rc2.md.
   search box and previews. Any other game `.tex` path also works. Right-click the button to remove the texture.
   Textures are saved with scenes and light presets. The list comes from Ktisis (GPL-3.0). Details:
   docs/LIGHT-TEXTURES-0.4.0-rc6.md.
+- **Portrait Light's own lights can take a texture (new in rc7).** In rc6, switching one of them to Spot did not
+  stick: the rig turned it back into a Point light at its next update, so the Texture button never appeared. Now a
+  Portrait Light lamp keeps the Spot or Flat type, cone and texture you give it, and every lamp faces the subject,
+  so a Spot shines at the face.
 - **Resizable windows (new in rc6).** Drag the edge of the Brio main window to resize it. It no longer sizes itself
   to fit its contents. The light window and the undocked entity window can now be made much larger.
 - **The GitHub repository no longer stores copies of the libraries** the plugin uses (rc5, never published).
@@ -47,5 +51,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc6.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc7.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

@@ -314,6 +314,26 @@ finally
         Directory.Delete(importRoot,true);
     }
 }
+// Lamp aim: +Z points from the lamp to the target, +Y stays on the up side; degenerate input stays finite.
+var aimRandom=new Random(7);
+for(int i=0;i<500;i++)
+{
+    Vector3 R() => new((float)aimRandom.NextDouble()*4-2,(float)aimRandom.NextDouble()*4-2,(float)aimRandom.NextDouble()*4-2);
+    var from=R(); var target=R(); var up=Vector3.Normalize(R()+new Vector3(0,.01f,0));
+    if(Vector3.Distance(from,target)<.05f) continue;
+    var q=LampAim.Toward(from,target,up);
+    var dir=Vector3.Normalize(target-from);
+    Check(Vector3.Distance(Vector3.Transform(Vector3.UnitZ,q),dir)<.001f,"lamp +Z points at the target");
+    var side=Vector3.Cross(up,dir);
+    if(side.LengthSquared()>.01f) Check(Vector3.Dot(Vector3.Transform(Vector3.UnitY,q),up)>=-.001f,"lamp +Y is not upside down");
+    Check(MathF.Abs(q.Length()-1)<.001f,"lamp rotation is normalized");
+}
+Check(LampAim.Toward(Vector3.One,Vector3.One,Vector3.UnitY)==Quaternion.Identity,"lamp on the target keeps identity");
+var straightDown=LampAim.Toward(new(0,3,0),Vector3.Zero,Vector3.UnitY);
+Check(Vector3.Distance(Vector3.Transform(Vector3.UnitZ,straightDown),-Vector3.UnitY)<.001f&&float.IsFinite(straightDown.W),"lamp straight above aims down");
+var keyAim=LampAim.Toward(new(1,1.6f,1),new(0,1.5f,0),Vector3.UnitY);
+Check(Vector3.Transform(Vector3.UnitY,keyAim).Y>.9f,"a key light near head height stays upright");
+
 // Light textures: game paths only, never disk paths; the bundled list parses completely.
 Check(LightTextures.Normalize(@" BG\FFXIV\fst_f1\evt\f1e4\texture\F1E4_A.TEX ")=="bg/ffxiv/fst_f1/evt/f1e4/texture/f1e4_a.tex","texture path is trimmed, lower-cased and uses forward slashes");
 Check(LightTextures.Normalize("|penumbra_1|bgcommon/texture/x.tex")=="bgcommon/texture/x.tex","resource prefix is stripped");

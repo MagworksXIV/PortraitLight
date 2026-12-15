@@ -11,6 +11,11 @@ the cut-out a *gobo*.
 4. To use any other game texture, type its game path (it ends in `.tex`) and press **Apply**.
 5. To remove it, right-click the button or choose **None**.
 
+Portrait Light's own lights (named "Portrait Light / Key", "Fill" and so on) are Point lights. Select one in
+Brio and switch it to Spot to give it a texture. From rc7 it keeps the Spot type and the texture when the rig
+updates, and it is aimed at the subject. In rc6 the rig turned it back into a Point light straight away, so the
+Texture button never appeared.
+
 Tips:
 
 - Aim the light at the subject or a wall. The pattern follows the light's cone, so a narrow cone gives a

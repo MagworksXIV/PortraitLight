@@ -261,11 +261,21 @@ public sealed unsafe class PortraitLightService : IDisposable
         for(int i=0;i<rig.Lamps.Length;i++)
         {
             var lamp=rig.Lamps[i];
-            // Point lights avoid assuming an unverified spotlight forward-axis convention.
-            var dto=new LightDTO { FriendlyName=$"Portrait Light / {lamp.Role}", LightType=LightType.PointLight,
-                Transform=new Transform { Position=lamp.Position,Rotation=Quaternion.Identity,Scale=Vector3.One },
-                Color=LightColorEncoding.ToEngine(lamp.Color),Intensity=lamp.Intensity,Range=lamp.Range,Falloff=1,LightAngle=90,FalloffAngle=1,
-                CharacterShadowRange=110,ShadowPlaneNear=lamp.ShadowNear,ShadowPlaneFar=Math.Max(17,lamp.Range), IsVisible=!hidden };
+            // Lamps spawn as point lights. A lamp the user switched to Spot or Flat keeps that type, its cone
+            // and its texture; every lamp faces the subject (+Z, as Brio draws a spot cone) so a spot lights the face.
+            var type=LightType.PointLight; float angle=90, falloffAngle=1; string? texture=null;
+            if(i<owned.Count && owned[i].GameLight.IsValid && owned[i].GameLight.GameLight->RenderLight!=null) {
+                var current=owned[i].GameLight.GameLight->RenderLight;
+                if(current->EmissionType is LightType.SpotLight or LightType.FlatLight) {
+                    type=current->EmissionType; angle=current->SpotLightAngleDegrees; falloffAngle=current->AngularFalloffDegrees;
+                }
+                texture=lighting.GetLightTexturePath(owned[i].GameLight.GameLight);
+            }
+            var dto=new LightDTO { FriendlyName=$"Portrait Light / {lamp.Role}", LightType=type,
+                Transform=new Transform { Position=lamp.Position,Rotation=LampAim.Toward(lamp.Position,rig.Target,rig.Up),Scale=Vector3.One },
+                Color=LightColorEncoding.ToEngine(lamp.Color),Intensity=lamp.Intensity,Range=lamp.Range,Falloff=1,LightAngle=angle,FalloffAngle=falloffAngle,
+                CharacterShadowRange=110,ShadowPlaneNear=lamp.ShadowNear,ShadowPlaneFar=Math.Max(17,lamp.Range), IsVisible=!hidden,
+                TexturePath=texture };
             if (i>=owned.Count) owned.Add(lighting.SpawnPortraitLight(dto));
             else lighting.LoadLightFromDTO(dto,owned[i]);
             owned[i].RawName=dto.FriendlyName;

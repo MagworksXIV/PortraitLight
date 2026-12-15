@@ -8,7 +8,7 @@ namespace PortraitLight.Core;
 public static class PluginIdentity
 {
     public const string InternalName = "PortraitLight";
-    public const string Release = "0.4.0-rc6";
+    public const string Release = "0.4.0-rc7";
     public const string RepositoryUrl = "https://github.com/MagworksXIV/PortraitLight";
     public const string IssuesUrl = RepositoryUrl + "/issues";
 

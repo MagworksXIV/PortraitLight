@@ -1,8 +1,8 @@
-param([string]$ReleaseName='0.4.0-rc6')
+param([string]$ReleaseName='0.4.0-rc7')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression
 $taskRoot=Split-Path -Parent $PSScriptRoot
-if($ReleaseName -notmatch '^\d+\.\d+\.\d+-rc\d+$'){throw 'Use a release-candidate name such as 0.4.0-rc6 until the owner approves publication.'}
+if($ReleaseName -notmatch '^\d+\.\d+\.\d+-rc\d+$'){throw 'Use a release-candidate name such as 0.4.0-rc7 until the owner approves publication.'}
 $release=Join-Path $taskRoot "dist/$ReleaseName"
 if(Test-Path -LiteralPath $release) {throw 'Release already exists. Use a new ReleaseName.'}
 $internalName='PortraitLight'

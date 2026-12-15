@@ -50,6 +50,32 @@ public sealed record Lamp(string Role, Vector3 Position, Vector3 Color, float In
 }
 public sealed record Rig(Vector3 Target, Vector3 Front, Vector3 Up, Lamp[] Lamps);
 
+public static class LampAim
+{
+    // A rotation whose +Z points from the lamp to the target, with +Y as close to up as possible.
+    // Brio draws a spot light's cone along +Z; point lights ignore rotation.
+    public static Quaternion Toward(Vector3 from, Vector3 target, Vector3 up)
+    {
+        var forward = target - from;
+        if(forward.LengthSquared() < 1e-8f || !float.IsFinite(forward.LengthSquared()))
+            return Quaternion.Identity;
+        forward = Vector3.Normalize(forward);
+
+        var right = Vector3.Cross(up, forward);
+        if(right.LengthSquared() < 1e-6f)
+            right = Vector3.Cross(MathF.Abs(forward.X) < .9f ? Vector3.UnitX : Vector3.UnitZ, forward);
+        right = Vector3.Normalize(right);
+        var trueUp = Vector3.Cross(forward, right);
+
+        var basis = new Matrix4x4(
+            right.X, right.Y, right.Z, 0,
+            trueUp.X, trueUp.Y, trueUp.Z, 0,
+            forward.X, forward.Y, forward.Z, 0,
+            0, 0, 0, 1);
+        return Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(basis));
+    }
+}
+
 public static class HeadAxes
 {
     // The game's head bone (j_kao) points +X out of the face, +Y down and +Z to the character's left.

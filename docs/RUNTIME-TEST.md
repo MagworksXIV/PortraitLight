@@ -26,6 +26,7 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 ## Light textures and window size (0.4.0-rc6)
 
 - Spawn a Spot light aimed at a character or wall. **Texture** opens a list with previews; picking one projects its pattern. Picking another replaces it; right-click on the button or **None** removes it, with no Dalamud log errors.
+- (rc7) Apply a Portrait Light style with Follow on, select "Portrait Light / Key" and switch it to Spot: it stays Spot, its cone points at the face (Brio's overlay cone), and the Texture button appears. Add a texture, move the camera or character: the type, cone and texture stay. Undo restores them.
 - Switch the light to Flat: the texture still shows. Point and World lights hide the Texture button.
 - Type a game path such as `bgcommon/hou/indoor/general/0954/texture/fun_b0_m0954_0d_i.tex` and press Apply. A disk path or a misspelled path shows an error and changes nothing.
 - Save a scene and a light preset with a textured light, reload both: the texture comes back. Scenes saved before rc6 still load.
