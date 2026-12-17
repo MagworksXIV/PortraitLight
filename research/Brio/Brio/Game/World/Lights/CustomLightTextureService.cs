@@ -124,6 +124,18 @@ public sealed class CustomLightTextureService : IDisposable
             if(spec.DxgiFormat != 28)
                 throw new InvalidOperationException("The picture could not be read as RGBA.");
 
+            // Grayscale pictures decode to a red-only (or alpha-only) texture; read its real format and spread the value to all channels.
+            if(LightTextureImage.MayBeSingleChannel(data, spec.Width, spec.Height, spec.Pitch))
+            {
+                var (native, _) = await _readback.GetRawImageAsync(wrap, new TextureModificationArgs(), leaveWrapOpen: true, cancellationToken: token).ConfigureAwait(false);
+                var kind = LightTextureImage.SingleChannelKindForDxgi(native.DxgiFormat);
+                if(kind != SingleChannelSource.None)
+                {
+                    LightTextureImage.ExpandSingleChannel(data, spec.Width, spec.Height, spec.Pitch, kind);
+                    Brio.Log.Info($"Light texture picture was single-channel (DXGI format {native.DxgiFormat}); using it as gray.");
+                }
+            }
+
             var tex = await Task.Run(() => LightTextureImage.Build(data, spec.Width, spec.Height, spec.Pitch, options), token).ConfigureAwait(false);
             var gamePath = LightTextureImage.GamePathFor(tex);
             var fileName = LightTextureImage.FileNameFor(gamePath)!;

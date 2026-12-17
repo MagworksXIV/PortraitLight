@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc8 — unofficial modified Brio build
+# Portrait Light 0.4.0-rc9 — unofficial modified Brio build
 
 Prepared 2026-12-14. This project is independent of the official Brio releases.
 Brio is by Minmoose, Asgard, and its contributors. Their copyright, license,
@@ -38,7 +38,7 @@ trademark permission is claimed.
 
 ## Matching source
 
-The companion `PortraitLight-source-0.4.0-rc8.zip` contains modified Brio, the
+The companion `PortraitLight-source-0.4.0-rc9.zip` contains modified Brio, the
 Brio.API submodule contents, Portrait Light source, tests, build and packaging
 scripts, exact dependency packages, dependency source archives, and notices.
 Publish the matching source archive alongside the binary, with equivalent

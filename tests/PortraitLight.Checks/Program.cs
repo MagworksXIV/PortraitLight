@@ -416,5 +416,34 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(LightTextureImage.GamePathForFile(badFile) is null,$"not a custom file: {badFile}");
     Check(LightTextureImage.DisplayName("pictures/My Logo.png")=="My Logo"&&LightTextureImage.DisplayName(null)=="Custom image"&&LightTextureImage.DisplayName("a\tb|c.png")=="a b c"&&LightTextureImage.DisplayName(new string('x',60)+".png").Length==40,"custom texture names are short and clean");
     Check(LightTextureImage.IsSupportedImage("x.PNG")&&LightTextureImage.IsSupportedImage("x.jpeg")&&!LightTextureImage.IsSupportedImage("x.tex")&&!LightTextureImage.IsSupportedImage("x"),"supported picture types");
+    // Grayscale PNGs decode to R8_UNORM; their RGBA copy is red only and must come back as gray, not a red light.
+    {
+        int gw=3,gh=2,gp=16; var redOnly=new byte[gp*gh];
+        for(int y=0;y<gh;y++)for(int x=0;x<gw;x++){redOnly[y*gp+x*4]=(byte)(40*(y*gw+x)+10);redOnly[y*gp+x*4+3]=255;}
+        redOnly[12]=99; // padding bytes past the row are ignored
+        Check(LightTextureImage.MayBeSingleChannel(redOnly,gw,gh,gp),"red-only pixels are flagged as a possible single-channel picture");
+        Check(LightTextureImage.SingleChannelKindForDxgi(61)==SingleChannelSource.Red&&LightTextureImage.SingleChannelKindForDxgi(56)==SingleChannelSource.Red&&LightTextureImage.SingleChannelKindForDxgi(41)==SingleChannelSource.Red,"R8, R16 and R32 float pictures are single-channel redOnly");
+        Check(LightTextureImage.SingleChannelKindForDxgi(65)==SingleChannelSource.Alpha,"A8 pictures are alpha only");
+        Check(LightTextureImage.SingleChannelKindForDxgi(28)==SingleChannelSource.None&&LightTextureImage.SingleChannelKindForDxgi(87)==SingleChannelSource.None&&LightTextureImage.SingleChannelKindForDxgi(0)==SingleChannelSource.None,"colour pictures are left alone");
+        LightTextureImage.ExpandSingleChannel(redOnly,gw,gh,gp,SingleChannelSource.Red);
+        bool gray=true; for(int y=0;y<gh;y++)for(int x=0;x<gw;x++){int i=y*gp+x*4; byte v=(byte)(40*(y*gw+x)+10); gray&=redOnly[i]==v&&redOnly[i+1]==v&&redOnly[i+2]==v&&redOnly[i+3]==255;}
+        Check(gray,"a red-only picture becomes the same gray in every channel");
+        Check(redOnly[12]==99,"row padding is not touched");
+        Check(!LightTextureImage.MayBeSingleChannel(redOnly,gw,gh,gp),"after expansion the picture no longer looks single-channel");
+        var alpha=new byte[]{0,0,0,0, 0,0,0,128, 0,0,0,255};
+        LightTextureImage.ExpandSingleChannel(alpha,3,1,12,SingleChannelSource.Alpha);
+        Check(alpha[0]==0&&alpha[3]==255&&alpha[4]==128&&alpha[6]==128&&alpha[8]==255&&alpha[11]==255,"an alpha-only picture uses its alpha as gray and becomes opaque");
+        var colour=new byte[]{200,0,0,255, 0,1,0,255};
+        Check(!LightTextureImage.MayBeSingleChannel(colour,2,1,8),"any green or blue means a normal colour picture");
+        var untouched=(byte[])colour.Clone(); LightTextureImage.ExpandSingleChannel(untouched,2,1,8,SingleChannelSource.None);
+        Check(untouched.AsSpan().SequenceEqual(colour),"no conversion when the format is not single-channel");
+        Check(!LightTextureImage.MayBeSingleChannel(new byte[4],2,1,8),"too-short buffers are not flagged");
+        // The gray picture then builds a neutral texture: every channel equal on the top mip.
+        var g8=new byte[16*16*4]; for(int i=0;i<16*16;i++){g8[i*4]=(byte)(i%256);g8[i*4+3]=255;}
+        LightTextureImage.ExpandSingleChannel(g8,16,16,64,SingleChannelSource.Red);
+        var gtex=LightTextureImage.Build(g8,16,16,64,new LightTextureImageOptions(256,KeepProportions:false));
+        bool neutral=true; for(int i=80;i<80+256*256*4;i+=4) neutral&=gtex[i]==gtex[i+1]&&gtex[i+1]==gtex[i+2];
+        Check(neutral,"a grayscale picture gives a neutral (not redOnly) light texture");
+    }
 }
 Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures and custom light textures.");

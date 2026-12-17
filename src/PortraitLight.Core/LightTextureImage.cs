@@ -12,6 +12,8 @@ public sealed record LightTextureImageOptions(int Size = 512, bool Grayscale = f
 
 public sealed record CustomLightTextureInfo(string GamePath, string FileName, string Name);
 
+public enum SingleChannelSource { None, Red, Alpha }
+
 // Writes an uncompressed .tex in the same layout as the game's own light textures: a 2D texture with a
 // full mip chain. White lets light through, black blocks it, colours tint it.
 public static partial class LightTextureImage
@@ -67,6 +69,49 @@ public static partial class LightTextureImage
         int count = 1;
         while(size > 1) { size >>= 1; count++; }
         return count;
+    }
+
+    /// <summary>
+    /// Single-channel GPU formats a picture can be decoded into. Converting them to RGBA keeps the value in one
+    /// channel only, so an 8-bit grayscale PNG (decoded as R8_UNORM) would otherwise become a red light.
+    /// </summary>
+    public static SingleChannelSource SingleChannelKindForDxgi(int dxgiFormat) => dxgiFormat switch
+    {
+        // R32_FLOAT/UINT/SINT, R16_FLOAT/UNORM/UINT/SNORM/SINT, R8_UNORM/UINT/SNORM/SINT
+        41 or 42 or 43 or 54 or 56 or 57 or 58 or 59 or 61 or 62 or 63 or 64 => SingleChannelSource.Red,
+        65 => SingleChannelSource.Alpha, // A8_UNORM
+        _ => SingleChannelSource.None,
+    };
+
+    /// <summary>True when no pixel has any green or blue, which is how a single-channel picture looks after RGBA conversion.</summary>
+    public static bool MayBeSingleChannel(ReadOnlySpan<byte> rgba, int width, int height, int pitch)
+    {
+        if(width <= 0 || height <= 0 || pitch < width * 4 || rgba.Length < (long)pitch * (height - 1) + width * 4)
+            return false;
+        for(int y = 0; y < height; y++)
+        {
+            var row = rgba.Slice(y * pitch, width * 4);
+            for(int i = 0; i < row.Length; i += 4)
+                if(row[i + 1] != 0 || row[i + 2] != 0)
+                    return false;
+        }
+        return true;
+    }
+
+    /// <summary>Turns a single-channel picture's RGBA copy back into an opaque gray picture, in place.</summary>
+    public static void ExpandSingleChannel(Span<byte> rgba, int width, int height, int pitch, SingleChannelSource kind)
+    {
+        if(kind == SingleChannelSource.None)
+            return;
+        for(int y = 0; y < height; y++)
+        {
+            var row = rgba.Slice(y * pitch, width * 4);
+            for(int i = 0; i < row.Length; i += 4)
+            {
+                byte v = kind == SingleChannelSource.Red ? row[i] : row[i + 3];
+                row[i] = v; row[i + 1] = v; row[i + 2] = v; row[i + 3] = 255;
+            }
+        }
     }
 
     // Where the picture lands inside the square, leaving a one-pixel black frame so the edge never smears.

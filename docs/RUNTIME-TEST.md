@@ -42,6 +42,7 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Disable Penumbra integration in Brio's settings (or disable Penumbra): the button is greyed out with a tooltip saying why, and existing picture rows report that Penumbra is needed. Turn it back on or reload Penumbra: the pictures work again without restarting.
 - Check Penumbra's temporary mods: one called "Portrait Light custom light textures". Unload Portrait Light: it disappears and the log has no errors.
 - Pick a text file renamed to .png, a 10000-pixel picture and a picture over 64 MB: each shows an error and changes nothing.
+- (rc9) Make a texture from an 8-bit grayscale PNG with **B&W** off: the light stays white (its own colour), not red. dalamud.log has one line saying the picture was single-channel.
 
 ## Lighting
 

@@ -1,10 +1,14 @@
-# Portrait Light 0.4.0-rc8
+# Portrait Light 0.4.0-rc9
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-17. **The new light placement and custom light textures have not been tested in game.**
 
 ## Changes since 0.4.0-rc1
 
+- **Grayscale pictures give white light (fixed in rc9).** In rc8, a grayscale picture (for example an 8-bit gray PNG)
+  turned into a red light texture, because it is decoded as a red-only image. It now keeps its gray values, so the
+  light keeps its own colour. Colour pictures are unchanged. If you made a texture from a grayscale picture in rc8,
+  delete it from the list and make it again.
 - **Fixed light placement.** The rig read the head's direction wrongly. Depending on the placement mode, the fill
   landed behind the character or the whole rig was upside down, with the key shining from below.
 - The fill now sits in front, 45 degrees across from the key, where it colors the key's shadows.
@@ -57,5 +61,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc8.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc9.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

@@ -32,6 +32,9 @@ preview, so you can put it on other lights. Right-click it in the list to delete
   With **Invert**, the transparent part shines and the logo becomes a shadow.
 - A thin black frame is always added, so the edge of the picture does not smear across the cone.
 - Making the same picture with the same options again reuses the first texture.
+- Grayscale pictures (8-bit gray PNGs, for example) are kept gray. In rc8 they came out red, because Dalamud
+  decodes them as a red-only texture; this is fixed in 0.4.0-rc9. On rc8, save the picture as an RGB
+  (colour) PNG first; **B&W** does not help there, because it would only see the red channel and come out dim.
 
 ## Where things are kept
 
@@ -45,6 +48,6 @@ preview, so you can put it on other lights. Right-click it in the list to delete
 ## Offline checks
 
 The conversion is checked offline: file header, mipmap layout and sizes, the black frame, colour order,
-transparency, black and white, invert, proportions, resampling and path rules (14,054 checks in total).
+transparency, black and white, invert, proportions, resampling and path rules (14,066 checks in total).
 Converted files were also read back with Lumina, the game-data reader Dalamud uses. Whether the game and
 Penumbra load them in GPose still has to be tested.
