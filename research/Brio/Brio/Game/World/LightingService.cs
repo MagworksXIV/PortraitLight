@@ -195,7 +195,7 @@ public unsafe class LightingService : MediatorSubscriberBase
             return string.IsNullOrWhiteSpace(path);
         }
 
-        if(!Brio.DataManager.FileExists(clean))
+        if(!Brio.DataManager.FileExists(clean) && CustomLightTextureService.Instance?.IsRegistered(clean) != true)
         {
             Brio.Log.Warning($"Light texture {clean} is not in the game data.");
             return false;

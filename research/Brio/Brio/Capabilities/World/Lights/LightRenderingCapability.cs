@@ -2,6 +2,11 @@
 using Brio.Entities.Core;
 using Brio.Game.Input;
 using Brio.Game.World;
+using Brio.Game.World.Lights;
+using PortraitLight.Core;
+using System;
+using System.IO;
+using System.Threading.Tasks;
 using Brio.UI.Widgets.World.Lights;
 using Brio.UI.Windows.Specialized;
 using Dalamud.Plugin.Services;
@@ -23,6 +28,15 @@ public class LightRenderingCapability : LightCapability
     public string? TextureError;
 
     public ITextureProvider TextureProvider { get; }
+    public CustomLightTextureService CustomTextures { get; }
+
+    // Picture options are shared by every light so they stay put between conversions.
+    public static int PictureSize = 512;
+    public static bool PictureGrayscale;
+    public static bool PictureInvert;
+    public static bool PictureKeepProportions = true;
+    public static string? LastPictureFolder;
+    public string? PictureStatus;
 
     //
 
@@ -39,7 +53,8 @@ public class LightRenderingCapability : LightCapability
         PosingTransformWindow overlayTransformWindow,
         PosingOverlayWindow window,
         LightingService lightingService,
-        ITextureProvider textureProvider)
+        ITextureProvider textureProvider,
+        CustomLightTextureService customTextures)
         : base(parent)
     {
         _overlayWindow = window;
@@ -48,6 +63,7 @@ public class LightRenderingCapability : LightCapability
         _configurationService = configurationService;
         _lightingService = lightingService;
         TextureProvider = textureProvider;
+        CustomTextures = customTextures;
 
         Widget = new LightRenderingWidget(this);
     }
@@ -62,5 +78,41 @@ public class LightRenderingCapability : LightCapability
             return false;
 
         return _lightingService.SetLightTexture(GameLight.GameLight, path);
+    }
+
+    // Converts on a worker thread, then puts the new texture on this light on the game's main thread.
+    public void CreateTextureFromPicture(string imagePath)
+    {
+        if(CustomTextures.IsBusy)
+            return;
+
+        LastPictureFolder = Path.GetDirectoryName(imagePath);
+        PictureStatus = "Converting the picture…";
+        TextureError = null;
+        var options = new LightTextureImageOptions(PictureSize, PictureGrayscale, PictureInvert, PictureKeepProportions);
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var gamePath = await CustomTextures.CreateFromImageAsync(imagePath, options).ConfigureAwait(false);
+                await Brio.Framework.RunOnFrameworkThread(() =>
+                {
+                    if(SetTexture(gamePath))
+                        PictureStatus = $"Made \"{CustomTextures.NameFor(gamePath)}\" and put it on this light.";
+                    else
+                    {
+                        PictureStatus = null;
+                        TextureError = "The picture was converted, but the game did not accept it. Pick it from the list to try again.";
+                    }
+                }).ConfigureAwait(false);
+            }
+            catch(Exception ex)
+            {
+                PictureStatus = null;
+                TextureError = ex is InvalidOperationException ? ex.Message : "The picture could not be converted. Try a PNG or JPG.";
+                Brio.Log.Warning(ex, "Could not make a light texture from a picture.");
+            }
+        });
     }
 }

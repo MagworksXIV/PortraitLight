@@ -13,6 +13,7 @@ using Brio.Game.GPose;
 using Brio.Game.Input;
 using Brio.Game.Posing;
 using Brio.Game.World;
+using Brio.Game.World.Lights;
 using Brio.Game.WorldObjects;
 using Brio.Input;
 using Brio.IPC;
@@ -229,6 +230,7 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
         serviceCollection.AddSingleton<TransientResourceService>();
         serviceCollection.AddSingleton<ActorLookAtService>();
         serviceCollection.AddSingleton<CharacterHandlerService>();
+        serviceCollection.AddSingleton<CustomLightTextureService>();
         serviceCollection.AddSingleton<LightingService>();
         serviceCollection.AddSingleton<global::Brio.PortraitLight.PortraitLightService>();
         serviceCollection.AddSingleton<TimelineIdentification>();

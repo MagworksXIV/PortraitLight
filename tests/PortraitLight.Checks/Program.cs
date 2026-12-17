@@ -353,4 +353,68 @@ using(var reader=new StreamReader(Path.Combine(textureCsv!.FullName,"research","
     Check(bundled.Select(x=>x.Path).Distinct().Count()==88,"bundled light texture paths are unique");
     Check(bundled.All(x=>x.Path.StartsWith("bg/")||x.Path.StartsWith("bgcommon/")),"bundled light textures are game paths");
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import and light textures.");
+// Pictures turned into light textures.
+byte[] Pixels(int w,int h,Func<int,int,(byte r,byte g,byte b,byte a)> f) { var p=new byte[w*h*4]; for(int y=0;y<h;y++) for(int x=0;x<w;x++) { var c=f(x,y); int i=(y*w+x)*4; p[i]=c.r;p[i+1]=c.g;p[i+2]=c.b;p[i+3]=c.a; } return p; }
+(byte b,byte g,byte r,byte a) Texel(byte[] tex,int size,int x,int y) { int i=LightTextureImage.HeaderSize+(y*size+x)*4; return (tex[i],tex[i+1],tex[i+2],tex[i+3]); }
+uint U32(byte[] b,int o)=>BitConverter.ToUInt32(b,o); ushort U16(byte[] b,int o)=>BitConverter.ToUInt16(b,o);
+foreach(var size in LightTextureImage.Sizes)
+{
+    var tex=LightTextureImage.Build(Pixels(3,3,(x,y)=>(255,255,255,255)),3,3,12,new(size));
+    int mips=LightTextureImage.MipCount(size);
+    Check(U32(tex,0)==0x00800000&&U32(tex,4)==0x1450,$"custom texture {size} is a 2D B8G8R8A8 texture");
+    Check(U16(tex,8)==size&&U16(tex,10)==size&&U16(tex,12)==1&&tex[14]==mips&&tex[15]==0,$"custom texture {size} header size and mip count");
+    Check(U32(tex,16)==0&&U32(tex,20)==1&&U32(tex,24)==2,$"custom texture {size} LOD table matches the game's");
+    long expected=LightTextureImage.HeaderSize; uint offset=LightTextureImage.HeaderSize;
+    for(int i=0,s=size;i<mips;i++,s=Math.Max(1,s>>1)) { Check(U32(tex,28+i*4)==offset,$"custom texture {size} mip {i} offset"); offset+=(uint)(s*s*4); expected+=s*s*4; }
+    for(int i=mips;i<13;i++) Check(U32(tex,28+i*4)==0,$"custom texture {size} unused surface {i} is empty");
+    Check(tex.Length==expected,$"custom texture {size} file length");
+    Check(Texel(tex,size,size/2,size/2)==(255,255,255,255),$"custom texture {size} centre is white");
+    foreach(var (x,y) in new[]{(0,0),(size-1,0),(0,size-1),(size-1,size-1),(size/2,0),(0,size/2),(size-1,size/2),(size/2,size-1)})
+        Check(Texel(tex,size,x,y)==(0,0,0,255),$"custom texture {size} edge ({x},{y}) is black");
+    int last=(int)U32(tex,28+(mips-1)*4); Check(tex[last+3]==255&&tex[last]>200,$"custom texture {size} smallest mip keeps the average");
+}
+Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&LightTextureImage.MipCount(1024)==11,"mip counts match the game's light textures");
+{
+    var clear=LightTextureImage.Build(Pixels(2,2,(x,y)=>(255,255,255,0)),2,2,8,new(256));
+    Check(Texel(clear,256,128,128)==(0,0,0,255),"transparent parts block the light");
+    var inverted=LightTextureImage.Build(Pixels(2,2,(x,y)=>(255,255,255,0)),2,2,8,new(256,Invert:true));
+    Check(Texel(inverted,256,128,128)==(255,255,255,255)&&Texel(inverted,256,0,128)==(0,0,0,255),"invert turns black to white but keeps the frame black");
+    var red=LightTextureImage.Build(Pixels(2,2,(x,y)=>(255,0,0,255)),2,2,8,new(256));
+    Check(Texel(red,256,128,128)==(0,0,255,255),"colour is kept and written as BGRA");
+    var grey=LightTextureImage.Build(Pixels(2,2,(x,y)=>(255,0,0,255)),2,2,8,new(256,Grayscale:true));
+    var g=Texel(grey,256,128,128); Check(g.r==g.g&&g.g==g.b&&g.r==54,"black and white uses luminance");
+    var wide=LightTextureImage.Build(Pixels(8,2,(x,y)=>(255,255,255,255)),8,2,32,new(256));
+    Check(Texel(wide,256,128,128).r==255&&Texel(wide,256,128,60).r==0&&Texel(wide,256,128,200).r==0&&Texel(wide,256,2,128).r==255,"keep proportions adds black bars above and below");
+    var stretched=LightTextureImage.Build(Pixels(8,2,(x,y)=>(255,255,255,255)),8,2,32,new(256,KeepProportions:false));
+    Check(Texel(stretched,256,128,2).r==255&&Texel(stretched,256,128,253).r==255,"stretch fills the square inside the frame");
+    var tall=LightTextureImage.Fit(100,400,512,true); Check(tall.Y==1&&tall.Height==510&&tall.Width is 127 or 128&&tall.X==1+(510-tall.Width)/2,"tall picture fits by height");
+    var padded=new byte[4*16]; for(int y=0;y<4;y++) for(int x=0;x<2;x++) { int i=y*16+x*4; padded[i]=padded[i+1]=padded[i+2]=padded[i+3]=255; }
+    Check(Texel(LightTextureImage.Build(padded,2,4,16,new(256)),256,128,128).r==255,"row pitch wider than the picture is honoured");
+    var rnd=new Random(7); var noise=Pixels(300,200,(x,y)=>((byte)rnd.Next(256),(byte)rnd.Next(256),(byte)rnd.Next(256),255));
+    double mean=0; for(int i=0;i<noise.Length;i+=4) mean+=noise[i]; mean/=300*200;
+    var small=LightTextureImage.Build(noise,300,200,1200,new(256,KeepProportions:false)); double outMean=0; int n=0;
+    for(int y=1;y<255;y++) for(int x=1;x<255;x++) { outMean+=Texel(small,256,x,y).r; n++; }
+    Check(Math.Abs(outMean/n-mean)<1.5,"shrinking keeps the average brightness");
+    var stripes=LightTextureImage.Build(Pixels(2,1,(x,y)=>x==0?((byte)0,(byte)0,(byte)0,(byte)255):((byte)255,(byte)255,(byte)255,(byte)255)),2,1,8,new(256,KeepProportions:false));
+    Check(Texel(stripes,256,20,128).r<10&&Texel(stripes,256,235,128).r>245&&Texel(stripes,256,127,128).r is >60 and <195,"enlarging blends smoothly");
+    foreach(var bad in new Action[]{
+        ()=>LightTextureImage.Build(new byte[16],2,2,8,new(300)),
+        ()=>LightTextureImage.Build(new byte[16],0,2,8,new(256)),
+        ()=>LightTextureImage.Build(new byte[16],2,2,4,new(256)),
+        ()=>LightTextureImage.Build(new byte[15],2,2,8,new(256)),
+        ()=>LightTextureImage.Build(new byte[16],8193,1,8193*4,new(256))})
+    { bool threw=false; try { bad(); } catch(ArgumentException) { threw=true; } Check(threw,"bad picture input is refused"); }
+    var white=LightTextureImage.Build(Pixels(3,3,(x,y)=>(255,255,255,255)),3,3,12,new(256));
+    var path=LightTextureImage.GamePathFor(white);
+    Check(LightTextureImage.IsCustomGamePath(path)&&LightTextures.Normalize(path)==path,"custom path is a valid light texture path");
+    Check(path==LightTextureImage.GamePathFor(LightTextureImage.Build(Pixels(3,3,(x,y)=>(255,255,255,255)),3,3,12,new(256))),"same picture gives the same path");
+    Check(path!=LightTextureImage.GamePathFor(red),"a different picture gives a different path");
+    var file=LightTextureImage.FileNameFor(path); Check(file is not null&&!file.Contains('/')&&LightTextureImage.GamePathForFile(file)==path,"custom path maps to one plain file name and back");
+    foreach(var badPath in new string?[]{null,"","bgcommon/portraitlight/light_0123456789ABCDEF.tex","bgcommon/portraitlight/light_0123456789abcde.tex","bgcommon/portraitlight/sub/light_0123456789abcdef.tex","bgcommon/portraitlight/light_0123456789abcdef.tex/../x.tex","bg/portraitlight/light_0123456789abcdef.tex"})
+        Check(!LightTextureImage.IsCustomGamePath(badPath)&&LightTextureImage.FileNameFor(badPath) is null,$"not a custom path: {badPath}");
+    foreach(var badFile in new string?[]{null,"../light_0123456789abcdef.tex","light_0123456789abcdef.tex.png","x/light_0123456789abcdef.tex","LIGHT_0123456789ABCDEF.TEX"})
+        Check(LightTextureImage.GamePathForFile(badFile) is null,$"not a custom file: {badFile}");
+    Check(LightTextureImage.DisplayName("pictures/My Logo.png")=="My Logo"&&LightTextureImage.DisplayName(null)=="Custom image"&&LightTextureImage.DisplayName("a\tb|c.png")=="a b c"&&LightTextureImage.DisplayName(new string('x',60)+".png").Length==40,"custom texture names are short and clean");
+    Check(LightTextureImage.IsSupportedImage("x.PNG")&&LightTextureImage.IsSupportedImage("x.jpeg")&&!LightTextureImage.IsSupportedImage("x.tex")&&!LightTextureImage.IsSupportedImage("x"),"supported picture types");
+}
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures and custom light textures.");

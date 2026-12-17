@@ -23,6 +23,9 @@ public static class LightTextureLibrary
         if(string.IsNullOrEmpty(path))
             return "None";
 
+        if(LightTextureImage.IsCustomGamePath(path))
+            return CustomLightTextureService.Instance?.NameFor(path) ?? "Missing picture";
+
         var entry = Entries.FirstOrDefault(x => string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
         return entry?.Name ?? Path.GetFileName(path);
     }

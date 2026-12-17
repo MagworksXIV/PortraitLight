@@ -1,8 +1,8 @@
-param([string]$ReleaseName='0.4.0-rc7')
+param([string]$ReleaseName='0.4.0-rc8')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression
 $taskRoot=Split-Path -Parent $PSScriptRoot
-if($ReleaseName -notmatch '^\d+\.\d+\.\d+-rc\d+$'){throw 'Use a release-candidate name such as 0.4.0-rc7 until the owner approves publication.'}
+if($ReleaseName -notmatch '^\d+\.\d+\.\d+-rc\d+$'){throw 'Use a release-candidate name such as 0.4.0-rc8 until the owner approves publication.'}
 $release=Join-Path $taskRoot "dist/$ReleaseName"
 if(Test-Path -LiteralPath $release) {throw 'Release already exists. Use a new ReleaseName.'}
 $internalName='PortraitLight'
@@ -23,7 +23,7 @@ Copy-Item -LiteralPath (Join-Path $taskRoot 'images/icon.png') -Destination (Joi
 $rootFiles=@('README.md','LICENSE','NOTICE.md','CREDITS.md','BRIO-CONTRIBUTORS.txt','THIRD-PARTY-NOTICES.md','DEPENDENCIES.json','SOURCE.md','RELEASE-NOTES.md','RELEASE-PROVENANCE.json','ASSET-PROVENANCE.json','BINARY-INVENTORY.json','PRIVACY.md')
 foreach($name in $rootFiles){Copy-Item -LiteralPath (Join-Path $taskRoot $name) -Destination $binary}
 Copy-Item -LiteralPath (Join-Path $taskRoot 'LICENSES') -Destination $binary -Recurse
-$publicDocs=@('PHOTO-RECIPES-0.3.0.md','AUTO-COLOR-0.2.0.md','CAMERA-SELECTION-0.2.1.md','CLOSEUP-SAMPLING-0.2.3.md','COLOR-ENCODING-FIX-0.2.2.md','HEAD-AXES-FIX-0.4.0-rc2.md','REMBRANDT-0.4.0-rc3.md','LIGHTING-STYLES-0.4.0-rc4.md','LIGHT-TEXTURES-0.4.0-rc6.md','RUNTIME-TEST.md','RELEASE-AUDIT-0.4.0-rc1.md')
+$publicDocs=@('PHOTO-RECIPES-0.3.0.md','AUTO-COLOR-0.2.0.md','CAMERA-SELECTION-0.2.1.md','CLOSEUP-SAMPLING-0.2.3.md','COLOR-ENCODING-FIX-0.2.2.md','HEAD-AXES-FIX-0.4.0-rc2.md','REMBRANDT-0.4.0-rc3.md','LIGHTING-STYLES-0.4.0-rc4.md','LIGHT-TEXTURES-0.4.0-rc6.md','CUSTOM-LIGHT-TEXTURES-0.4.0-rc8.md','RUNTIME-TEST.md','RELEASE-AUDIT-0.4.0-rc1.md')
 New-Item -ItemType Directory (Join-Path $binary 'docs') -Force | Out-Null
 foreach($name in $publicDocs){Copy-Item -LiteralPath (Join-Path $taskRoot ('docs/'+$name)) -Destination (Join-Path $binary 'docs')}
 Copy-Item -LiteralPath (Join-Path $taskRoot 'research/Brio/Acknowledgements.md') -Destination $binary

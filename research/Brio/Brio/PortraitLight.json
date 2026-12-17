@@ -2,7 +2,7 @@
   "Author": "MagworksXIV (Brio by Minmoose, Asgard and contributors)",
   "Name": "Portrait Light (unofficial Brio build)",
   "InternalName": "PortraitLight",
-  "AssemblyVersion": "0.4.0.7",
+  "AssemblyVersion": "0.4.0.8",
   "Punchline": "Automatic portrait lighting for GPose, built into an unofficial modified copy of Brio.",
   "Description": "Portrait Light places photography-style lights around one to eight characters in GPose. It is an unofficial modified build of Brio and contains Brio's posing, camera, light and scene tools.\n\nDisable the official Brio plugin before enabling this one. They change the same parts of the game and cannot run together.\n\n- Open with /portraitlight; /brio opens the Brio tools\n- Twelve lighting styles with camera, character or world placement\n- Optional colors sampled from the character and background\n- Group lighting, undo, live follow and saved presets\n\nBrio is by Minmoose, Asgard and contributors, who do not support or endorse this build. Report problems on the Portrait Light GitHub page. Source code and licenses are published beside each download.",
   "ApplicableVersion": "any",
@@ -21,6 +21,6 @@
   "CanUnloadAsync": false,
   "LoadPriority": 0,
   "IconUrl": "https://raw.githubusercontent.com/MagworksXIV/PortraitLight/main/images/icon.png",
-  "Changelog": "New: Spot and Flat lights can project a game texture (window, leaf and stained-glass patterns; list from Ktisis), including Portrait Light's own lights once switched to Spot; they now aim at the subject. The Brio main window can be resized. Earlier: fixes light placement: the rig was upside down or turned around the head, so the fill could land behind the character. Loop, Butterfly, Clamshell, Split and Rembrandt now follow the face and cast the nose shadow they need; Low Key and Cinematic have more contrast. Saved presets still load but their lights will move.",
+  "Changelog": "New: turn your own picture into a light texture (needs Penumbra). Spot and Flat lights can project a game texture (window, leaf and stained-glass patterns; list from Ktisis), including Portrait Light's own lights once switched to Spot; they now aim at the subject. The Brio main window can be resized. Earlier: fixes light placement: the rig was upside down or turned around the head, so the fill could land behind the character. Loop, Butterfly, Clamshell, Split and Rembrandt now follow the face and cast the nose shadow they need; Low Key and Cinematic have more contrast. Saved presets still load but their lights will move.",
   "AcceptsFeedback": false
 }

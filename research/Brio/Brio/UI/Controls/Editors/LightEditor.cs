@@ -12,6 +12,8 @@ using Dalamud.Interface.Utility.Raii;
 using System;
 using System.Numerics;
 using LightTextureEntry = PortraitLight.Core.LightTextureEntry;
+using CustomLightTextureInfo = PortraitLight.Core.CustomLightTextureInfo;
+using LightTextureImage = PortraitLight.Core.LightTextureImage;
 
 namespace Brio.UI.Controls.Editors;
 
@@ -276,6 +278,29 @@ public class LightEditor
         {
             if(list.Success)
             {
+                CustomLightTextureInfo? deleteEntry = null;
+                foreach(var picture in Capability.CustomTextures.Entries)
+                {
+                    if(search.Length > 0 && !picture.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    var clicked = DrawCustomTextureRow(Capability, picture, current, rowHeight, out var delete);
+                    if(delete)
+                        deleteEntry = picture;
+                    else if(clicked)
+                    {
+                        if(!Capability.CustomTextures.IsRegistered(picture.GamePath))
+                            Capability.TextureError = "Custom light textures need Penumbra to be running.";
+                        else if(Capability.SetTexture(picture.GamePath))
+                            ImGui.CloseCurrentPopup();
+                        else
+                            Capability.TextureError = "The game did not accept this texture.";
+                    }
+                }
+
+                if(deleteEntry is not null)
+                    Capability.CustomTextures.Delete(deleteEntry);
+
                 foreach(var entry in LightTextureLibrary.Entries)
                 {
                     if(search.Length > 0
@@ -294,6 +319,8 @@ public class LightEditor
             }
         }
 
+        DrawPictureControls(Capability, listWidth);
+
         ImGui.SetNextItemWidth(listWidth - (70 * scale));
         ImGui.InputTextWithHint("###light_texture_custom", "Game path to any .tex file", ref Capability.CustomTexturePath, 260);
         ImGui.SameLine();
@@ -302,7 +329,7 @@ public class LightEditor
             var path = LightTextureLibrary.Normalize(Capability.CustomTexturePath);
             if(path is null)
                 Capability.TextureError = "Enter a game path ending in .tex, not a file on disk.";
-            else if(!Brio.DataManager.FileExists(path))
+            else if(!Brio.DataManager.FileExists(path) && !Capability.CustomTextures.IsRegistered(path))
                 Capability.TextureError = "That texture is not in the game data.";
             else if(Capability.SetTexture(path))
             {
@@ -321,6 +348,102 @@ public class LightEditor
 
         using(ImRaii.PushColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled)))
             ImGui.Text("Texture list from Ktisis (GPL-3.0)."u8);
+    }
+
+    // Portrait Light: turn a picture on disk into a light texture. The picture never leaves the computer.
+    private static void DrawPictureControls(LightRenderingCapability Capability, float width)
+    {
+        var scale = ImGuiHelpers.GlobalScale;
+        var service = Capability.CustomTextures;
+
+        ImGui.SetNextItemWidth(90 * scale);
+        using(var combo = ImRaii.Combo("###light_picture_size", $"{LightRenderingCapability.PictureSize} px"))
+        {
+            if(combo.Success)
+                foreach(var size in LightTextureImage.Sizes)
+                    if(ImGui.Selectable($"{size} px", size == LightRenderingCapability.PictureSize))
+                        LightRenderingCapability.PictureSize = size;
+        }
+        ImBrio.AttachToolTip("Texture size. 512 px suits most pictures; 1024 px keeps fine detail but uses about 5.5 MB.");
+
+        ImGui.SameLine();
+        ImGui.Checkbox("B&W###light_picture_grey", ref LightRenderingCapability.PictureGrayscale);
+        ImBrio.AttachToolTip("Black and white: the light keeps its own colour and the picture only shapes it.");
+        ImGui.SameLine();
+        ImGui.Checkbox("Invert###light_picture_invert", ref LightRenderingCapability.PictureInvert);
+        ImBrio.AttachToolTip("Swap light and dark, so a dark shape on a light background lets the shape through.");
+        ImGui.SameLine();
+        ImGui.Checkbox("Keep shape###light_picture_keep", ref LightRenderingCapability.PictureKeepProportions);
+        ImBrio.AttachToolTip("On: add black bars so the picture is not stretched. Off: stretch it to a square.");
+
+        var canConvert = service.PenumbraAvailable && !service.IsBusy;
+        using(ImRaii.Disabled(!canConvert))
+        {
+            if(ImGui.Button(service.IsBusy ? "Converting…###light_picture_button" : "Make texture from a picture…###light_picture_button", new Vector2(width, 0)))
+            {
+                Capability.TextureError = null;
+                UIManager.Instance.FileDialogManager.OpenFileDialog("Choose a picture for the light###light_picture_dialog",
+                    "Pictures{.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff,.webp}",
+                    (success, paths) =>
+                    {
+                        if(success && paths.Count == 1)
+                            Capability.CreateTextureFromPicture(paths[0]);
+                    }, 1, LightRenderingCapability.LastPictureFolder, true);
+            }
+        }
+        if(ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(service.PenumbraAvailable
+            ? "White lets light through, black blocks it and colours tint it. Transparent parts count as black.\nThe converted texture is kept in Portrait Light's settings folder; right-click it in the list to delete it."
+            : "Needs Penumbra, with Penumbra integration switched on in Brio's settings.\nThe game loads your picture through a temporary Penumbra redirect.");
+
+        if(Capability.PictureStatus is not null && Capability.TextureError is null)
+        {
+            using(ImRaii.PushColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled)))
+                ImGui.TextWrapped(Capability.PictureStatus);
+        }
+    }
+
+    private static bool DrawCustomTextureRow(LightRenderingCapability Capability, CustomLightTextureInfo picture, string? current, float rowHeight, out bool delete)
+    {
+        delete = false;
+        var start = ImGui.GetCursorPos();
+        var clicked = ImGui.Selectable($"###light_picture_{picture.FileName}", picture.GamePath == current, ImGuiSelectableFlags.None, new Vector2(0, rowHeight));
+        var visible = ImGui.IsItemVisible();
+        ImBrio.AttachToolTip($"{picture.GamePath}\nYour picture. Right-click to delete it.");
+
+        using(var menu = ImRaii.ContextPopupItem($"light_picture_menu_{picture.FileName}"))
+        {
+            if(menu.Success && ImGui.MenuItem($"Delete \"{picture.Name}\""))
+                delete = true;
+        }
+
+        if(visible)
+        {
+            var thumb = new Vector2(rowHeight - 4, rowHeight - 4);
+            ImGui.SetCursorPos(start + new Vector2(2, 2));
+            try
+            {
+                var texture = Capability.CustomTextures.Thumbnail(picture);
+                if(texture is null)
+                    ImGui.Dummy(thumb);
+                else
+                    ImGui.Image(texture.GetWrapOrEmpty().Handle, thumb);
+            }
+            catch
+            {
+                ImGui.Dummy(thumb);
+            }
+
+            var textX = start.X + rowHeight + ImGui.GetStyle().ItemSpacing.X;
+            ImGui.SetCursorPos(new Vector2(textX, start.Y + 2));
+            ImGui.Text(picture.Name);
+            ImGui.SetCursorPos(new Vector2(textX, start.Y + 2 + ImGui.GetTextLineHeight()));
+            using(ImRaii.PushColor(ImGuiCol.Text, ImGui.GetColorU32(ImGuiCol.TextDisabled)))
+                ImGui.Text("Your picture");
+        }
+
+        ImGui.SetCursorPos(start + new Vector2(0, rowHeight + ImGui.GetStyle().ItemSpacing.Y));
+        return clicked;
     }
 
     private static bool DrawLightTextureRow(LightRenderingCapability Capability, LightTextureEntry entry, string? current, float rowHeight)

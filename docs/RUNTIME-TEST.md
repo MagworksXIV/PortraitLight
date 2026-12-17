@@ -33,6 +33,16 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Delete a textured light, exit and reenter GPose, and unload the plugin: no crash and no errors in the log.
 - Drag the Brio main window's edges: it resizes in both directions and keeps the size after closing and reopening. Its contents scroll when it is short. The Light window and the undocked entity window can be made wider.
 
+## Light textures from pictures (0.4.0-rc8)
+
+- With Penumbra running, open **Texture** on a Spot light and choose **Make texture from a picture**. Pick a PNG with a clear black and white shape. Within a few seconds the status says the texture was made, the light shows the shape, and the picture appears at the top of the list with a preview.
+- Try a colour photo with **B&W** off and on, **Invert**, **Keep shape** off, and each size. The pattern changes as described; a wide picture keeps its proportions with black bars.
+- Click another texture, then the picture again: it comes back. Right-click the picture in the list and delete it: it leaves the list; the light keeps showing it until you change texture.
+- Save a scene and a light preset with a picture texture, restart the game and reload both: the picture texture comes back. Delete the picture first: the scene still loads, the light has no texture and the log has one warning.
+- Disable Penumbra integration in Brio's settings (or disable Penumbra): the button is greyed out with a tooltip saying why, and existing picture rows report that Penumbra is needed. Turn it back on or reload Penumbra: the pictures work again without restarting.
+- Check Penumbra's temporary mods: one called "Portrait Light custom light textures". Unload Portrait Light: it disappears and the log has no errors.
+- Pick a text file renamed to .png, a 10000-pixel picture and a picture over 64 MB: each shows an error and changes nothing.
+
 ## Lighting
 
 1. Verify `/portraitlight` opens once and Brio's usual controls remain usable.

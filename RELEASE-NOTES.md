@@ -1,7 +1,7 @@
-# Portrait Light 0.4.0-rc7
+# Portrait Light 0.4.0-rc8
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-14. **The new light placement has not been tested in game.**
+Release candidate, prepared 2026-12-17. **The new light placement and custom light textures have not been tested in game.**
 
 ## Changes since 0.4.0-rc1
 
@@ -29,6 +29,12 @@ to work around the old placement. Details: docs/HEAD-AXES-FIX-0.4.0-rc2.md.
   stick: the rig turned it back into a Point light at its next update, so the Texture button never appeared. Now a
   Portrait Light lamp keeps the Spot or Flat type, cone and texture you give it, and every lamp faces the subject,
   so a Spot shines at the face.
+- **Your own pictures as light textures (new in rc8).** In the Texture list, choose **Make texture from a picture**
+  and pick a PNG, JPG or other picture. White lets light through, black blocks it and colours tint it. Options:
+  size, black and white, invert, and keep proportions. The picture is converted on your computer and kept in
+  Portrait Light's settings folder; it then appears at the top of the list. Right-click it there to delete it. This
+  needs Penumbra: the game loads the picture through a temporary Penumbra redirect. Details:
+  docs/CUSTOM-LIGHT-TEXTURES-0.4.0-rc8.md.
 - **Resizable windows (new in rc6).** Drag the edge of the Brio main window to resize it. It no longer sizes itself
   to fit its contents. The light window and the undocked entity window can now be made much larger.
 - **The GitHub repository no longer stores copies of the libraries** the plugin uses (rc5, never published).
@@ -51,5 +57,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc7.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc8.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

@@ -1,6 +1,6 @@
-# Release privacy — 0.4.0-rc7
+# Release privacy — 0.4.0-rc8
 
-Prepared 2026-12-14. Builds before 0.3.1-rc2 contained the builder's Windows profile name in project
+Prepared 2026-12-17. Builds before 0.3.1-rc2 contained the builder's Windows profile name in project
 assemblies and must not be shared.
 
 ## How releases are kept clean
@@ -31,3 +31,9 @@ All of this was already published by those projects and none of it belongs to th
 Portrait Light samples the current game frame in memory to choose colors. It does not save or send the
 image. It adds no telemetry or network access to Brio. Dalamud logs and copied support information can
 contain folder names and character names, so review them before posting them publicly.
+
+Custom light textures (from 0.4.0-rc8) read only the picture you choose, on your computer. The converted
+texture and the picture's file name, without its folder, are kept in Portrait Light's settings folder
+(`pluginConfigs/PortraitLight/Data/LightTextures`). Penumbra is told the path of that converted file so the
+game can load it; nothing is uploaded. Saved scenes and presets store only the made-up game path
+(`bgcommon/portraitlight/light_<hash>.tex`), never the picture or its folder.
