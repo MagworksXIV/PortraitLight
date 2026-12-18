@@ -1,4 +1,4 @@
-# Release privacy — 0.4.0-rc11
+# Release privacy — 0.4.0-rc12
 
 Prepared 2026-12-17. Builds before 0.3.1-rc2 contained the builder's Windows profile name in project
 assemblies and must not be shared.

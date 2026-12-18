@@ -88,6 +88,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private int _preset;
     private float _footerHeight;
     private float _control;
+    private readonly SectionFlow _flow = new();
 
     /// <summary>Raised after a lamp was selected for editing in Brio's own light editor.</summary>
     public event Action? SceneRequested;
@@ -114,8 +115,6 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
 
     private void DrawBody()
     {
-        _control = MathF.Floor(MathF.Max(140 * Frame.Scale, ImGui.GetContentRegionAvail().X * .56f));
-
         if(!model.InGPose)
         {
             Gw.BeginCard();
@@ -126,15 +125,17 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             return;
         }
 
-        DrawSubject();
-        DrawLook();
-        DrawAdjust();
-        DrawColor();
-        DrawLamps();
-        DrawPresets();
-        DrawAdvanced();
-        DrawAbout();
+        _flow.Draw("", [
+            Section("subject", DrawSubject), Section("look", DrawLook), Section("adjust", DrawAdjust), Section("color", DrawColor),
+            Section("lamps", DrawLamps), Section("presets", DrawPresets), Section("advanced", DrawAdvanced), Section("about", DrawAbout)]);
     }
+
+    // Controls take a share of the column they are in.
+    private FlowSection Section(string key, Action draw) => new(key, () =>
+    {
+        _control = MathF.Floor(MathF.Max(140 * Frame.Scale, ImGui.GetContentRegionAvail().X * .56f));
+        draw();
+    });
 
     private void DrawSubject()
     {

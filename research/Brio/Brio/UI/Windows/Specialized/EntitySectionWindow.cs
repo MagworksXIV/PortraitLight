@@ -13,6 +13,7 @@ public class EntitySectionWindow : Window, IDisposable
 {
     private readonly EntityManager _entityManager;
     private readonly GPoseService _gPoseService;
+    private readonly global::Brio.PortraitLight.SectionFlow _flow = new(); // Portrait Light: wraps into columns
 
     public EntitySectionWindow(EntityManager entityManager, GPoseService gPoseService) : base($"{Brio.Name} - ENTITY###brio_entity_section_window")
     {
@@ -24,7 +25,7 @@ public class EntitySectionWindow : Window, IDisposable
         SizeConstraints = new WindowSizeConstraints
         {
             MinimumSize = new Vector2(280, 200),
-            MaximumSize = new Vector2(1200, 4000) // Portrait Light: was 400 x 1050
+            MaximumSize = new Vector2(2400, 4000) // Portrait Light: was 400 x 1050
         };
 
         this.AllowBackgroundBlur = false;
@@ -46,7 +47,7 @@ public class EntitySectionWindow : Window, IDisposable
                 : $"{Brio.Name} - ENTITY###brio_entity_section_window";
 
         using(ImRaii.PushId("###brio_entity_section_window"))
-            EntityHelpers.DrawEntitySection(sectionEntity, drawChild: true);
+            EntityHelpers.DrawEntitySection(sectionEntity, _flow);
     }
 
     private void OnGPoseStateChange(bool newState)

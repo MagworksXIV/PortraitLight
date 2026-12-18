@@ -43,6 +43,7 @@ public class MainWindow : Window, IDisposable
     private readonly global::Brio.PortraitLight.PortraitLightService _portraitLight;
     private readonly global::Brio.PortraitLight.PortraitLightPanel _portraitLightPanel;
     private MainTab _tab = MainTab.Scene;
+    private readonly global::Brio.PortraitLight.SectionFlow _flow = new();
 
     public MainWindow(
         ConfigurationService configService,
@@ -94,7 +95,7 @@ public class MainWindow : Window, IDisposable
         };
     }
 
-    private const float MaxWidth = 1200;
+    private const float MaxWidth = 2400;
 
     public override void Draw()
     {
@@ -141,35 +142,52 @@ public class MainWindow : Window, IDisposable
 
         try
         {
-            DrawEntitySelector(rootEntity);
+            // Portrait Light: the list and its buttons stay in the first column; the widgets wrap into more columns
+            // as the window gets wider.
+            var current = SectionEntity();
+            if(current is { IsAttached: true, IsLoading: true })
+                EntityHelpers.DrawSpinner();
 
-            var selected = _entityManager.SelectedEntity;
-            var isUndocked = _entitySectionWindow.IsOpen;
-
-            var pos = ImGui.GetCursorPos();
-
-            if(ImBrio.FontIconButtonRight("undock_entity_section", isUndocked ? FontAwesomeIcon.Compress : FontAwesomeIcon.WindowRestore, 1,
-                tooltip: isUndocked ? "Redock Entity Widgets" : "Undock Entity Widgets into it's own Window"))
-                _entitySectionWindow.IsOpen = !_entitySectionWindow.IsOpen;
-
-            ImGui.SetCursorPos(pos);
-
-            using(ImRaii.Disabled(_gPoseService.IsGPosing == false || selected?.IsLoading == true))
-                if(ImBrio.FontIconButton("lifetimewidget_spawnnew", FontAwesomeIcon.Plus, "Spawn New..."))
-                {
-                    SpawnMenu.OpenUnifiedSpawnMenu();
-                }
-
-            ImBrio.VerticalSeparator(24, 1);
-
-            var sectionEntity = _entityManager.SelectedEntities.Count > 1 ? _entityManager.EntityManagerContainer : selected;
-
-            EntityHelpers.DrawEntitySection(sectionEntity, isUndocked);
+            if(_entitySectionWindow.IsOpen)
+                DrawSelectorAndButtons(rootEntity);
+            else
+                _flow.Draw(current?.Id.ToString() ?? "", EntityHelpers.GetSections(current), () => DrawSelectorAndButtons(rootEntity),
+                    current is null ? "Select something in the list to see its controls here." : null);
         }
         catch(Exception ex)
         {
             Brio.Log.Error(ex, $"Failed to draw entity section: [ {_entityManager?.SelectedEntity?.FriendlyName ?? "Unknown"} ] ");
         }
+    }
+
+    private Entity? SectionEntity()
+        => _entityManager.SelectedEntities.Count > 1 ? _entityManager.EntityManagerContainer : _entityManager.SelectedEntity;
+
+    private void DrawSelectorAndButtons(Entity rootEntity)
+    {
+        DrawEntitySelector(rootEntity);
+
+        var selected = _entityManager.SelectedEntity;
+        var isUndocked = _entitySectionWindow.IsOpen;
+
+        var pos = ImGui.GetCursorPos();
+
+        if(ImBrio.FontIconButtonRight("undock_entity_section", isUndocked ? FontAwesomeIcon.Compress : FontAwesomeIcon.WindowRestore, 1,
+            tooltip: isUndocked ? "Redock Entity Widgets" : "Undock Entity Widgets into it's own Window"))
+            _entitySectionWindow.IsOpen = !_entitySectionWindow.IsOpen;
+
+        ImGui.SetCursorPos(pos);
+
+        using(ImRaii.Disabled(_gPoseService.IsGPosing == false || selected?.IsLoading == true))
+            if(ImBrio.FontIconButton("lifetimewidget_spawnnew", FontAwesomeIcon.Plus, "Spawn New..."))
+            {
+                SpawnMenu.OpenUnifiedSpawnMenu();
+            }
+
+        ImBrio.VerticalSeparator(24, 1);
+
+        EntityHelpers.DrawQuickIcons(SectionEntity());
+        ImBrio.VerticalPadding(2f);
     }
 
     public void ShowPortraitLight(Entities.Actor.ActorEntity? actor)

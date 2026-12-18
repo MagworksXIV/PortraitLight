@@ -450,6 +450,14 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(Lighting.Descriptions.Length==Enum.GetValues<Style>().Length,"every style has a description");
         Check(Lighting.StyleNames.Distinct().Count()==Lighting.StyleNames.Length && Lighting.StyleNames.All(x=>!string.IsNullOrWhiteSpace(x)),"style names are distinct");
 
+        // Brio's sections wrap into more columns as the window gets wider.
+        Check(ColumnFlow.Count(319,320,16,6)==1 && ColumnFlow.Count(655,320,16,6)==1 && ColumnFlow.Count(656,320,16,6)==2 && ColumnFlow.Count(992,320,16,6)==3,"a column is added once it fits");
+        Check(ColumnFlow.Count(99999,320,16,6)==6 && ColumnFlow.Count(-5,320,16,6)==1 && ColumnFlow.Count(float.NaN,320,16,6)==1 && ColumnFlow.Count(900,0,16,6)==1,"the column count stays in its limits");
+        Check(ColumnFlow.Place(400,[190,25,230,60],1).SequenceEqual([0,0,0,0]),"one column keeps everything");
+        Check(ColumnFlow.Place(400,[190,25,230,60],2).SequenceEqual([1,1,1,0]),"sections fill the space beside the list, then below it");
+        Check(ColumnFlow.Place(400,[190,25,230,60],3).SequenceEqual([1,2,2,1]),"each section takes the shortest column");
+        Check(ColumnFlow.Place(0,[0,0,0],3).SequenceEqual([0,1,2]) && ColumnFlow.Place(0,[],3).Length==0,"sections of unknown height still spread out");
+
         // Hiding a light must keep the game's "registered for culling" mark (0x04), or the light is registered twice.
         // This models the game: an update registers a light whose mark is missing; destroying it frees one entry.
         static int Leaked(Func<byte,bool,byte> set) {

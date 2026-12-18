@@ -54,6 +54,14 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Settings: switch through several looks, change Glass tint, turn glass off, choose Brio Dark, then Eorzea. Restart and check the choice is kept.
 - Compare frame rate with the Brio windows open and closed. Change Dalamud's UI scale, resize the game window, and disable and enable the plugin: no crash and no errors.
 
+## Columns in wide windows (0.4.0-rc12)
+
+- Select a character and slowly widen the Brio window: the sections move from below the list to two, three and more columns. Nothing flickers, overlaps or is cut off. Narrow it again: one column, as before.
+- In a wide window, open and close sections: the others stay in their columns. Drag Model Transform values, open every menu and pop-up, and use the buttons that open other windows.
+- Repeat with a light, a camera, Environment, a world object and several things selected at once. With nothing selected, a hint is shown.
+- Drag the bottom edge of the list, undock the entity window and widen that too.
+- Widen the Portrait Light tab: cards wrap, sliders and menus work, and the main buttons stay at the bottom.
+
 ## Crash after leaving GPose (0.4.0-rc11)
 
 - Apply ThreePoint, switch one lamp off, turn Follow on and turn the character for about ten seconds. Leave GPose. The game keeps running. Repeat five times, looking at the place where the lamps were.

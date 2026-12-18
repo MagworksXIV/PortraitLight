@@ -1,11 +1,15 @@
-# Portrait Light 0.4.0-rc11
+# Portrait Light 0.4.0-rc12
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-18. **The fixes in this version and the new look from rc10 have not been tested in
-game.** 0.4.0-rc9, the last version with the old look, is still on the releases page, but it has the crash fixed here.
+Release candidate, prepared 2026-12-18. **The columns in this version and the fixes from rc11 have not been tested in
+game.** If the columns misbehave, narrow the window to get one column back, or use 0.4.0-rc11 from the releases page.
 
 ## Changes since 0.4.0-rc1
 
+- **Wide windows use columns (new in rc12).** Widen the Brio window and its sections wrap into more columns instead of
+  stretching. In Scene, the list stays in the first column. The Portrait Light tab and the undocked entity window wrap
+  too. Both windows can now be up to 2400 wide (they stopped at 1200). A narrow window looks as before. Details:
+  docs/COLUMNS-0.4.0-rc12.md.
 - **Crash after leaving GPose (fixed in rc11).** Hiding a light could make the game crash later, when that light was
   removed: on leaving GPose, removing the rig, Undo, or changing to a style with fewer lamps. Switching a Portrait
   Light lamp off or using Before was enough. Earlier versions all have this problem. Undo also no longer turns a
@@ -80,5 +84,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc11.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc12.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

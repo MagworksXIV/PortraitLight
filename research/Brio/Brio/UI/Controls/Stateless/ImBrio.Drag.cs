@@ -174,6 +174,9 @@ public static partial class ImBrio
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public static (bool anyActive, bool didChange) DragFloat(string label, ref float value, float step = 0.1f, string tooltip = "", uint color = UIConstants.SlightGrey)
     {
+        // Portrait Light: the width of the column this is drawn in, which is the window unless it has several.
+        float regionWidth = System.MathF.Min(ImGui.GetWindowWidth(), GetRemainingWidth() + (ImGui.GetStyle().WindowPadding.X * 2));
+
         bool changed = false;
         bool active = false;
 
@@ -199,7 +202,7 @@ public static partial class ImBrio
 
         float width;
         if(hasLabel)
-            width = (ImGui.GetWindowWidth() * 0.65f) - (buttonWidth * 2) - ImGui.GetStyle().CellPadding.X;
+            width = (regionWidth * 0.65f) - (buttonWidth * 2) - ImGui.GetStyle().CellPadding.X;
         else
             width = GetRemainingWidth() - buttonWidth + ImGui.GetStyle().ItemSpacing.X;
 

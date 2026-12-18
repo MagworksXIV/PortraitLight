@@ -25,7 +25,7 @@ public class BrioCameraWidget(BrioCameraCapability capability) : Widget<BrioCame
             {
                 Capability.ShowCameraWindow();
             }
-            ImBrio.TextCentered("Open the Camera Window to edit play a Cutscene ", ImGui.GetWindowContentRegionMax().X);
+            ImBrio.TextCentered("Open the Camera Window to edit play a Cutscene ", ImBrio.GetRemainingWidth());
 
         }
         else
