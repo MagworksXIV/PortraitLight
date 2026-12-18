@@ -14,11 +14,17 @@ using System.Numerics;
 using LightTextureEntry = PortraitLight.Core.LightTextureEntry;
 using CustomLightTextureInfo = PortraitLight.Core.CustomLightTextureInfo;
 using LightTextureImage = PortraitLight.Core.LightTextureImage;
+using LightPattern = PortraitLight.Core.LightPattern;
 
 namespace Brio.UI.Controls.Editors;
 
 public class LightEditor
 {
+    // Portrait Light: the game ignores Scale on spot and point lights; on flat lights it is the size of the panel.
+    public static unsafe bool UsesScale(IGameLight light)
+        => light.GameLight == null || light.GameLight->RenderLight == null
+            || light.GameLight->RenderLight->EmissionType is not (LightType.SpotLight or LightType.PointLight);
+
     public static unsafe void DrawAdvancedShadows(LightRenderingCapability Capability)
     {
         var light = Capability.GameLight.GameLight != null ? Capability.GameLight.GameLight->RenderLight : null;
@@ -126,16 +132,22 @@ public class LightEditor
             }
         }
 
+        var texturedSpot = light->EmissionType is LightType.SpotLight && Capability.TexturePath is not null;
+
         switch(light->EmissionType)
         {
             case LightType.SpotLight:
                 ImBrio.CenterNextElementWithPadding(15);
-                ImGui.SliderFloat("###lightAngle"u8, ref light->SpotLightAngleDegrees, 0.0f, 180.0f, "%0.0f Degrees"u8);
+                var coneChanged = ImGui.SliderFloat("###lightAngle"u8, ref light->SpotLightAngleDegrees, 0.0f, LightPattern.MaxAngle, "%0.0f Degrees"u8);
                 ImBrio.AttachToolTip("Spot Light Angle");
 
                 ImBrio.CenterNextElementWithPadding(15);
-                ImGui.SliderFloat("###lightSmothing"u8, ref light->AngularFalloffDegrees, 0.0f, 180.0f, "%0.0f Degrees"u8);
-                ImBrio.AttachToolTip("Spot Light Smothing");
+                coneChanged |= ImGui.SliderFloat("###lightSmothing"u8, ref light->AngularFalloffDegrees, 0.0f, LightPattern.MaxCone, "%0.0f Degrees"u8);
+                ImBrio.AttachToolTip("Spot Light Smoothing: a soft edge added outside the angle.\nThe game stops at 175 degrees for both together.");
+
+                // A wider cone throws the pattern further out, where Range would cut it off.
+                if(coneChanged && texturedSpot)
+                    Capability.FitRangeToPattern(growOnly: true);
                 break;
 
             case LightType.FlatLight:
@@ -165,16 +177,19 @@ public class LightEditor
         if(light->EmissionType is LightType.SpotLight or LightType.FlatLight)
             DrawLightTexture(Capability);
 
+        if(texturedSpot)
+            DrawPatternSize(Capability, light);
+
         // Falloff Power
         ImBrio.CenterNextElementWithPadding(15);
         ImGui.DragFloat("###falloffPower"u8, ref light->FalloffFactor, 0.01f, 0.0f, 1000.0f);
-        ImBrio.AttachToolTip("Light Falloff Factor Power");
+        ImBrio.AttachToolTip("Light Falloff Factor Power\n0 cuts the light off hard at its range; 1 fades it out towards the range.");
 
         // Range
         ImBrio.CenterNextElementWithPadding(15);
         if(ImGui.DragFloat("###lightRange"u8, ref light->Range, 0.1f, 0, 900))
             Capability.GameLight.NeedsUpdate = true;
-        ImBrio.AttachToolTip("Light Range");
+        ImBrio.AttachToolTip("Light Range\nNothing further than this from the light is lit, so a low range cuts a texture off.");
 
         //
 
@@ -226,6 +241,25 @@ public class LightEditor
                 else light->LightFlags &= ~flag;
             }
         }
+    }
+
+    // Portrait Light: the size of a spot light's pattern, and a range that reaches all of it.
+    private static unsafe void DrawPatternSize(LightRenderingCapability Capability, LightRenderObject* light)
+    {
+        var size = LightPattern.SizeFor(light->SpotLightAngleDegrees, light->AngularFalloffDegrees);
+        ImBrio.CenterNextElementWithPadding(15);
+        var width = ImGui.CalcItemWidth();
+        if(ImGui.SliderFloat("###light_pattern_size"u8, ref size, LightPattern.MinSize, LightPattern.MaxSize, "Pattern size: %.2f"u8))
+        {
+            (light->SpotLightAngleDegrees, light->AngularFalloffDegrees) = LightPattern.ForSize(size, light->AngularFalloffDegrees);
+            Capability.FitRangeToPattern(growOnly: true);
+        }
+        ImBrio.AttachToolTip("Scales the whole texture, by changing the angle.\n1.00 makes it as wide as its distance from the light; move the light back to go larger.\nTo stretch only the width or height, use a Flat light and its Scale.");
+
+        ImBrio.CenterNextElementWithPadding(15);
+        if(ImGui.Button("Reach the whole pattern###light_pattern_fit", new Vector2(width, 0)))
+            Capability.FitRangeToPattern(growOnly: false);
+        ImBrio.AttachToolTip($"Sets the range so the ground and walls under the texture are lit, up to {LightPattern.MaxReach:0}.\nUse it after moving or turning the light.");
     }
 
     // Portrait Light: project a game texture through a spot or flat light (a "gobo").

@@ -1,11 +1,21 @@
-# Portrait Light 0.4.0-rc10
+# Portrait Light 0.4.0-rc11
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-17. **The new look has not been tested in game.**
-If something in it misbehaves, 0.4.0-rc9 is still on the releases page.
+Release candidate, prepared 2026-12-18. **The fixes in this version and the new look from rc10 have not been tested in
+game.** 0.4.0-rc9, the last version with the old look, is still on the releases page, but it has the crash fixed here.
 
 ## Changes since 0.4.0-rc1
 
+- **Crash after leaving GPose (fixed in rc11).** Hiding a light could make the game crash later, when that light was
+  removed: on leaving GPose, removing the rig, Undo, or changing to a style with fewer lamps. Switching a Portrait
+  Light lamp off or using Before was enough. Earlier versions all have this problem. Undo also no longer turns a
+  switched-off lamp back on. If you still crash, please report it with the crash log. Details:
+  docs/GPOSE-EXIT-CRASH-0.4.0-rc11.md.
+- **Light textures no longer cut off (fixed in rc11).** On a Spot light, changing the degrees could push the pattern
+  past the light's Range, where it ended in a hard edge. Range now grows to fit while you change the pattern, and
+  **Reach the whole pattern** does it on request.
+  - The new **Pattern size** slider resizes the texture. The game ignores Scale on Spot and Point lights, so that row
+    is now shown only for Flat lights, where it works. Details: docs/LIGHT-PATTERN-SIZE-0.4.0-rc11.md.
 - **One window with a new look (new in rc10).** Brio's windows are drawn on glass with Glasswork (MIT), and Portrait
   Light is a tab in the Brio main window instead of a window of its own. `/portraitlight` opens the tab, and so does
   the light bulb on a character in Scene. The pencil beside a light opens it in Scene.
@@ -70,5 +80,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc10.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc11.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

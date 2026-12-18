@@ -1,5 +1,6 @@
 ﻿using Brio.Game.World.Interop;
 using FFXIVClientStructs.FFXIV.Common.Math;
+using PortraitLight.Core;
 using System;
 
 namespace Brio.Game.World.Lights;
@@ -80,6 +81,9 @@ public unsafe class Light : IGameLight, IDisposable
         }
     }
 
+    // Portrait Light: the game is freeing this light itself, so nothing may use the pointer again.
+    public void Invalidate() => _gameLight = null;
+
     public void Update()
     {
         if(IsValid)
@@ -102,7 +106,7 @@ public unsafe interface IGameLight
     public int EntityIndex { get; }
     public bool IsValid { get; }
     public bool NeedsUpdate { get; set; }
-    public bool IsVisible => GameLight != null && GameLight->VisibilityFlags != 0;
+    public bool IsVisible => GameLight != null && LightVisibility.IsVisible(GameLight->VisibilityFlags);
 
     public Vector3 SpawnPosition { get; set; }
     public Quaternion SpawnRotation { get; set; }
@@ -121,10 +125,14 @@ public unsafe interface IGameLight
     public uint GposeLightIndex { get; set; }
 
     public void Destroy();
+    public void Invalidate();
     public void Update();
     public void CopyFrom(BrioLight data);
     public void ToggleLight()
     {
+        if(!IsValid)
+            return;
+
         if(IsWorldLight)
         {
             if(GameLight->RenderLight->Intensity > 0f)
@@ -135,8 +143,13 @@ public unsafe interface IGameLight
             return;
         }
 
-        GameLight->VisibilityFlags = (byte)(GameLight->VisibilityFlags == 0 ? 79 : 0);
+        SetVisibility(!IsVisible);
     }
 
-    public void SetVisibility(bool visible) => GameLight->VisibilityFlags = (byte)(visible ? 79 : 0);
+    // Portrait Light: keep the game's "registered for culling" bit; clearing it crashed the game after the light was destroyed.
+    public void SetVisibility(bool visible)
+    {
+        if(IsValid)
+            GameLight->VisibilityFlags = LightVisibility.Set(GameLight->VisibilityFlags, visible);
+    }
 }

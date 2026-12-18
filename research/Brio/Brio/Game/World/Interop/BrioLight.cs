@@ -44,6 +44,10 @@ public unsafe struct BrioLight
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Update()
     {
+        // Portrait Light: a light without a render object is being destroyed; updating it would register it again.
+        if(RenderLight == null)
+            return;
+
         UpdateCulling();
         UpdateMaterials();
     }
@@ -58,6 +62,17 @@ public unsafe struct BrioLight
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void UpdateCulling()
     {
+        // Portrait Light: the game never scales a spot light's beam, but it does scale the box that decides whether
+        // the light is on screen. A small Scale could hide a light that should still be visible, so leave it out.
+        if(RenderLight != null && RenderLight->EmissionType == LightType.SpotLight)
+        {
+            var scale = Transform.Scale;
+            Transform.Scale = Vector3.One;
+            DrawObject.VirtualTable->UpdateCulling((DrawObject*)Unsafe.AsPointer(in this));
+            Transform.Scale = scale;
+            return;
+        }
+
         DrawObject.VirtualTable->UpdateCulling((DrawObject*)Unsafe.AsPointer(in this));
     }
 
@@ -76,6 +91,9 @@ public unsafe struct BrioLight
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void UpdateRender()
     {
+        if(RenderLight == null)
+            return;
+
         DrawObject.VirtualTable->UpdateRender((DrawObject*)Unsafe.AsPointer(in this));
     }
 }

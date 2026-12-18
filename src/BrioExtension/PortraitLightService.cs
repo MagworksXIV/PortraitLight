@@ -257,18 +257,20 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             var lamp=rig.Lamps[i];
             // Lamps spawn as point lights. A lamp the user switched to Spot or Flat keeps that type, its cone
             // and its texture; every lamp faces the subject (+Z, as Brio draws a spot cone) so a spot lights the face.
-            var type=LightType.PointLight; float angle=90, falloffAngle=1; string? texture=null;
+            var type=LightType.PointLight; float angle=90, falloffAngle=1, range=lamp.Range; string? texture=null;
             if(i<owned.Count && owned[i].GameLight.IsValid && owned[i].GameLight.GameLight->RenderLight!=null) {
                 var current=owned[i].GameLight.GameLight->RenderLight;
                 if(current->EmissionType is LightType.SpotLight or LightType.FlatLight) {
                     type=current->EmissionType; angle=current->SpotLightAngleDegrees; falloffAngle=current->AngularFalloffDegrees;
                 }
                 texture=lighting.GetLightTexturePath(owned[i].GameLight.GameLight);
+                // Keep a range that was raised to reach the whole texture.
+                if(texture!=null && type==LightType.SpotLight) range=Math.Max(range,current->Range);
             }
             var dto=new LightDTO { FriendlyName=$"Portrait Light / {lamp.Role}", LightType=type,
                 Transform=new Transform { Position=lamp.Position,Rotation=LampAim.Toward(lamp.Position,rig.Target,rig.Up),Scale=Vector3.One },
-                Color=LightColorEncoding.ToEngine(lamp.Color),Intensity=lamp.Intensity,Range=lamp.Range,Falloff=1,LightAngle=angle,FalloffAngle=falloffAngle,
-                CharacterShadowRange=110,ShadowPlaneNear=lamp.ShadowNear,ShadowPlaneFar=Math.Max(17,lamp.Range), IsVisible=!hidden,
+                Color=LightColorEncoding.ToEngine(lamp.Color),Intensity=lamp.Intensity,Range=range,Falloff=1,LightAngle=angle,FalloffAngle=falloffAngle,
+                CharacterShadowRange=110,ShadowPlaneNear=lamp.ShadowNear,ShadowPlaneFar=Math.Max(17,range), IsVisible=!hidden,
                 TexturePath=texture };
             if (i>=owned.Count) owned.Add(lighting.SpawnPortraitLight(dto));
             else lighting.LoadLightFromDTO(dto,owned[i]);

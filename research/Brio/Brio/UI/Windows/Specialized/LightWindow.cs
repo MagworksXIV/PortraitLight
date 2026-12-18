@@ -166,7 +166,7 @@ public class LightWindow : Window, IDisposable
         if(ImGui.CollapsingHeader("Light Transform"u8, ImGuiTreeNodeFlags.DefaultOpen))
         {
             LightEditor.DrawLightTransformHeader(lightGizmo);
-            _lightTransformEditor.Draw($"light_transform_{lightGizmo.Entity.Id}", lightGizmo.Light, 0.1f);
+            _lightTransformEditor.Draw($"light_transform_{lightGizmo.Entity.Id}", lightGizmo.Light, 0.1f, showScale: LightEditor.UsesScale(lightGizmo.GameLight));
         }
 
         if(ImGui.CollapsingHeader("Light Properties"u8, ImGuiTreeNodeFlags.DefaultOpen))

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Brio.UI.Widgets.World.Lights;
 using Brio.UI.Windows.Specialized;
 using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 
 namespace Brio.Capabilities.World;
 
@@ -78,6 +79,29 @@ public class LightRenderingCapability : LightCapability
             return false;
 
         return _lightingService.SetLightTexture(GameLight.GameLight, path);
+    }
+
+    // Finds the ground and walls the pattern lands on and sets a range that reaches them. Main thread only.
+    public unsafe void FitRangeToPattern(bool growOnly)
+    {
+        if(!GameLight.IsValid || GameLight.GameLight->RenderLight == null)
+            return;
+
+        var light = GameLight.GameLight;
+        var render = light->RenderLight;
+        System.Numerics.Vector3 origin = light->Transform.Position;
+        System.Numerics.Quaternion rotation = light->Transform.Rotation;
+
+        var distances = new System.Collections.Generic.List<float>();
+        foreach(var ray in LightPattern.Rays(rotation, render->SpotLightAngleDegrees, render->AngularFalloffDegrees))
+            if(BGCollisionModule.RaycastMaterialFilter(origin, ray, out var hit, LightPattern.MaxReach))
+                distances.Add(hit.Distance);
+
+        if(LightPattern.RangeFor(distances) is not { } range || (growOnly && range <= render->Range))
+            return;
+
+        render->Range = range;
+        render->ShadowPlaneFar = Math.Max(render->ShadowPlaneFar, range);
     }
 
     // Converts on a worker thread, then puts the new texture on this light on the game's main thread.

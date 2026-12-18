@@ -54,6 +54,21 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Settings: switch through several looks, change Glass tint, turn glass off, choose Brio Dark, then Eorzea. Restart and check the choice is kept.
 - Compare frame rate with the Brio windows open and closed. Change Dalamud's UI scale, resize the game window, and disable and enable the plugin: no crash and no errors.
 
+## Crash after leaving GPose (0.4.0-rc11)
+
+- Apply ThreePoint, switch one lamp off, turn Follow on and turn the character for about ten seconds. Leave GPose. The game keeps running. Repeat five times, looking at the place where the lamps were.
+- Repeat with Before/Show, and with Brio's own eye button on a light you added in Brio.
+- With one lamp switched off, change style, then Undo. The lamp is still off, and nothing crashes when the old lamps are removed.
+- Switch a lamp off and on again: it lights up as before.
+- Edit a world light, then leave GPose and change zone. The light returns to its old look and the game keeps running.
+
+## Pattern size and reach (0.4.0-rc11)
+
+- Put a texture on a Spot light aimed at the floor. Drag **Pattern size**: the whole pattern grows and shrinks, and Range rises when needed, so no straight or curved cut appears. Do the same with the two degree sliders.
+- Move the light up, then press **Reach the whole pattern**: the far part of the pattern is lit again.
+- Spot and Point lights show no Scale row; Flat lights do, and Scale X and Y change the panel's width and height.
+- Open a scene saved with a scaled Spot light: it looks the same and does not vanish while its light is on screen.
+
 ## Lighting
 
 1. Verify `/portraitlight` opens once and Brio's usual controls remain usable.

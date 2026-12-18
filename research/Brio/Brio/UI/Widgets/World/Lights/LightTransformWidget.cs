@@ -25,7 +25,7 @@ public class LightTransformWidget(LightTransformCapability lightGizmoCapability)
 
         ImBrio.SeparatorText("Light Transform");
 
-        _transformableEditor.Draw($"light_transform_{Capability.Entity.Id}", Capability.Light, 0.1f);
+        _transformableEditor.Draw($"light_transform_{Capability.Entity.Id}", Capability.Light, 0.1f, showScale: LightEditor.UsesScale(Capability.GameLight));
 
         var lightRenderingCapability = Capability.Light.GetCapability<LightRenderingCapability>();
 

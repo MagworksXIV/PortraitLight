@@ -138,6 +138,10 @@ public class LightTransformCapability : LightCapability, ITransformable, IHistor
 
     public unsafe void Reset(bool generateSnapshot = true, bool clearHistStack = true)
     {
+        // Portrait Light: the game may already have destroyed this light.
+        if(!GameLight.IsValid)
+            return;
+
         StructsTransform.Position = Light.GameLight.GameLight->Transform.Position = Light.GameLight.SpawnPosition;
         StructsTransform.Rotation = Light.GameLight.GameLight->Transform.Rotation = Light.GameLight.SpawnRotation;
         StructsTransform.Scale = Light.GameLight.GameLight->Transform.Scale = Light.GameLight.SpawnScale;
@@ -170,6 +174,9 @@ public class LightTransformCapability : LightCapability, ITransformable, IHistor
 
     public unsafe void ApplyState(object state)
     {
+        if(!GameLight.IsValid)
+            return;
+
         var lightStack = (LightStack)state;
 
         rotation = lightStack.Rotation.EulerAngles;
@@ -190,6 +197,9 @@ public class LightTransformCapability : LightCapability, ITransformable, IHistor
 
     public unsafe void SetTransform(Transform transform)
     {
+        if(!GameLight.IsValid)
+            return;
+
         rotation = transform.Rotation.ToEuler();
         position = transform.Position;
         scale = transform.Scale;

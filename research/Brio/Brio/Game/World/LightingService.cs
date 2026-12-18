@@ -1,5 +1,5 @@
 // Portrait Light modified version: source-integrated lighting and release notices.
-// Modification dates: 2026-10-23 through 2026-12-13. See NOTICE.md; upstream notices retained.
+// Modification dates: 2026-10-23 through 2026-12-18. See NOTICE.md; upstream notices retained.
 
 //
 // Brio's lights would not be possible without the help of the following projects:
@@ -262,7 +262,7 @@ public unsafe class LightingService : MediatorSubscriberBase
         if(_worldGameLights.Contains((nint)light))
         {
             _worldGameLights.Remove((nint)light);
-            RemoveWroldLight(light);
+            RemoveWroldLight(light, restore: false);
         }
 
         if(_gPoseService.IsGPosing)
@@ -273,9 +273,16 @@ public unsafe class LightingService : MediatorSubscriberBase
                 if(gposeLight != null && gposeLight.GameLight.Address == (nint)light)
                 {
                     RemoveGposeLight(gposeLight.GameLight);
+                    gposeLight.GameLight.Invalidate();
                     gposeLights[i] = null!;
                 }
             }
+        }
+
+        foreach(var spawned in _spawnedLights)
+        {
+            if(spawned.Address == (nint)light)
+                spawned.Invalidate();
         }
 
         return _lightDtorHook.Original(light, free);
@@ -296,7 +303,8 @@ public unsafe class LightingService : MediatorSubscriberBase
         return null;
     }
 
-    public void RemoveWroldLight(BrioLight* light)
+    // Portrait Light: restore is false when the game is already destroying the light; its render object is gone by then.
+    public void RemoveWroldLight(BrioLight* light, bool restore = true)
     {
         var hlight = _handledLights.FirstOrDefault(x => x.Address == ((nint)light));
         if(hlight is not null)
@@ -306,10 +314,13 @@ public unsafe class LightingService : MediatorSubscriberBase
 
             if(_handledLightStates.TryGetValue(hlight, out LightDTO? ogstate))
             {
-                if(hlight.IsValid)
+                if(restore && hlight.IsValid)
                     LoadLightFromDTO(ogstate, light);
                 _handledLightStates.Remove(hlight);
             }
+
+            if(!restore)
+                hlight.Invalidate();
         }
     }
 
@@ -459,6 +470,9 @@ public unsafe class LightingService : MediatorSubscriberBase
     {
         _framework.RunOnFrameworkThread(() =>
         {
+            if(gameLight == null || gameLight->RenderLight == null)
+                return;
+
             gameLight->Transform.Position = anchor.HasValue ? anchor.Value + dto.RelativePosition : dto.Transform.Position;
             gameLight->Transform.Rotation = dto.Transform.Rotation;
             gameLight->Transform.Scale = dto.Transform.Scale;
@@ -604,14 +618,11 @@ public unsafe class LightingService : MediatorSubscriberBase
     {
         _framework.RunOnFrameworkThread(() =>
         {
-            if(light.IsValid)
+            var camEnt = _lightEntities.Components[light.EntityIndex];
+            if(camEnt is not null)
             {
-                var camEnt = _lightEntities.Components[light.EntityIndex];
-                if(camEnt is not null)
-                {
-                    _entityManager.DetachEntity(camEnt, true);
-                    _lightEntities.Remove(light.EntityIndex);
-                }
+                _entityManager.DetachEntity(camEnt, true);
+                _lightEntities.Remove(light.EntityIndex);
             }
         });
     }
@@ -680,7 +691,7 @@ public unsafe class LightingService : MediatorSubscriberBase
         {
             foreach(var light in _spawnedLights.AsEnumerable().Where(x => x.IsValid))
             {
-                if(light.GameLight->VisibilityFlags == 0)
+                if(!light.IsVisible)
                     continue;
                 unsafe
                 {

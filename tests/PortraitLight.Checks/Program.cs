@@ -449,6 +449,40 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(Lighting.StyleNames.Length==Enum.GetValues<Style>().Length,"every style has a name");
         Check(Lighting.Descriptions.Length==Enum.GetValues<Style>().Length,"every style has a description");
         Check(Lighting.StyleNames.Distinct().Count()==Lighting.StyleNames.Length && Lighting.StyleNames.All(x=>!string.IsNullOrWhiteSpace(x)),"style names are distinct");
+
+        // Hiding a light must keep the game's "registered for culling" mark (0x04), or the light is registered twice.
+        // This models the game: an update registers a light whose mark is missing; destroying it frees one entry.
+        static int Leaked(Func<byte,bool,byte> set) {
+            byte flags=LightVisibility.Shown; int entries=0;
+            void Update() { if((flags&LightVisibility.Registered)==0) {flags|=LightVisibility.Registered;entries++;} }
+            Update(); foreach(var show in new[]{false,false,true,false,true,true}) {flags=set(flags,show);Update();}
+            return entries-1;
+        }
+        Check(Leaked(LightVisibility.Set)==0,"hiding and showing a light never registers it twice");
+        Check(Leaked((_,show)=>(byte)(show?79:0))>0,"the check catches the old way of hiding a light");
+        bool shown=true,unseen=true; for(int f=0;f<256;f++) { shown&=LightVisibility.IsVisible(LightVisibility.Set((byte)f,true)); unseen&=!LightVisibility.IsVisible(LightVisibility.Set((byte)f,false)); }
+        Check(shown && unseen,"a light reads as shown or hidden from any state");
+        Check(LightVisibility.Set(79,true)==79 && LightVisibility.Set(79,false)==4 && LightVisibility.Set(0x4B,true)==0x4B,"visibility values match the game's");
+
+        // Pattern size and reach of a textured spot light.
+        Check(MathF.Abs(LightPattern.SizeFor(128,26)-2*MathF.Tan(38.5f*MathF.PI/180))<1e-4f,"a pattern spans half the cone");
+        Check(LightPattern.SizeFor(180,180)==LightPattern.MaxSize && LightPattern.SizeFor(170,5)==LightPattern.MaxSize,"the game's cone limit caps the size");
+        bool round=true,legal=true,kept=true;
+        foreach(var smooth in new[]{0f,.5f,26f,90f,175f}) for(float size=LightPattern.MinSize;size<=LightPattern.MaxSize;size+=.05f) {
+            var (a,s)=LightPattern.ForSize(size,smooth);
+            round&=MathF.Abs(LightPattern.SizeFor(a,s)-size)<1e-3f; legal&=a is >=0 and <=170.001f && s>=0 && a+s<=175.001f;
+            if(size>1 && size<1.7f && smooth is >5 and <=26) kept&=MathF.Abs(s-smooth)<1e-3f;
+        }
+        Check(round,"setting a pattern size gives that size"); Check(legal,"a pattern size never leaves the game's limits"); Check(kept,"smoothing is kept when it fits");
+        Check(float.IsFinite(LightPattern.ForSize(float.NaN,float.NaN).Angle),"bad pattern sizes are refused");
+        var turn=Quaternion.CreateFromYawPitchRoll(.7f,.4f,0); var rays=LightPattern.Rays(turn,90,10).ToArray();
+        Check(rays.Length==81 && rays.All(r=>MathF.Abs(r.Length()-1)<1e-4f),"rays cover a 9 by 9 grid");
+        Check(Vector3.Distance(rays[40],Vector3.Transform(Vector3.UnitZ,turn))<1e-4f,"the middle ray follows the beam");
+        // A lamp 5 up, tilted down at the floor: the range must reach the far edge of the pattern.
+        var tilt=LampAim.Toward(new(0,5,0),new(0,0,6),Vector3.UnitY);
+        var hits=LightPattern.Rays(tilt,60,10).Where(r=>r.Y<0).Select(r=>5/-r.Y).ToArray();
+        Check(LightPattern.RangeFor(hits) is { } reach && reach>=Math.Min(LightPattern.MaxReach,hits.Max()) && hits.Length==81,"the range reaches the whole pattern");
+        Check(LightPattern.RangeFor([]) is null && LightPattern.RangeFor([float.NaN,float.PositiveInfinity]) is null && LightPattern.RangeFor([500])==LightPattern.MaxReach,"no hits leave the range alone and far hits are capped");
     }
 }
 Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures and custom light textures.");
