@@ -178,6 +178,8 @@ public class UIManager : IDisposable
         _pluginInterface.UiBuilder.OpenConfigUi += ShowSettingsWindow;
         _pluginInterface.UiBuilder.OpenMainUi += ShowMainWindow;
 
+        GlassUi.Start(_pluginInterface, Brio.Log);
+
         ApplySettings();
     }
 
@@ -236,6 +238,10 @@ public class UIManager : IDisposable
         _mainWindow.IsOpen = true;
     }
 
+    /// <summary>Portrait Light: opens its tab, aimed at a character when one is given.</summary>
+    public void ShowPortraitLight(Entities.Actor.ActorEntity? actor = null) => _mainWindow.ShowPortraitLight(actor);
+    public void TogglePortraitLight() => _mainWindow.TogglePortraitLight();
+
     public void NotifyError(string message)
     {
         _toastGui.ShowError(message);
@@ -271,10 +277,21 @@ public class UIManager : IDisposable
     {
         try
         {
+            GlassUi.BeginFrame();
             BrioStyle.PushStyle();
             _windowSystem.Draw();
-            _referenceImageService.DrawWindows();
-            FileDialogManager.Draw();
+
+            BrioStyle.PushSolidWindow();
+            try
+            {
+                _referenceImageService.DrawWindows();
+                FileDialogManager.Draw();
+            }
+            finally
+            {
+                ImGui.PopStyleColor();
+            }
+
             _modalManager.Draw();
             UpdateKeyBinds();
 
@@ -293,6 +310,7 @@ public class UIManager : IDisposable
         finally
         {
             BrioStyle.PopStyle();
+            GlassUi.EndFrame();
         }
     }
 
@@ -341,6 +359,9 @@ public class UIManager : IDisposable
         _pluginInterface.UiBuilder.Draw -= DrawUI;
         _pluginInterface.UiBuilder.OpenConfigUi -= ShowSettingsWindow;
         _pluginInterface.UiBuilder.OpenMainUi -= ShowMainWindow;
+
+        // The draw handler is gone, so no new glass can be recorded.
+        GlassUi.Stop();
 
         _mainWindow.Dispose();
 

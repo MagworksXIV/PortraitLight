@@ -249,23 +249,52 @@ public class SettingsWindow : Window
 
         ImBrio.SeparatorText("Brio's Theme");
 
-        var currentThemeName = _configurationService.Configuration.Appearance.Theme;
+        var appearance = _configurationService.Configuration.Appearance;
+        var currentThemeName = GlassUi.IsGlassTheme ? GlassUi.Look.Name : appearance.Theme;
         const string themeLabel = "Theme";
         ImGui.SetNextItemWidth(-ImGui.CalcTextSize(themeLabel).X - 15);
         using(var combo = ImRaii.Combo(themeLabel, currentThemeName))
         {
             if(combo.Success)
             {
+                ImGui.TextDisabled("Glass");
+                foreach(var (key, label) in GlassThemes.Options)
+                {
+                    if(ImGui.Selectable($"{label}###glass_{key}", GlassUi.IsGlassTheme && key == appearance.GlassLook))
+                    {
+                        appearance.GlassLook = key;
+                        appearance.GlassTint = null;
+                        _configurationService.ApplyChange();
+                    }
+                }
+
+                ImGui.Separator();
+                ImGui.TextDisabled("Classic Brio");
                 foreach(var theme in ThemeManager.Themes)
                 {
-                    if(ImGui.Selectable(theme.Name, theme.Name == currentThemeName))
+                    if(ImGui.Selectable($"{theme.Name}###classic_{theme.Name}", !GlassUi.IsGlassTheme && theme.Name == appearance.Theme))
                     {
-                        _configurationService.Configuration.Appearance.Theme = theme.Name;
-                        ThemeManager.CurrentTheme = theme;
+                        appearance.GlassLook = "";
+                        appearance.Theme = theme.Name;
                         _configurationService.ApplyChange();
                     }
                 }
             }
+        }
+
+        if(GlassUi.DrawsWindows)
+        {
+            const string tintLabel = "Glass tint";
+            float tint = appearance.GlassTint ?? GlassUi.Look.GlassAmount;
+            ImGui.SetNextItemWidth(-ImGui.CalcTextSize(tintLabel).X - 15);
+            if(ImGui.SliderFloat(tintLabel, ref tint, 0f, 1f, "%.2f", ImGuiSliderFlags.AlwaysClamp))
+            {
+                appearance.GlassTint = tint;
+                GlassUi.Apply(appearance);
+            }
+            if(ImGui.IsItemDeactivatedAfterEdit())
+                _configurationService.Save();
+            ImBrio.AttachToolTip("Lower shows more of the game behind Brio's windows; higher is easier to read.");
         }
 
         //float windowBgOpacity = _configurationService.Configuration.Appearance.WindowOpacity;
@@ -278,7 +307,7 @@ public class SettingsWindow : Window
         //}
 
         bool blur = _configurationService.Configuration.Appearance.EnableBlur;
-        if(ImGui.Checkbox("Enable Background Blur", ref blur))
+        if(ImGui.Checkbox("Glass and Background Blur", ref blur))
         {
             _configurationService.Configuration.Appearance.EnableBlur = blur;
             _configurationService.ApplyChange();

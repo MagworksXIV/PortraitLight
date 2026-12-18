@@ -16,6 +16,10 @@ CsvHelper is used under the Apache-2.0 alternative. Its original dual-license te
 | DotNet.ReproducibleBuilds | 2.0.5 | .NET Foundation and Contributors | build-only | LICENSES/DotNet.ReproducibleBuilds/2.0.5/ |
 | EmbedIO | 3.5.2 | Unosquare,Riccardo De Agostini and Contributors to EmbedIO | runtime | LICENSES/EmbedIO/3.5.2/ |
 | Glamourer.Api | 2.8.2 | Ottermandias | runtime | LICENSES/Glamourer.Api/2.8.2/ |
+| Glasswork | 0.1.0-beta.5 | XeldarAlz and the Glasswork contributors | runtime | LICENSES/Glasswork/0.1.0-beta.5/ |
+| Glasswork.Backend | 0.1.0-beta.5 | XeldarAlz and the Glasswork contributors | runtime | LICENSES/Glasswork.Backend/0.1.0-beta.5/ |
+| Glasswork.Dalamud | 0.1.0-beta.5 | XeldarAlz and the Glasswork contributors | runtime | LICENSES/Glasswork.Dalamud/0.1.0-beta.5/ |
+| Glasswork.Glass | 0.1.0-beta.5 | XeldarAlz and the Glasswork contributors | runtime | LICENSES/Glasswork.Glass/0.1.0-beta.5/ |
 | K4os.Compression.LZ4.Legacy | 1.3.8 | Milosz Krajewski | runtime | LICENSES/K4os.Compression.LZ4.Legacy/1.3.8/ |
 | K4os.Compression.LZ4 | 1.3.8 | Milosz Krajewski | runtime | LICENSES/K4os.Compression.LZ4/1.3.8/ |
 | LuminaSupplemental.Excel | 5.0.0 | Critical-Impact | runtime | LICENSES/LuminaSupplemental.Excel/5.0.0/ |
@@ -32,6 +36,8 @@ CsvHelper is used under the Apache-2.0 alternative. Its original dual-license te
 | Sylvan.Data.Csv | 1.4.3 | Mark Pflug | runtime | LICENSES/Sylvan.Data.Csv/1.4.3/ |
 | System.IO.Hashing | 10.0.9 | Microsoft | runtime | LICENSES/System.IO.Hashing/10.0.9/ |
 | Unosquare.Swan.Lite | 3.1.0 | Unosquare,and Contributors to SWAN | runtime | LICENSES/Unosquare.Swan.Lite/3.1.0/ |
+
+Glasswork (https://gitlab.com/grindless/ffxiv-glasswork) is MIT. It adapts parts of liquidDX11 and LiquidGlass, the Catppuccin and Nord palettes, and Font Awesome metadata; their notices are in LICENSES/Glasswork/0.1.0-beta.5/upstream-THIRD-PARTY-NOTICES.md.
 
 Build SDK: Dalamud.NET.Sdk 15.0.0, declared MIT; XIVLauncher and Dalamud contributors.
 

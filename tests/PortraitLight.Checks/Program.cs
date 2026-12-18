@@ -444,6 +444,11 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         var gtex=LightTextureImage.Build(g8,16,16,64,new LightTextureImageOptions(256,KeepProportions:false));
         bool neutral=true; for(int i=80;i<80+256*256*4;i+=4) neutral&=gtex[i]==gtex[i+1]&&gtex[i+1]==gtex[i+2];
         Check(neutral,"a grayscale picture gives a neutral (not redOnly) light texture");
+
+        // The tab indexes these by Style, so a new style needs both.
+        Check(Lighting.StyleNames.Length==Enum.GetValues<Style>().Length,"every style has a name");
+        Check(Lighting.Descriptions.Length==Enum.GetValues<Style>().Length,"every style has a description");
+        Check(Lighting.StyleNames.Distinct().Count()==Lighting.StyleNames.Length && Lighting.StyleNames.All(x=>!string.IsNullOrWhiteSpace(x)),"style names are distinct");
     }
 }
 Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures and custom light textures.");

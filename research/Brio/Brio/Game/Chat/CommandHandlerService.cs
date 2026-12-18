@@ -12,6 +12,7 @@ public class CommandHandlerService : IDisposable
     private const string BrioCommandName = "/brio";
     private const string XATCommandName = "/xat";
     private const string MCDFCommandName = "/mcdf";
+    private const string PortraitLightCommandName = "/portraitlight";
 
     private readonly ICommandManager _commandManager;
     private readonly IChatGui _chatGui;
@@ -39,6 +40,11 @@ public class CommandHandlerService : IDisposable
         {
             HelpMessage = "Toggles Brio's MCDF window.",
             ShowInHelp = false,
+        });
+        _commandManager.AddHandler(PortraitLightCommandName, new CommandInfo((_, _) => _uiManager.TogglePortraitLight())
+        {
+            HelpMessage = "Opens the Portrait Light tab in the Brio window.",
+            ShowInHelp = true,
         });
     }
 
@@ -104,5 +110,6 @@ public class CommandHandlerService : IDisposable
         _commandManager.RemoveHandler(BrioCommandName);
         _commandManager.RemoveHandler(XATCommandName);
         _commandManager.RemoveHandler(MCDFCommandName);
+        _commandManager.RemoveHandler(PortraitLightCommandName);
     }
 }

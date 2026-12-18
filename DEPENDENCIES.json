@@ -138,6 +138,82 @@
     ]
   },
   {
+    "id": "Glasswork.Backend",
+    "version": "0.1.0-beta.5",
+    "scope": "runtime",
+    "authors": "XeldarAlz and the Glasswork contributors",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://gitlab.com/grindless/ffxiv-glasswork/-/raw/1c264549438964b75913ac54d4c65d9a3ead88b7/LICENSE",
+    "repository": "https://gitlab.com/grindless/ffxiv-glasswork",
+    "revision": "1c264549438964b75913ac54d4c65d9a3ead88b7",
+    "sourceUrl": "https://gitlab.com/grindless/ffxiv-glasswork/-/tree/1c264549438964b75913ac54d4c65d9a3ead88b7",
+    "sourceArchive": "Glasswork-0.1.0-beta.5-source.zip",
+    "packageFile": "glasswork.backend.0.1.0-beta.5.nupkg",
+    "packageSha256": "CD4C09304BBD1493D4101D9BBA2DA4B2B64CDEF0E79B4EB3AE8362D7613937A6",
+    "notices": [
+      "LICENSES/Glasswork.Backend/0.1.0-beta.5/LICENSE",
+      "LICENSES/Glasswork.Backend/0.1.0-beta.5/upstream-LICENSE",
+      "LICENSES/Glasswork.Backend/0.1.0-beta.5/upstream-THIRD-PARTY-NOTICES.md"
+    ]
+  },
+  {
+    "id": "Glasswork.Dalamud",
+    "version": "0.1.0-beta.5",
+    "scope": "runtime",
+    "authors": "XeldarAlz and the Glasswork contributors",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://gitlab.com/grindless/ffxiv-glasswork/-/raw/1c264549438964b75913ac54d4c65d9a3ead88b7/LICENSE",
+    "repository": "https://gitlab.com/grindless/ffxiv-glasswork",
+    "revision": "1c264549438964b75913ac54d4c65d9a3ead88b7",
+    "sourceUrl": "https://gitlab.com/grindless/ffxiv-glasswork/-/tree/1c264549438964b75913ac54d4c65d9a3ead88b7",
+    "sourceArchive": "Glasswork-0.1.0-beta.5-source.zip",
+    "packageFile": "glasswork.dalamud.0.1.0-beta.5.nupkg",
+    "packageSha256": "64592C8FBF1A1C1AB7B547331E5BEB970576CD7BB04CE0272DF2EEA55D5EE0B8",
+    "notices": [
+      "LICENSES/Glasswork.Dalamud/0.1.0-beta.5/LICENSE",
+      "LICENSES/Glasswork.Dalamud/0.1.0-beta.5/upstream-LICENSE",
+      "LICENSES/Glasswork.Dalamud/0.1.0-beta.5/upstream-THIRD-PARTY-NOTICES.md"
+    ]
+  },
+  {
+    "id": "Glasswork.Glass",
+    "version": "0.1.0-beta.5",
+    "scope": "runtime",
+    "authors": "XeldarAlz and the Glasswork contributors",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://gitlab.com/grindless/ffxiv-glasswork/-/raw/1c264549438964b75913ac54d4c65d9a3ead88b7/LICENSE",
+    "repository": "https://gitlab.com/grindless/ffxiv-glasswork",
+    "revision": "1c264549438964b75913ac54d4c65d9a3ead88b7",
+    "sourceUrl": "https://gitlab.com/grindless/ffxiv-glasswork/-/tree/1c264549438964b75913ac54d4c65d9a3ead88b7",
+    "sourceArchive": "Glasswork-0.1.0-beta.5-source.zip",
+    "packageFile": "glasswork.glass.0.1.0-beta.5.nupkg",
+    "packageSha256": "73C9DEB0E9B8554864C52B2518295A59230DDC921A1FAB89A36505DBB55E700E",
+    "notices": [
+      "LICENSES/Glasswork.Glass/0.1.0-beta.5/LICENSE",
+      "LICENSES/Glasswork.Glass/0.1.0-beta.5/upstream-LICENSE",
+      "LICENSES/Glasswork.Glass/0.1.0-beta.5/upstream-THIRD-PARTY-NOTICES.md"
+    ]
+  },
+  {
+    "id": "Glasswork",
+    "version": "0.1.0-beta.5",
+    "scope": "runtime",
+    "authors": "XeldarAlz and the Glasswork contributors",
+    "declaredLicense": "MIT",
+    "licenseUrl": "https://gitlab.com/grindless/ffxiv-glasswork/-/raw/1c264549438964b75913ac54d4c65d9a3ead88b7/LICENSE",
+    "repository": "https://gitlab.com/grindless/ffxiv-glasswork",
+    "revision": "1c264549438964b75913ac54d4c65d9a3ead88b7",
+    "sourceUrl": "https://gitlab.com/grindless/ffxiv-glasswork/-/tree/1c264549438964b75913ac54d4c65d9a3ead88b7",
+    "sourceArchive": "Glasswork-0.1.0-beta.5-source.zip",
+    "packageFile": "glasswork.0.1.0-beta.5.nupkg",
+    "packageSha256": "1970DCF56FF20160796B1B0C19C7E938B25E6430CBC95E20F96FAB3522C75629",
+    "notices": [
+      "LICENSES/Glasswork/0.1.0-beta.5/LICENSE",
+      "LICENSES/Glasswork/0.1.0-beta.5/upstream-LICENSE",
+      "LICENSES/Glasswork/0.1.0-beta.5/upstream-THIRD-PARTY-NOTICES.md"
+    ]
+  },
+  {
     "id": "K4os.Compression.LZ4.Legacy",
     "version": "1.3.8",
     "scope": "runtime",

@@ -44,6 +44,16 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Pick a text file renamed to .png, a 10000-pixel picture and a picture over 64 MB: each shows an error and changes nothing.
 - (rc9) Make a texture from an 8-bit grayscale PNG with **B&W** off: the light stays white (its own colour), not red. dalamud.log has one line saying the picture was single-channel.
 
+## New look and merged window (0.4.0-rc10)
+
+- Enable the plugin: no errors in dalamud.log, and one line from Glasswork saying glass is on. Open Brio: the window shows the scene through it, and its title, scrollbar and text are crisp.
+- `/portraitlight` opens Brio on the Portrait Light tab; again closes it. `/brio`, Scene, information and settings work.
+- Open every Brio window (Library, Project, Settings, Auto save, Appearance, Animation, Posing, Transform, Light, Camera, Timeline, Catalog, file dialog, Spawn menu, a rename dialog). None is see-through without glass and all text is readable.
+- Light bulb on a character: the tab opens on that character. Pencil on a lamp: Scene opens with that light selected.
+- Drag Brightness, then Undo once: the lights return to where the drag started.
+- Settings: switch through several looks, change Glass tint, turn glass off, choose Brio Dark, then Eorzea. Restart and check the choice is kept.
+- Compare frame rate with the Brio windows open and closed. Change Dalamud's UI scale, resize the game window, and disable and enable the plugin: no crash and no errors.
+
 ## Lighting
 
 1. Verify `/portraitlight` opens once and Brio's usual controls remain usable.

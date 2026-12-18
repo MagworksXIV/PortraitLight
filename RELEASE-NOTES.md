@@ -1,10 +1,19 @@
-# Portrait Light 0.4.0-rc9
+# Portrait Light 0.4.0-rc10
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-17. **The new light placement and custom light textures have not been tested in game.**
+Release candidate, prepared 2026-12-17. **The new look has not been tested in game.**
+If something in it misbehaves, 0.4.0-rc9 is still on the releases page.
 
 ## Changes since 0.4.0-rc1
 
+- **One window with a new look (new in rc10).** Brio's windows are drawn on glass with Glasswork (MIT), and Portrait
+  Light is a tab in the Brio main window instead of a window of its own. `/portraitlight` opens the tab, and so does
+  the light bulb on a character in Scene. The pencil beside a light opens it in Scene.
+  - The default look, Eorzea, follows the game's dark windows. Choose another, or one of Brio's classic themes, in
+    Settings under **Brio's Theme**. **Glass tint** sets how much of the game shows through.
+  - Auto Light, Live follow, Hide, Undo and Remove stay in view while the settings scroll.
+  - Dragging a slider is now one Undo step, and the lighting diagram is no longer mirrored.
+  - The Brio main window is now at least 340 wide (it was 280). Details: docs/GLASSWORK-UI-0.4.0-rc10.md.
 - **Grayscale pictures give white light (fixed in rc9).** In rc8, a grayscale picture (for example an 8-bit gray PNG)
   turned into a red light texture, because it is decoded as a red-only image. It now keeps its gray values, so the
   light keeps its own colour. Colour pictures are unchanged. If you made a texture from a grayscale picture in rc8,
@@ -61,5 +70,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc9.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc10.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

@@ -34,7 +34,11 @@ public static class BrioStyle
             if(Config.ConfigurationService.Instance.Configuration.Appearance.EnableBlur is false)
                 opacity += 0.140f;
 
-            ImGui.PushStyleColor(ImGuiCol.WindowBg, ApplyOpacity(theme.Window.WindowBg, opacity));
+            if(GlassUi.IsGlassTheme)
+                opacity = 0.97f; // Portrait Light: popups and windows without glass stay readable
+
+            // Portrait Light: windows drawn on glass have no background of their own.
+            ImGui.PushStyleColor(ImGuiCol.WindowBg, ApplyOpacity(theme.Window.WindowBg, GlassUi.DrawsWindows ? 0f : opacity));
             ImGui.PushStyleColor(ImGuiCol.ChildBg, theme.Window.ChildBg);
             ImGui.PushStyleColor(ImGuiCol.PopupBg, ApplyOpacity(theme.Window.PopupBg, opacity));
 
@@ -116,14 +120,22 @@ public static class BrioStyle
         ImGui.PushStyleVar(ImGuiStyleVar.PopupBorderSize, 1f);
         ImGui.PushStyleVar(ImGuiStyleVar.FrameBorderSize, 0f);
 
-        ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, 7f);
-        ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, 4f * ImGuiHelpers.GlobalScale);
-        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 4f);
-        ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 4f);
+        // Portrait Light: corners follow the Glasswork look, within what Brio's tight padding allows.
+        var glass = GlassUi.IsGlassTheme ? GlassUi.Look : null;
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowRounding, glass is null ? 7f : MathF.Min(glass.RadiusLarge, 14f) * ImGuiHelpers.GlobalScale);
+        ImGui.PushStyleVar(ImGuiStyleVar.ChildRounding, (glass is null ? 4f : MathF.Min(glass.RadiusMedium, 8f)) * ImGuiHelpers.GlobalScale);
+        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, glass is null ? 4f : MathF.Min(glass.RadiusSmall, 8f) * ImGuiHelpers.GlobalScale);
+        ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, glass is null ? 4f : MathF.Min(glass.RadiusMedium, 8f) * ImGuiHelpers.GlobalScale);
         ImGui.PushStyleVar(ImGuiStyleVar.ScrollbarRounding, 4f);
         ImGui.PushStyleVar(ImGuiStyleVar.GrabRounding, 4f * ImGuiHelpers.GlobalScale);
         ImGui.PushStyleVar(ImGuiStyleVar.TabRounding, 4f);
     }
+
+    /// <summary>Portrait Light: a solid background for windows that do not draw glass. Pop with ImGui.PopStyleColor.</summary>
+    public static void PushSolidWindow() =>
+        ImGui.PushStyleColor(ImGuiCol.WindowBg, _hasPushedColor && GlassUi.DrawsWindows
+            ? ApplyOpacity(ThemeManager.CurrentTheme.Window.WindowBg, 0.97f)
+            : ImGui.GetColorU32(ImGuiCol.WindowBg));
 
     private static uint ApplyOpacity(uint color, float opacity)
     {

@@ -1,0 +1,571 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Portrait Light, 2026-12-17: the Portrait Light tab of Brio's main window.
+// It only talks to IPortraitLightModel, so it can be drawn without the game.
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
+using Glasswork;
+using Glasswork.Backend;
+using PortraitLight.Core;
+using System;
+using System.Linq;
+using System.Numerics;
+using Style = PortraitLight.Core.Style;
+
+namespace Brio.PortraitLight;
+
+/// <param name="Role">Key, Fill or Rim.</param>
+/// <param name="Detail">One line about what the game is drawing for this lamp.</param>
+public readonly record struct LampRow(string Role, string Detail, Vector3 Color, bool Enabled);
+public readonly record struct GroupRow(string Name, bool Member);
+
+public interface IPortraitLightModel
+{
+    /// <summary>Reads the scene once per drawn frame. Every index below refers to the arrays it filled.</summary>
+    void Refresh();
+
+    bool InGPose { get; }
+    bool HasTarget { get; }
+    string Status { get; }
+    Settings Settings { get; }
+
+    string[] Subjects { get; }
+    int SubjectIndex { get; }
+    void SelectSubject(int index);
+    void UseBrioSelection();
+
+    bool GroupMode { get; set; }
+    GroupRow[] Group { get; }
+    void SetGroupMember(int index, bool member);
+
+    string[] Cameras { get; }
+    int CameraIndex { get; }
+    void SelectCamera(int index);
+
+    bool Manual { get; set; }
+    Vector3 ManualTarget { get; set; }
+    float ManualSize { get; set; }
+
+    string ColorStatus { get; }
+    ScenePalette? Palette { get; }
+    bool ShowSampleGuides { get; set; }
+    void SampleColors();
+    void InvalidateColors();
+    void LoadRecipe();
+
+    /// <summary>The settings changed. <paramref name="dragging"/> keeps one undo step for a whole slider drag.</summary>
+    void SettingsChanged(bool dragging);
+    void EndDrag();
+
+    bool Follow { get; set; }
+    bool Hidden { get; }
+    bool HasRig { get; }
+    bool CanUndo { get; }
+    void AutoLight();
+    void ToggleHidden();
+    void Undo();
+    void Remove();
+
+    LampRow[] Lamps { get; }
+    void SetLampEnabled(int index, bool enabled);
+    void SelectLamp(int index);
+    Rig? Rig { get; }
+
+    string[] Presets { get; }
+    void SavePreset(string name);
+    void LoadPreset(int index);
+    void ImportOlderPresets();
+
+    void OpenLink(string url);
+}
+
+public sealed class PortraitLightPanel(IPortraitLightModel model)
+{
+    private static readonly string[] Framings = ["Portrait", "Half body", "Full body"];
+    private static readonly string[] Placements = ["Around the camera", "Around the character", "Fixed in the world"];
+    private static readonly string[] ColorModes = ["Stand out from background", "Match the scene"];
+
+    private string _presetName = "My portrait";
+    private int _preset;
+    private float _footerHeight;
+    private float _control;
+
+    /// <summary>Raised after a lamp was selected for editing in Brio's own light editor.</summary>
+    public event Action? SceneRequested;
+
+    public void Draw()
+    {
+        model.Refresh();
+
+        // The buttons stay in reach below the scrolling settings.
+        float gap = ImGui.GetStyle().ItemSpacing.Y;
+        var region = ImGui.GetContentRegionAvail();
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, 0u);
+        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(6, 6) * Frame.Scale);
+        if(ImGui.BeginChild("###portrait_light_body"u8, new Vector2(0, MathF.Max(80 * Frame.Scale, region.Y - _footerHeight - gap))))
+            DrawBody();
+        ImGui.EndChild();
+
+        float top = ImGui.GetCursorPosY();
+        DrawFooter();
+        _footerHeight = ImGui.GetCursorPosY() - top;
+        ImGui.PopStyleVar();
+        ImGui.PopStyleColor();
+    }
+
+    private void DrawBody()
+    {
+        _control = MathF.Floor(MathF.Max(140 * Frame.Scale, ImGui.GetContentRegionAvail().X * .56f));
+
+        if(!model.InGPose)
+        {
+            Gw.BeginCard();
+            Gw.Heading("Enter GPose to light a character"u8);
+            Gw.TextWrapped("Portrait Light places a key, fill and rim light around your character. Open group pose and this tab fills in."u8, TextRole.Footnote, Frame.Look.SecondaryLabel);
+            Gw.EndCard();
+            DrawAbout();
+            return;
+        }
+
+        DrawSubject();
+        DrawLook();
+        DrawAdjust();
+        DrawColor();
+        DrawLamps();
+        DrawPresets();
+        DrawAdvanced();
+        DrawAbout();
+    }
+
+    private void DrawSubject()
+    {
+        Gw.BeginSection("Subject"u8);
+        ImGui.BeginDisabled(model.Manual);
+
+        int subject = model.SubjectIndex;
+        Gw.BeginRow("Character"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref subject, model.Subjects))
+            model.SelectSubject(subject);
+        Gw.EndRow();
+
+        if(model.SubjectIndex < 0 && !model.Manual)
+            Note(model.Subjects.Length == 0
+                ? "No characters found yet. Wait for the scene to finish loading, or aim at a fixed point under Advanced."
+                : "Choose the character to light.");
+
+        bool group = model.GroupMode;
+        Gw.BeginRow("Light a group"u8, group ? $"One shared rig for up to {GroupLighting.MaximumSubjects} characters" : default);
+        if(Switch(ref group))
+            model.GroupMode = group;
+        Gw.EndRow();
+        if(model.GroupMode)
+        {
+            var members = model.Group;
+            int count = members.Count(x => x.Member);
+            for(int i = 0; i < members.Length; i++)
+            {
+                bool member = members[i].Member;
+                ImGui.PushID(i);
+                ImGui.BeginDisabled(!member && count >= GroupLighting.MaximumSubjects);
+                if(Gw.Checkbox(ref member, members[i].Name))
+                    model.SetGroupMember(i, member);
+                ImGui.EndDisabled();
+                ImGui.PopID();
+            }
+        }
+
+        if(Gw.Button("Use the character selected in Scene"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.UseBrioSelection();
+
+        ImGui.EndDisabled();
+        Gw.EndSection();
+    }
+
+    private void DrawLook()
+    {
+        var settings = model.Settings;
+        Gw.BeginSection("Lighting"u8);
+
+        int style = (int)settings.Style;
+        Gw.BeginRow("Style"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref style, Lighting.StyleNames))
+        {
+            // Follow the new style's usual key height unless it was adjusted by hand.
+            if(settings.Elevation == Lighting.DefaultElevation(settings.Style))
+                settings.Elevation = Lighting.DefaultElevation((Style)style);
+            settings.Style = (Style)style;
+            model.SettingsChanged(false);
+        }
+        Gw.EndRow();
+        Note(Lighting.Descriptions[(int)settings.Style]);
+
+        if(settings.Style is Style.NeonCyberpunk or Style.BlackAndAmber)
+        {
+            if(Gw.Button("Use this recipe's own colors and levels"u8, ButtonStyle.Tinted, ButtonSize.Small, width: FullWidth))
+            {
+                model.LoadRecipe();
+                settings = model.Settings;
+            }
+        }
+
+        if(Lighting.IsFacePattern(settings.Style))
+            Note("The key follows the face and casts character shadows, because the nose shadow draws the pattern."
+                + (Lighting.PicksSide(settings.Style) ? " Auto Light picks the side facing the camera." : "")
+                + " If the pattern is faint, lower Fill and the GPose ambient light.");
+        else if(settings.Alignment == Alignment.Camera && settings.Style is Style.ThreePoint or Style.LowKey or Style.Cinematic)
+            Note("When the head is turned, Auto Light moves the key to the side that keeps it off the nose.");
+
+        int framing = (int)settings.Framing;
+        ImGui.SetNextItemWidth(FullWidthPixels);
+        if(Gw.Segmented(ref framing, Framings))
+        {
+            settings.Framing = (Framing)framing;
+            model.SettingsChanged(false);
+        }
+
+        Toggle("Mirror left and right", null, settings.Mirror, v => settings.Mirror = v);
+        Toggle("Character shadows", "Experimental; depends on the game's renderer", settings.CharacterShadows, v => settings.CharacterShadows = v);
+        Gw.EndSection();
+    }
+
+    private void DrawAdjust()
+    {
+        var s = model.Settings;
+        Gw.BeginSection("Adjust"u8);
+        Slider("Brightness", s.Brightness, 0, 5, "0.00", v => s.Brightness = v);
+        Slider("Fill", s.Fill, 0, 1, "0.00", v => s.Fill = v);
+        Slider("Rim", s.Rim, 0, 2, "0.00", v => s.Rim = v);
+        Slider("Distance", s.Distance, .25f, 4, "0.00", v => s.Distance = v);
+        Slider("Key height", s.Elevation, -30, 80, "0°", v => s.Elevation = v);
+        Slider("Warmth", s.Warmth, -1, 1, "0.00", v => s.Warmth = v);
+        Slider("Tint", s.Tint, -1, 1, "0.00", v => s.Tint = v);
+        Gw.EndSection();
+    }
+
+    private void DrawColor()
+    {
+        var s = model.Settings;
+        Gw.BeginSection("Color from the scene"u8);
+        bool auto = s.AutoColor;
+        Gw.BeginRow("Auto Color"u8, "Picks light colors from the character and background"u8);
+        if(Switch(ref auto))
+        {
+            s.AutoColor = auto;
+            model.InvalidateColors();
+            model.SettingsChanged(false);
+        }
+        Gw.EndRow();
+
+        if(s.AutoColor)
+        {
+            int mode = (int)s.ColorMode;
+            Gw.BeginRow("Aim"u8);
+            ImGui.SetNextItemWidth(_control);
+            if(Gw.ComboBox(ref mode, ColorModes))
+            {
+                s.ColorMode = (ColorMode)mode;
+                model.InvalidateColors();
+                model.SettingsChanged(false);
+            }
+            Gw.EndRow();
+            Slider("Strength", s.AutoColorStrength, 0, 1, "0.00", v => s.AutoColorStrength = v);
+
+            if(model.Palette is { } palette)
+            {
+                Gw.BeginRow("Sampled colors"u8);
+                float line = ImGui.GetCursorScreenPos().Y;
+                Swatch("Character", palette.Character); NextInRow(line);
+                Swatch("Background", palette.Background); NextInRow(line);
+                Swatch("Key", palette.Key); NextInRow(line);
+                Swatch("Fill", palette.Fill); NextInRow(line);
+                Swatch("Rim", palette.Rim);
+                Gw.EndRow();
+            }
+
+            if(Gw.Button("Sample the scene again"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+                model.SampleColors();
+            Note(model.ColorStatus);
+
+            bool guides = model.ShowSampleGuides;
+            Gw.BeginRow("Show where it sampled"u8);
+            if(Switch(ref guides))
+                model.ShowSampleGuides = guides;
+            Gw.EndRow();
+            Note("Native game UI and other characters in the picture can affect the colors. They stay fixed until sampled again.");
+        }
+        Gw.EndSection();
+    }
+
+    private void DrawLamps()
+    {
+        var lamps = model.Lamps;
+        if(lamps.Length == 0)
+            return;
+
+        Gw.BeginSection("Lights"u8);
+        for(int i = 0; i < lamps.Length; i++)
+        {
+            ImGui.PushID(i);
+            Gw.BeginRow(lamps[i].Role, lamps[i].Detail);
+            float line = ImGui.GetCursorScreenPos().Y;
+            Swatch("Color in the game", lamps[i].Color);
+            NextInRow(line);
+            if(Gw.IconButton(FontAwesomeIcon.PencilAlt.ToIconString(), ButtonStyle.Default, ButtonSize.Small, "Edit this light in Scene: type, texture, shadows, position"u8))
+            {
+                model.SelectLamp(i);
+                SceneRequested?.Invoke();
+            }
+            NextInRow(line);
+            bool enabled = lamps[i].Enabled;
+            if(Switch(ref enabled))
+                model.SetLampEnabled(i, enabled);
+            Gw.EndRow();
+            ImGui.PopID();
+        }
+
+        if(model.Rig is { Lamps.Length: > 0 } rig)
+            Diagram(rig);
+        Note("Recalculating and Live follow replace positions and brightness you edit by hand; a light's type and texture are kept.");
+        Gw.EndSection();
+    }
+
+    private void DrawPresets()
+    {
+        var presets = model.Presets;
+        Gw.BeginSection("Presets"u8);
+
+        float button = 64 * Frame.Scale, gap = ImGui.GetStyle().ItemSpacing.X;
+        if(presets.Length > 0)
+        {
+            _preset = Math.Clamp(_preset, 0, presets.Length - 1);
+            ImGui.SetNextItemWidth(FullWidthPixels - button - gap);
+            Gw.ComboBox(ref _preset, presets);
+            ImGui.SameLine();
+            if(Gw.Button("Load"u8, width: 64))
+                model.LoadPreset(_preset);
+        }
+
+        ImGui.SetNextItemWidth(FullWidthPixels - button - gap);
+        Gw.TextField(ref _presetName, "Preset name"u8, maxLength: 80);
+        ImGui.SameLine();
+        if(Gw.Button("Save"u8, width: 64))
+            model.SavePreset(_presetName);
+
+        if(Gw.Button("Import presets from 0.3 and earlier"u8, ButtonStyle.Plain, ButtonSize.Small))
+            model.ImportOlderPresets();
+        Gw.Tooltip("Copies them. Nothing is overwritten or removed."u8);
+        Gw.EndSection();
+    }
+
+    private void DrawAdvanced()
+    {
+        if(!Gw.TreeNode("Advanced"u8))
+            return;
+
+        var s = model.Settings;
+        Gw.BeginSection();
+
+        int placement = (int)s.Alignment;
+        Gw.BeginRow("Placement"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref placement, Placements))
+        {
+            s.Alignment = (Alignment)placement;
+            model.SettingsChanged(false);
+        }
+        Gw.EndRow();
+        if(s.Alignment == Alignment.World)
+            Note("World placement stays put until you recalculate.");
+
+        int camera = model.CameraIndex;
+        Gw.BeginRow("Camera"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref camera, model.Cameras))
+            model.SelectCamera(camera);
+        Gw.EndRow();
+        Note("Choosing a camera switches Brio's view to it.");
+
+        bool manual = model.Manual;
+        Gw.BeginRow("Aim at a fixed point"u8, "World coordinates instead of a character"u8);
+        if(Switch(ref manual))
+            model.Manual = manual;
+        Gw.EndRow();
+        if(model.Manual)
+        {
+            var target = model.ManualTarget;
+            ImGui.SetNextItemWidth(FullWidthPixels);
+            if(ImGui.InputFloat3("##manual_target"u8, ref target))
+            {
+                model.ManualTarget = target;
+                model.SettingsChanged(false);
+            }
+            Slider("Subject size", model.ManualSize, .3f, 8, "0.0", v => model.ManualSize = v);
+        }
+        Gw.EndSection();
+        Gw.TreePop();
+    }
+
+    private void DrawAbout()
+    {
+        if(!Gw.TreeNode("License, credits and source"u8))
+            return;
+
+        Gw.BeginCard();
+        Note($"Portrait Light {PluginIdentity.Release}, an unofficial modified Brio build. Brio: Minmoose, Asgard and contributors. Portrait Light modifications: 2026.");
+        Note("Interface: Glasswork, copyright 2026 XeldarAlz and contributors, MIT license.");
+        Note("Free software; modification and redistribution permitted under the applicable licenses. NO WARRANTY, including MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE, NOTICE.md, CREDITS.md and LICENSES in this plugin folder.");
+        Note($"Brio declares GPLv3 and one of its source files declares AGPLv3. Both notices are kept and this build follows both; see NOTICE.md. Matching source: PortraitLight-source-{PluginIdentity.Release}.zip beside the binary download.");
+        if(Gw.Button("Source and releases"u8, size: ButtonSize.Small))
+            model.OpenLink(PluginIdentity.RepositoryUrl + "/releases");
+        ImGui.SameLine();
+        if(Gw.Button("Report a problem"u8, size: ButtonSize.Small))
+            model.OpenLink(PluginIdentity.IssuesUrl);
+        Gw.EndCard();
+        Gw.TreePop();
+    }
+
+    private void DrawFooter()
+    {
+        if(!model.InGPose)
+            return;
+
+        float gap = ImGui.GetStyle().ItemSpacing.X;
+        Gw.TextWrapped(model.Status, TextRole.Footnote, Frame.Look.SecondaryLabel);
+
+        float width = ImGui.GetContentRegionAvail().X;
+        ImGui.BeginDisabled(!model.HasTarget);
+        if(Gw.Button(model.HasRig ? "Recalculate"u8 : "Auto Light"u8, ButtonStyle.Prominent, icon: FontAwesomeIcon.Lightbulb.ToIconString(), width: width * .56f / Frame.Scale))
+            model.AutoLight();
+        ImGui.SameLine();
+        bool follow = model.Follow;
+        if(Switch(ref follow, "Live follow"))
+            model.Follow = follow;
+        ImGui.EndDisabled();
+
+        float third = (width - gap * 2) / 3 / Frame.Scale;
+        ImGui.BeginDisabled(!model.HasRig);
+        if(Gw.Button(model.Hidden ? "Show"u8 : "Hide"u8, size: ButtonSize.Small, width: third))
+            model.ToggleHidden();
+        Gw.Tooltip("Compare with and without the lights"u8);
+        ImGui.EndDisabled();
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!model.CanUndo);
+        if(Gw.Button("Undo"u8, size: ButtonSize.Small, width: third))
+            model.Undo();
+        ImGui.EndDisabled();
+        ImGui.SameLine();
+        ImGui.BeginDisabled(!model.HasRig);
+        if(Gw.Button("Remove"u8, size: ButtonSize.Small, width: third))
+            model.Remove();
+        ImGui.EndDisabled();
+    }
+
+    private static float FullWidthPixels => MathF.Max(1, ImGui.GetContentRegionAvail().X);
+    private static float FullWidth => FullWidthPixels / Frame.Scale;
+
+    // A row starts its controls part-way down the line, which plain SameLine does not return to.
+    private static void NextInRow(float line)
+    {
+        ImGui.SameLine();
+        ImGui.SetCursorScreenPos(new Vector2(ImGui.GetCursorScreenPos().X, line));
+    }
+
+    private static void Note(string text) => Gw.TextWrapped(text, TextRole.Footnote, Frame.Look.SecondaryLabel);
+
+    // Glasswork fills knobs with the ink for text on the accent, which is nearly black on gold and gets lost on a
+    // dark panel. Dark looks use the label color for knobs instead.
+    private static bool Switch(ref bool value, string label = "")
+    {
+        var (look, ink) = LightKnob();
+        bool changed = Gw.Toggle(ref value, label);
+        look.OnAccent = ink;
+        return changed;
+    }
+
+    private static bool KnobSlider(ref float value, float min, float max, string format)
+    {
+        var (look, ink) = LightKnob();
+        bool changed = Gw.Slider(ref value, min, max, format: format);
+        look.OnAccent = ink;
+        return changed;
+    }
+
+    private static (Look Look, Color Ink) LightKnob()
+    {
+        var look = Frame.Look;
+        var ink = look.OnAccent;
+        if(!look.IsLight)
+            look.OnAccent = look.Label.WithAlpha(1f);
+        return (look, ink);
+    }
+
+    private void Toggle(string title, string? detail, bool value, Action<bool> set)
+    {
+        Gw.BeginRow(title, detail ?? "");
+        if(Switch(ref value))
+        {
+            set(value);
+            model.SettingsChanged(false);
+        }
+        Gw.EndRow();
+    }
+
+    private void Slider(string title, float value, float min, float max, string format, Action<float> set)
+    {
+        Gw.BeginRow(title);
+        ImGui.SetNextItemWidth(_control);
+        if(KnobSlider(ref value, min, max, format))
+        {
+            set(Math.Clamp(value, min, max));
+            model.SettingsChanged(true);
+        }
+        if(Gw.Committed)
+            model.EndDrag();
+        Gw.EndRow();
+    }
+
+    private static void Swatch(string name, Vector3 color)
+    {
+        float size = Frame.Look.ControlHeightSmall * Frame.Scale;
+        ImGui.Dummy(new Vector2(size));
+        var center = (ImGui.GetItemRectMin() + ImGui.GetItemRectMax()) * .5f;
+        var draw = ImGui.GetWindowDrawList();
+        draw.AddCircleFilled(center, size * .34f, new Color(color.X, color.Y, color.Z).ToAbgr());
+        draw.AddCircle(center, size * .34f, Frame.Look.Separator.WithAlpha(1f).ToAbgr());
+        Gw.Tooltip($"{name}: {MathF.Round(color.X * 255):0}, {MathF.Round(color.Y * 255):0}, {MathF.Round(color.Z * 255):0}");
+    }
+
+    // Top view with the face pointing down the page, toward where the camera usually is.
+    private static void Diagram(Rig rig)
+    {
+        var look = Frame.Look;
+        float scale = Frame.Scale, radius = 58 * scale;
+        float width = FullWidthPixels;
+        ImGui.Dummy(new Vector2(width, radius * 2 + 34 * scale));
+        var center = (ImGui.GetItemRectMin() + ImGui.GetItemRectMax()) * .5f;
+        var draw = ImGui.GetWindowDrawList();
+        uint line = look.Separator.WithAlpha(1f).ToAbgr(), ink = look.Label.ToAbgr(), soft = look.SecondaryLabel.ToAbgr();
+
+        draw.AddCircle(center, radius, line);
+        draw.AddCircleFilled(center, 8 * scale, soft);
+        draw.AddTriangleFilled(center + new Vector2(-5, 7) * scale, center + new Vector2(5, 7) * scale, center + new Vector2(0, 14) * scale, soft);
+
+        var right = Vector3.Normalize(Vector3.Cross(rig.Up, rig.Front));
+        float max = MathF.Max(.01f, rig.Lamps.Max(x => Vector3.Distance(x.Position, rig.Target)));
+        foreach(var lamp in rig.Lamps)
+        {
+            var offset = (lamp.Position - rig.Target) / max * radius;
+            var position = center + new Vector2(Vector3.Dot(offset, right), Vector3.Dot(offset, rig.Front));
+            draw.AddLine(center, position, line, 1.5f * scale);
+            var peak = MathF.Max(.01f, MathF.Max(lamp.Color.X, MathF.Max(lamp.Color.Y, lamp.Color.Z)));
+            var color = lamp.Color / peak;
+            draw.AddCircleFilled(position, 7 * scale, new Color(color.X, color.Y, color.Z).ToAbgr());
+            draw.AddCircle(position, 7 * scale, ink);
+            var size = ImGui.CalcTextSize(lamp.Role);
+            bool left = position.X < center.X;
+            draw.AddText(position + new Vector2(left ? -size.X - 11 * scale : 11 * scale, -size.Y * .5f), ink, lamp.Role);
+        }
+        Gw.Tooltip("Seen from above; the arrow is the way the rig faces. Height is not shown."u8);
+    }
+}

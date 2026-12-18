@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Portrait Light release tooling, 2026-12-14.
 # Writes repo.json for Dalamud from a verified release ZIP, so the feed cannot disagree with the build.
-param([string]$ReleaseName='0.4.0-rc9',[string]$ReleaseDirectory,[string]$Output,[string]$Repository='MagworksXIV/PortraitLight',[switch]$CheckOnly)
+param([string]$ReleaseName='0.4.0-rc10',[string]$ReleaseDirectory,[string]$Output,[string]$Repository='MagworksXIV/PortraitLight',[switch]$CheckOnly)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression
 $taskRoot=Split-Path -Parent $PSScriptRoot

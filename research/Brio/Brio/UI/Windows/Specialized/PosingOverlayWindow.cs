@@ -364,7 +364,10 @@ public unsafe class PosingOverlayWindow : MediatorWindow
         if(_hoveredIndices.Count != 0)
         {
             ImGui.SetNextWindowPos(ImGui.GetMousePos() + new Vector2(15, 10), ImGuiCond.Always);
-            if(ImGui.Begin("gizmo_bone_select_preview", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoMove))
+            BrioStyle.PushSolidWindow();
+            var previewVisible = ImGui.Begin("gizmo_bone_select_preview", ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoMove);
+            ImGui.PopStyleColor();
+            if(previewVisible)
             {
                 foreach(var idx in _hoveredIndices)
                 {

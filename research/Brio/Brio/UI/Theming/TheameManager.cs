@@ -1926,6 +1926,9 @@ public record class ThemeAccent
     public uint AccentButtonHovered;
     public uint AccentTabActive;
     public uint AccentTabUnfocusedActive;
+
+    // Portrait Light: glass looks darken AccentColor so text on it stays readable; accent-colored text uses the light one.
+    public uint AccentText => GlassUi.IsGlassTheme ? AccentColorLight : AccentColor;
 }
 
 public record class ThemeText

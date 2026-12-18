@@ -1,5 +1,4 @@
-﻿using Brio.UI.Theming;
-using Dalamud.Plugin;
+﻿using Dalamud.Plugin;
 using System;
 using System.Reflection;
 
@@ -29,7 +28,7 @@ public class ConfigurationService : IDisposable
         _pluginInterface = pluginInterface;
         Configuration = _pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
 
-        ThemeManager.SetThemeByName(Configuration.Appearance.Theme);
+        UI.GlassUi.Apply(Configuration.Appearance);
     }
 
     public void Save()
@@ -42,6 +41,7 @@ public class ConfigurationService : IDisposable
         if(save)
             Save();
 
+        UI.GlassUi.Apply(Configuration.Appearance);
         OnConfigurationChanged?.Invoke();
     }
 

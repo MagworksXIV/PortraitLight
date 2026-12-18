@@ -16,6 +16,9 @@
   https://github.com/ktisis-tools/ktisis. Ktisis's light editor also showed
   how to clear a projected texture. Portrait Light's picker and texture
   handling are its own code on Brio's existing game hook.
+- **Interface:** Glasswork by XeldarAlz and contributors, MIT,
+  https://gitlab.com/grindless/ffxiv-glasswork. It draws the window glass, the
+  Portrait Light tab and the looks in the theme list.
 - **Timeline helpers:** Cedric Guillemet and contributors; NoHideout (Leyla),
   Glorou (Karou), and Brio contributors, as credited in ZoomScrollbar.cs.
 - **Photography references:** Gposingway and the authors credited on its Neon

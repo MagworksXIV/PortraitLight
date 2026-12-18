@@ -26,6 +26,13 @@ public class ActorLifetimeWidget(ActorLifetimeCapability capability) : Widget<Ac
             Capability.Target();
         }
 
+        ImGui.SameLine();
+
+        if(ImBrio.FontIconButton("lifetimewidget_portrait_light", FontAwesomeIcon.Lightbulb, "Light with Portrait Light"))
+        {
+            UIManager.Instance.ShowPortraitLight(Capability.Actor);
+        }
+
         ImBrio.VerticalSeparator(24, 1);
 
         if(ImBrio.HoldButton("lifetimewidget_destroy", "", FontAwesomeIcon.Trash, 1f, new(40, 0), centerTest: true, tooltip: "[HOLD TO DESTROY]", onlyIcon: true))

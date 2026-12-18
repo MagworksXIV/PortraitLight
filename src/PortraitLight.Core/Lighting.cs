@@ -110,6 +110,8 @@ public static class Lighting
         // Face patterns turn the shadowed cheek toward the camera; the others keep the key away from the nose.
         return MathF.Abs(yaw) < 10 ? null : pattern ? yaw > 0 : yaw < 0;
     }
+    // One readable name per Style, in enum order.
+    public static readonly string[] StyleNames = ["Three-point", "Rembrandt", "Loop", "Butterfly", "Clamshell", "Split", "Rim light", "High key", "Low key", "Cinematic", "Neon cyberpunk", "Black & amber"];
     public static readonly string[] Descriptions = [
         "Key lights the face; fill sits in front on the other side and colors the key's shadows; rim behind the key side separates the silhouette.",
         "Side key that follows the face, so the nose shadow leaves a triangle of light on the far cheek. Strong ambient light can hide it.",

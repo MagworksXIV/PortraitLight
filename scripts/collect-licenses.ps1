@@ -60,7 +60,20 @@ foreach($entry in ($libraries.GetEnumerator() | Sort-Object Key)){
     $archiveFile=$null
     $node=$target[$entry.Key]
     $runtime=$node -and ($node.ContainsKey('runtime') -or $node.ContainsKey('runtimeTargets'))
-    if($ref -and $repo -match 'github.com/([^/]+/[^/]+)'){
+    # Glasswork moved from GitHub to GitLab after this version; the commit in its nuspec is the same there.
+    # Its four packages are built from one source tree, so they share one archive of its src folder; the rest is samples, tools and images.
+    if($id -like 'Glasswork*'){
+        $repo='https://gitlab.com/grindless/ffxiv-glasswork'
+        foreach($name in @('LICENSE','THIRD-PARTY-NOTICES.md')){
+            $url="$repo/-/raw/$ref/$name"
+            Download $url (Join-Path $dest ('upstream-'+$name))
+            if(!$remoteLicense){$remoteLicense=$url}
+        }
+        $sourceUrl="$repo/-/tree/$ref"
+        $archiveFile="Glasswork-$version-source.zip"
+        Download "$repo/-/archive/$ref/ffxiv-glasswork-$ref.zip?path=src" (Join-Path $sourceRoot $archiveFile)
+    }
+    elseif($ref -and $repo -match 'github.com/([^/]+/[^/]+)'){
         $slug=$Matches[1].TrimEnd('/').Replace('.git','')
         if(!$ref){throw "Missing source revision for $id"}
         Write-Host "Resolving $id source: $slug at $ref"

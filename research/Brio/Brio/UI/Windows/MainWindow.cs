@@ -37,6 +37,12 @@ public class MainWindow : Window, IDisposable
     private readonly ProjectSystem _projectSystem;
 
     private static float MaxHeight => 4000;
+    private const float MinWidth = 340;
+
+    // Portrait Light: its controls are a tab of this window.
+    private readonly global::Brio.PortraitLight.PortraitLightService _portraitLight;
+    private readonly global::Brio.PortraitLight.PortraitLightPanel _portraitLightPanel;
+    private MainTab _tab = MainTab.Scene;
 
     public MainWindow(
         ConfigurationService configService,
@@ -50,7 +56,8 @@ public class MainWindow : Window, IDisposable
         AutoSaveService autoSaveService,
         MCDFService mCDFService,
         EntitySectionWindow entitySectionWindow,
-        ProjectSystem projectSystem
+        ProjectSystem projectSystem,
+        global::Brio.PortraitLight.PortraitLightService portraitLight
         )
         : base($" {Brio.Name} [{configService.Version}]###brio_main_window", ImGuiWindowFlags.None)
     //: base($" {Brio.Name} [0.8.0.0]###brio_main_window", ImGuiWindowFlags.AlwaysAutoResize)
@@ -70,17 +77,20 @@ public class MainWindow : Window, IDisposable
         _mCDFService = mCDFService;
         _entitySectionWindow = entitySectionWindow;
         _projectSystem = projectSystem;
+        _portraitLight = portraitLight;
+        _portraitLightPanel = new(portraitLight);
+        _portraitLightPanel.SceneRequested += () => _tab = MainTab.Scene;
 
         RespectCloseHotkey = false;
         AllowBackgroundBlur = false;
 
         // Portrait Light: the main window can be resized; it no longer sizes itself to its contents.
-        Size = new Vector2(280, 700);
+        Size = new Vector2(390, 760);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints
         {
             MaximumSize = new Vector2(MaxWidth, MaxHeight),
-            MinimumSize = new Vector2(280, 200)
+            MinimumSize = new Vector2(MinWidth, 200)
         };
     }
 
@@ -90,7 +100,7 @@ public class MainWindow : Window, IDisposable
     {
         ImBrio.BlurWindow(ImGuiWindowFlags.None);
 
-        var minimumWidth = 280 + (ImGui.GetScrollMaxY() > 0 ? ImGui.GetStyle().ScrollbarSize : 0);
+        var minimumWidth = MinWidth + (ImGui.GetScrollMaxY() > 0 ? ImGui.GetStyle().ScrollbarSize : 0);
         SizeConstraints = new WindowSizeConstraints
         {
             MaximumSize = new Vector2(MaxWidth, MaxHeight),
@@ -98,6 +108,24 @@ public class MainWindow : Window, IDisposable
         };
 
         //
+
+        switch(MainHeader.Draw(ref _tab))
+        {
+            case MainHeaderAction.Information:
+                _infoWindow.Toggle();
+                break;
+            case MainHeaderAction.Settings:
+                _settingsWindow.Toggle();
+                break;
+        }
+
+        if(_tab == MainTab.PortraitLight)
+        {
+            using(var tab = ImRaii.Child("###portrait_light_tab", Vector2.Zero, false, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse))
+                if(tab.Success)
+                    _portraitLightPanel.Draw();
+            return;
+        }
 
         DrawHeaderButtons();
 
@@ -142,6 +170,22 @@ public class MainWindow : Window, IDisposable
         {
             Brio.Log.Error(ex, $"Failed to draw entity section: [ {_entityManager?.SelectedEntity?.FriendlyName ?? "Unknown"} ] ");
         }
+    }
+
+    public void ShowPortraitLight(Entities.Actor.ActorEntity? actor)
+    {
+        if(actor is not null)
+            _portraitLight.LightCharacter(actor);
+        _tab = MainTab.PortraitLight;
+        IsOpen = true;
+    }
+
+    public void TogglePortraitLight()
+    {
+        if(IsOpen && _tab == MainTab.PortraitLight)
+            IsOpen = false;
+        else
+            ShowPortraitLight(null);
     }
 
     private float? _entitySelectorHeight;
@@ -200,10 +244,7 @@ public class MainWindow : Window, IDisposable
 
     private void DrawHeaderButtons()
     {
-        float buttonWidths = 25;
-        float line1FinalWidth = ImBrio.GetRemainingWidth() - (((buttonWidths * 2) * ImGuiHelpers.GlobalScale) + (ImGui.GetStyle().ItemSpacing.X * 2) + ImGui.GetStyle().WindowBorderSize);
-
-        float line1Width = (line1FinalWidth / 2) - 3;
+        float line1Width = (ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ItemSpacing.X) / 2;
 
         using(ImRaii.Disabled(_gPoseService.IsGPosing == false))
         {
@@ -222,20 +263,6 @@ public class MainWindow : Window, IDisposable
             if(ImBrio.Button("Library", FontAwesomeIcon.BookBookmark, new Vector2(line1Width, 0), centerTest: true))
                 _libraryWindow.Toggle();
         }
-
-        ImGui.SameLine();
-        if(ImBrio.FontIconButton(FontAwesomeIcon.InfoCircle, new(buttonWidths, 0)))
-            _infoWindow.Toggle();
-
-        if(ImGui.IsItemHovered())
-            ImGui.SetTooltip("Information & Changelog");
-
-        ImGui.SameLine();
-        if(ImBrio.FontIconButton(FontAwesomeIcon.Cog, new(buttonWidths, 0)))
-            _settingsWindow.Toggle();
-
-        if(ImGui.IsItemHovered())
-            ImGui.SetTooltip("Settings");
 
         //
 

@@ -16,6 +16,13 @@ public static partial class ImBrio
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public static void BlurWindow(ImGuiWindowFlags flags = ImGuiWindowFlags.None, float blurFactor = 0.10f)
     {
+        // Portrait Light: a glass look draws the window's background itself.
+        if(GlassUi.DrawsWindows)
+        {
+            GlassUi.DrawWindowGlass();
+            return;
+        }
+
         if(Config.ConfigurationService.Instance.Configuration.Appearance.EnableBlur is false)
             return;
 
@@ -45,6 +52,9 @@ public static partial class ImBrio
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     public static void BlurPopup(float blurFactor = 0.10f)
     {
+        if(GlassUi.IsGlassTheme)
+            return; // Portrait Light: popups are solid on glass looks
+
         if(Config.ConfigurationService.Instance.Configuration.Appearance.EnableBlur is false)
             return;
 

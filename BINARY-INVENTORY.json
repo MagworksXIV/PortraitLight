@@ -42,6 +42,34 @@
     "sha256": "31C39496FE435A50F360FD20EFE56527C1CBC85D639D44415A0723E7C304838D"
   },
   {
+    "file": "Glasswork.Backend.dll",
+    "package": "Glasswork.Backend",
+    "version": "0.1.0-beta.5",
+    "packageAsset": "lib/net10.0-windows7.0/Glasswork.Backend.dll",
+    "sha256": "C83079F87873ADC5B1BF16FC7D89E94C62B24085F21F111DC2A60063846F8E43"
+  },
+  {
+    "file": "Glasswork.Dalamud.dll",
+    "package": "Glasswork.Dalamud",
+    "version": "0.1.0-beta.5",
+    "packageAsset": "lib/net10.0-windows7.0/Glasswork.Dalamud.dll",
+    "sha256": "B1D537961FA392C82A756A522BAFB6FC9238417416DC4CE318F9C80E22DE8B70"
+  },
+  {
+    "file": "Glasswork.Glass.dll",
+    "package": "Glasswork.Glass",
+    "version": "0.1.0-beta.5",
+    "packageAsset": "lib/net10.0-windows7.0/Glasswork.Glass.dll",
+    "sha256": "7A0DB6516D2EA51A7E0391931F3437086C32130C9505735B0F7A341B4870B0EF"
+  },
+  {
+    "file": "Glasswork.dll",
+    "package": "Glasswork",
+    "version": "0.1.0-beta.5",
+    "packageAsset": "lib/net10.0/Glasswork.dll",
+    "sha256": "3A06C764DFCA5F4124873EE7C7AB7573CDA83A7C8BCB1A3034FB3A57344CB8E8"
+  },
+  {
     "file": "K4os.Compression.LZ4.Legacy.dll",
     "package": "K4os.Compression.LZ4.Legacy",
     "version": "1.3.8",

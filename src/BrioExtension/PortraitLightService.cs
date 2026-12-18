@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Portrait Light modifications, 2026; release notices updated 2026-12-13.
+// Portrait Light modifications, 2026; release notices updated 2026-12-13; window replaced by the Portrait Light tab 2026-12-17.
 using Brio.Capabilities.Posing;
 using Brio.Core;
 using Brio.Entities;
@@ -13,7 +13,6 @@ using Brio.Game.World;
 using Brio.Game.World.Interop;
 using Brio.Services.Models;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Game.Command;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using PortraitLight.Core;
@@ -30,10 +29,8 @@ using System.Threading.Tasks;
 namespace Brio.PortraitLight;
 
 // Source integration intentionally uses Brio services; it is not an undocumented IPC client.
-public sealed unsafe class PortraitLightService : IDisposable
+public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposable
 {
-    private readonly IDalamudPluginInterface pi;
-    private readonly ICommandManager commands;
     private readonly IFramework framework;
     private readonly EntityManager entities;
     private readonly LightingService lighting;
@@ -50,12 +47,11 @@ public sealed unsafe class PortraitLightService : IDisposable
     private readonly HashSet<ActorEntity> group = [];
     private bool groupMode;
     private Settings settings = new();
-    private bool open, follow, hidden, disposed, manual;
+    private bool presetsRead, follow, hidden, disposed, manual;
     private Vector3 manualTarget;
     private float manualSize = 1.7f;
-    private string status = "Choose a subject above, then click Auto Light.";
+    private string status = "Choose a character and a style, then click Auto Light.";
     private string presetName = "My portrait";
-    private string selectedPreset = "";
     private string[] presets = [];
     private readonly string presetDirectory;
     private readonly string? legacyPresetDirectory;
@@ -77,18 +73,16 @@ public sealed unsafe class PortraitLightService : IDisposable
     private string colorStatus="Enable Auto Color, then sample the scene.";
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
-    public PortraitLightService(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework,
+    public PortraitLightService(IDalamudPluginInterface pi, IFramework framework,
         EntityManager entities, LightingService lighting, CameraService cameras, GPoseService gpose,
         ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras)
     {
-        this.pi=pi; this.commands=commands; this.framework=framework; this.entities=entities;
+        this.framework=framework; this.entities=entities;
         this.lighting=lighting; this.cameras=cameras; this.gpose=gpose;
         this.virtualCameras=virtualCameras;
         sampler=new SceneColorSampler(textures,readback);
         presetDirectory = Path.Combine(pi.GetPluginConfigDirectory(), "presets");
         legacyPresetDirectory = PluginIdentity.LegacyPresetDirectory(pi.GetPluginConfigDirectory());
-        commands.AddHandler("/portraitlight", new CommandInfo((_,_) => open=!open) { HelpMessage="Open Portrait Light automatic photography lighting." });
-        pi.UiBuilder.Draw += Draw;
         framework.Update += Update;
     }
     private void Run(Action action)
@@ -184,7 +178,7 @@ public sealed unsafe class PortraitLightService : IDisposable
         if (!gpose.IsGPosing) { status="Enter GPose first."; return; }
         if(cameraSettleFrames>0) {status="Camera is switching. Click Auto Light once the new view is visible.";return;}
         if (select) ResolveSubject();
-        if (!HasTarget) { status=groupMode?"Choose at least one group member.":"Choose a character from Light target above."; follow=false; return; }
+        if (!HasTarget) { status=groupMode?"Choose at least one group member.":"Choose a character to light."; follow=false; return; }
         var scenes=manual
             ? new[]{new Subject(manualTarget,Quaternion.Identity,manualTarget-Vector3.UnitY*manualSize*.5f,manualSize){HasFace=false}}
             : ActiveTargets().Select(ReadSubject).ToArray();
@@ -345,217 +339,181 @@ public sealed unsafe class PortraitLightService : IDisposable
         File.WriteAllText(path+".tmp",JsonSerializer.Serialize(settings,Json)); File.Move(path+".tmp",path,true);
         RefreshPresets(); status="Preset saved.";
     }
-    private void Draw()
+    // ---- The model behind the Portrait Light tab (Ui/PortraitLightPanel.cs) ----
+    private ActorEntity[] available=[];
+    private CameraEntity[] cameraChoices=[];
+    private bool dragging;
+
+    public bool InGPose => gpose.IsGPosing;
+    bool IPortraitLightModel.HasTarget => HasTarget;
+    public string Status => status;
+    Settings IPortraitLightModel.Settings => settings;
+    public string[] Subjects { get; private set; } = [];
+    public int SubjectIndex { get; private set; } = -1;
+    public GroupRow[] Group { get; private set; } = [];
+    public string[] Cameras { get; private set; } = [];
+    public int CameraIndex { get; private set; } = -1;
+    public LampRow[] Lamps { get; private set; } = [];
+    private LightEntity[] lampEntities=[];
+    public Rig? Rig => owned.Count>0 ? lastRig : null;
+    public bool HasRig => owned.Count>0;
+    public bool CanUndo => history.Count>0;
+    public bool Hidden => hidden;
+    public bool Follow { get => follow; set => follow=value; }
+    public string ColorStatus => colorStatus;
+    public ScenePalette? Palette => palette;
+    public bool ShowSampleGuides { get => showSampleGuides; set => showSampleGuides=value; }
+    public string[] Presets => presets;
+
+    public void Refresh()
     {
-        if(!open) return;
-        ImGui.SetNextWindowSize(new Vector2(470,680),ImGuiCond.FirstUseEver);
-        if(!ImGui.Begin($"Portrait Light {PluginIdentity.Release} — unofficial Brio build###portrait_light_window",ref open)) { ImGui.End(); return; }
+        if(!presetsRead) { presetsRead=true; Run(RefreshPresets); }
+        if(!gpose.IsGPosing)
+        {
+            available=[];cameraChoices=[];lampEntities=[];Subjects=[];Group=[];Cameras=[];Lamps=[];SubjectIndex=CameraIndex=-1;
+            return;
+        }
         try
         {
-            if(ImGui.CollapsingHeader("License, credits and source"))
-            {
-                ImGui.TextWrapped("Unofficial modified Brio build. Brio: Minmoose, Asgard and contributors. Portrait Light modifications: 2026, including release notices dated 2026-12-14.");
-                ImGui.TextWrapped("Free software; modification and redistribution permitted under the applicable licenses. NO WARRANTY, including MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE, NOTICE.md, CREDITS.md and LICENSES in this plugin folder.");
-                ImGui.TextWrapped($"Brio declares GPLv3 and one of its source files declares AGPLv3. Both notices are kept and this build follows both; see NOTICE.md. Matching source: PortraitLight-source-{PluginIdentity.Release}.zip beside the binary download.");
-                if(ImGui.Button("Source and releases")) OpenLink(PluginIdentity.RepositoryUrl+"/releases");
-                ImGui.SameLine(); if(ImGui.Button("Report a problem")) OpenLink(PluginIdentity.IssuesUrl);
-            }
-            ImGui.TextWrapped("Choose a subject, choose a style, then Auto Light. Preview: visual calibration in-game is pending.");
-            if(!gpose.IsGPosing) { ImGui.TextWrapped("Enter GPose to apply lights."); return; }
-            var available=AvailableSubjects();
+            var viewport=ImGui.GetMainViewport();
+            mainViewport=viewport.ID;
+            viewportAspect=viewport.Size.X/Math.Max(1,viewport.Size.Y);
+
+            available=AvailableSubjects();
             ResolveSubject();
-            bool subjectChanged=false;
-            if(ImGui.BeginCombo("Light target",subject==null ? "Choose a character…" : ActorLabel(subject)))
-            {
-                foreach(var actor in available)
-                {
-                    if(ImGui.Selectable($"{ActorLabel(actor)}##portrait-subject-{actor.GameObject.ObjectIndex}",ReferenceEquals(subject,actor)))
-                    {subject=actor;subjectChanged=true;}
-                }
-                ImGui.EndCombo();
-            }
-            if(ImGui.Button("Use Brio selection"))
-            {
-                subject=SubjectSelection.Resolve(available,(ActorEntity?)null,BrioSelectedSubjects());
-                subjectChanged=true;
-                status=subject == null ? "Choose a character from Light target; Brio has no selected actor." : $"Subject: {subject.FriendlyName}";
-            }
-            if(!manual && subject==null)
-                ImGui.TextWrapped(available.Length==0 ? "No GPose actors found yet. Open Brio and wait for the scene to finish loading, or use Manual target." : "Choose the character to light from Light target above.");
-            if(subjectChanged) {follow=false;palette=null;colorGeneration++;status=subject==null ? "Choose a subject above." : $"Subject: {subject.FriendlyName}. Click Auto Light to apply.";}
-            ImGui.BeginDisabled(manual);
-            if(ImGui.Checkbox("Group lighting",ref groupMode)) {
-                if(groupMode && group.Count==0 && subject!=null) group.Add(subject);
-                InvalidateColors();status="Review group members, then click Auto Light.";
-            }
-            if(groupMode) {
-                ImGui.TextWrapped($"Choose up to {GroupLighting.MaximumSubjects} members. One shared rig covers the group; light spill affects nearby actors too. The selected Light target supplies character-relative orientation when included.");
-                foreach(var actor in available) {
-                    bool member=group.Contains(actor);
-                    ImGui.BeginDisabled(!member && group.Count>=GroupLighting.MaximumSubjects);
-                    if(ImGui.Checkbox($"{ActorLabel(actor)}##group-member",ref member)) {
-                        if(member) group.Add(actor);else group.Remove(actor);
-                        InvalidateColors();status="Group selection changed. Click Auto Light.";
-                    }
-                    ImGui.EndDisabled();
-                }
-            }
-            ImGui.EndDisabled();
-            var cameraChoices=AvailableCameras();
-            var activeCamera=cameraChoices.FirstOrDefault(x=>ReferenceEquals(x.VirtualCamera,virtualCameras.CurrentCamera));
-            if(ImGui.BeginCombo("Reference camera",activeCamera==null ? "Current rendered view" : CameraLabel(activeCamera)))
-            {
-                foreach(var choice in cameraChoices)
-                    if(ImGui.Selectable($"{CameraLabel(choice)}##portrait-camera-{choice.CameraID}",ReferenceEquals(choice,activeCamera)))
-                        Run(()=>{
-                            if(!AvailableCameras().Contains(choice)) {status="That camera was removed. Choose another reference camera.";return;}
-                            if(ReferenceEquals(virtualCameras.CurrentCamera,choice.VirtualCamera)) return;
-                            follow=false;palette=null;colorGeneration++;cameraSettleFrames=3;
-                            virtualCameras.SelectCamera(choice.VirtualCamera);
-                            status=$"Switched to {CameraLabel(choice)}. Click Auto Light once the view is ready.";
-                        });
-                ImGui.EndCombo();
-            }
-            ImGui.TextWrapped("Reference camera switches Brio's active view. The rig targets one character or the checked group members. Placement below chooses its coordinate basis.");
-            bool changed=false;
-            mainViewport=ImGui.GetMainViewport().ID;
-            viewportAspect=ImGui.GetMainViewport().Size.X/Math.Max(1,ImGui.GetMainViewport().Size.Y);
-            bool autoColor=settings.AutoColor;
-            if(ImGui.Checkbox("Auto Color from character + background",ref autoColor))
-            {settings.AutoColor=autoColor;palette=null;colorGeneration++;changed=true;}
-            if(settings.AutoColor)
-            {
-                int colorMode=(int)settings.ColorMode;
-                if(ImGui.Combo("Color intention",ref colorMode,new[]{"Separate from background","Match sampled scene"},2)) {
-                    settings.ColorMode=(ColorMode)colorMode;InvalidateColors();changed=true;
-                }
-                if(settings.ColorMode==ColorMode.MatchScene) ImGui.TextWrapped("Uses the sampled background hue for fill and rim. This matches visible surroundings; it does not detect or locate a torch, moon or other physical light source.");
-                changed |= Slider("Auto Color strength",settings.AutoColorStrength,0,1,v=>settings.AutoColorStrength=v);
-                if(ImGui.Button("Sample scene colors")) {palette=null;colorGeneration++;Run(()=>Apply(true,true));}
-                ImGui.Checkbox("Show sampling guides (last sample)",ref showSampleGuides);
-                if(showSampleGuides && sampleMask!=null) {
-                    var vp=ImGui.GetMainViewport();var draw=ImGui.GetForegroundDrawList();
-                    foreach(var s in sampleMask.Segments) {
-                        var a=vp.Pos+s.Start*vp.Size;var b=vp.Pos+s.End*vp.Size;
-                        draw.AddLine(a,b,0x8866ff66,s.Radius*vp.Size.Y*2);
-                        draw.AddCircleFilled(a,s.Radius*vp.Size.Y,0x8866ff66);draw.AddCircleFilled(b,s.Radius*vp.Size.Y,0x8866ff66);
-                    }
-                }
-                ImGui.TextWrapped(colorStatus);
-                ImGui.TextWrapped("Samples the current game frame before plugin panels. Native game UI and other actors can affect the estimate. Palette stays fixed until resampled.");
-                if(palette!=null) {
-                    ImGui.ColorButton("Character sample",new Vector4(palette.Character,1));ImGui.SameLine();
-                    ImGui.ColorButton("Background sample",new Vector4(palette.Background,1));ImGui.SameLine();
-                    ImGui.ColorButton("Key color",new Vector4(palette.Key,1));ImGui.SameLine();
-                    ImGui.ColorButton("Fill color",new Vector4(palette.Fill,1));ImGui.SameLine();
-                    ImGui.ColorButton("Rim color",new Vector4(palette.Rim,1));
-                }
-            }
-            int style=(int)settings.Style;
-            if(ImGui.Combo("Lighting style",ref style,Enum.GetNames<Style>(),Enum.GetValues<Style>().Length)) {
-                // Follow the new style's usual key height unless it was adjusted by hand.
-                if(settings.Elevation==Lighting.DefaultElevation(settings.Style)) settings.Elevation=Lighting.DefaultElevation((Style)style);
-                settings.Style=(Style)style; changed=true;
-            }
-            ImGui.TextWrapped(Lighting.Descriptions[style]);
-            if(settings.Style is Style.NeonCyberpunk or Style.BlackAndAmber) {
-                if(ImGui.Button("Load recommended recipe defaults")) {
-                    settings=Lighting.Recipe(settings.Style);InvalidateColors();changed=true;
-                }
-                ImGui.TextWrapped("Recipe defaults use fixed colors with Auto Color off. Enable Auto Color to deliberately recolor the recipe.");
-            }
-            if(Lighting.IsFacePattern(settings.Style)) ImGui.TextWrapped("The key follows the face and always casts character shadows in this style, because the shadow of the nose draws the pattern."+(Lighting.PicksSide(settings.Style)?" Auto Light picks the side that faces the camera; use Mirror to switch.":"")+" If the pattern is faint, lower Fill amount and the GPose ambient light.");
-            else if(settings.Style is Style.ThreePoint or Style.LowKey or Style.Cinematic && settings.Alignment==Alignment.Camera) ImGui.TextWrapped("When the head is turned, Auto Light moves the key to the side that keeps it off the nose; use Mirror to switch.");
-            bool shadows=settings.CharacterShadows;
-            if(ImGui.Checkbox("Character shadows (experimental)",ref shadows)) {settings.CharacterShadows=shadows;changed=true;}
-            if(settings.CharacterShadows) ImGui.TextWrapped("Requests Brio's character-shadow flag. Actual point-light shadows depend on the renderer and require an in-game check.");
-            int alignment=(int)settings.Alignment;
-            if(ImGui.Combo("Placement mode",ref alignment,new[]{"Relative to reference camera","Relative to selected character","Fixed in world"},3)) { settings.Alignment=(Alignment)alignment; changed=true; }
-            int framing=(int)settings.Framing;
-            if(ImGui.Combo("Framing",ref framing,Enum.GetNames<Framing>(),3)) {settings.Framing=(Framing)framing; changed=true;}
-            bool mirror=settings.Mirror;
-            if(ImGui.Checkbox("Mirror left/right",ref mirror)) {settings.Mirror=mirror;changed=true;}
-            changed |= Slider("Brightness",settings.Brightness,0,5,v=>settings.Brightness=v);
-            changed |= Slider("Fill amount",settings.Fill,0,1,v=>settings.Fill=v);
-            changed |= Slider("Rim strength",settings.Rim,0,2,v=>settings.Rim=v);
-            changed |= Slider("Distance",settings.Distance,.25f,4,v=>settings.Distance=v);
-            changed |= Slider("Key elevation",settings.Elevation,-30,80,v=>settings.Elevation=v);
-            changed |= Slider("Warmth",settings.Warmth,-1,1,v=>settings.Warmth=v);
-            changed |= Slider("Tint",settings.Tint,-1,1,v=>settings.Tint=v);
-            if(ImGui.Checkbox("Manual target (world coordinates)",ref manual)) {changed=true;palette=null;colorGeneration++;}
-            if(manual) { changed |= ImGui.InputFloat3("Target",ref manualTarget); changed |= ImGui.SliderFloat("Subject size",ref manualSize,.3f,8); }
-            ImGui.BeginDisabled(!HasTarget);
-            if(ImGui.Button("Auto Light / Recalculate")) Run(()=>Apply(true,true));
-            ImGui.SameLine(); ImGui.Checkbox("Live follow",ref follow);
-            ImGui.EndDisabled();
-            ImGui.TextWrapped(status);
-            if(settings.Alignment==Alignment.World) ImGui.TextWrapped("World placement stays fixed until recalculated.");
-            if(ImGui.Button(hidden?"Show lighting":"Before / hide lighting")) Run(()=> {hidden=!hidden;for(int i=0;i<owned.Count;i++) if(entities.TransformableEntities.Contains(owned[i])) owned[i].GameLight.SetVisibility(!hidden && enabledRoles.GetValueOrDefault(RoleOf(owned[i]),true));});
-            ImGui.SameLine(); if(ImGui.Button("Undo")) Run(Undo);
-            ImGui.SameLine(); if(ImGui.Button("Restore / remove rig")) Run(()=>{Snapshot();follow=false;Clear();});
-            foreach(var x in owned.ToArray())
-            {
-                if(!entities.TransformableEntities.Contains(x)) continue;
-                bool enabled=x.GameLight.IsVisible;
-                if(ImGui.Checkbox(x.RawName,ref enabled)) { bool value=enabled;string role=RoleOf(x);Run(()=>{enabledRoles[role]=value;if(entities.TransformableEntities.Contains(x)) x.GameLight.SetVisibility(value && !hidden);}); }
-                if(x.GameLight.IsValid && x.GameLight.GameLight->RenderLight!=null)
-                {
-                    var render=x.GameLight.GameLight->RenderLight;
-                    Vector3 actual=LightColorEncoding.ToDisplay(render->Color);
-                    ImGui.ColorButton($"Applied color##{x.GameLight.Address}",new Vector4(actual,1));ImGui.SameLine();
-                    ImGui.TextUnformatted($"Applied RGB {Rgb(actual)} | intensity {render->Intensity:0.00}");
-                    ImGui.TextUnformatted($"Falloff: {render->FalloffType} | character shadows: {render->LightFlags.HasFlag(LightFlags.CharaShadow)}");
-                    var expected=lastRig?.Lamps.FirstOrDefault(l=>x.RawName.EndsWith("/ "+l.Role,StringComparison.Ordinal));
-                    if(expected!=null) ImGui.TextUnformatted($"Requested RGB {Rgb(expected.Color)}");
-                }
-            }
-            Diagram();
-            ImGui.Separator(); ImGui.InputText("Preset name",ref presetName,80);
-            if(ImGui.Button("Save preset")) Run(SavePreset);
-            ImGui.SameLine(); if(ImGui.Button("Refresh presets")) Run(RefreshPresets);
-            ImGui.SameLine(); if(ImGui.Button("Import older presets")) Run(ImportLegacyPresets);
-            if(ImGui.IsItemHovered()) ImGui.SetTooltip("Copies presets saved by Portrait Light 0.3 and earlier. Nothing is overwritten or removed.");
-            if(ImGui.BeginCombo("Saved presets",selectedPreset))
-            {
-                foreach(var name in presets) if(ImGui.Selectable(name,name==selectedPreset)) selectedPreset=name;
-                ImGui.EndCombo();
-            }
-            if(ImGui.Button("Load preset") && presets.Contains(selectedPreset)) Run(()=>{
-                var loaded=JsonSerializer.Deserialize<Settings>(File.ReadAllText(Path.Combine(presetDirectory,selectedPreset+".json"))) ?? throw new ArgumentException("Empty preset.");
-                loaded.Validate(); settings=loaded;InvalidateColors(); if(owned.Count>0) Apply(false,true);
-            });
-            ImGui.TextWrapped("Advanced: select these lights in Brio to edit each transform and engine property. Live follow or recalculation replaces manual edits. Fill is an engine intensity multiplier, not a measured exposure ratio.");
-            ImGui.TextWrapped(status);
-            if(changed && owned.Count>0) Run(()=>Apply(false,true));
+            Subjects=available.Select(ActorLabel).ToArray();
+            SubjectIndex=subject==null?-1:Array.IndexOf(available,subject);
+            Group=available.Select(x=>new GroupRow(ActorLabel(x),group.Contains(x))).ToArray();
+
+            cameraChoices=AvailableCameras();
+            Cameras=cameraChoices.Select(CameraLabel).ToArray();
+            CameraIndex=Array.FindIndex(cameraChoices,x=>ReferenceEquals(x.VirtualCamera,virtualCameras.CurrentCamera));
+
+            lampEntities=owned.Where(x=>entities.TransformableEntities.Contains(x)).ToArray();
+            Lamps=lampEntities.Select(ReadLamp).ToArray();
+            if(settings.AutoColor && showSampleGuides) DrawSampleGuides();
         }
         catch(Exception ex) {status=ex.Message;follow=false;}
-        finally { ImGui.End(); }
     }
-    private static void OpenLink(string url) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName=url,UseShellExecute=true });
-    private static bool Slider(string name,float value,float min,float max,Action<float> set)
-    { if(!ImGui.SliderFloat(name,ref value,min,max)) return false;set(value);return true; }
-    private static string Rgb(Vector3 color) => $"{MathF.Round(color.X*255):0}, {MathF.Round(color.Y*255):0}, {MathF.Round(color.Z*255):0}";
-    private static string RoleOf(LightEntity entity) => entity.RawName[(entity.RawName.LastIndexOf('/')+1)..].Trim();
-    private void Diagram()
+    private static LampRow ReadLamp(LightEntity x)
     {
-        if(lastRig==null) return;
-        ImGui.TextUnformatted("Lighting diagram (top view; height omitted)");
-        var p=ImGui.GetCursorScreenPos();var center=p+new Vector2(145,75);var draw=ImGui.GetWindowDrawList();
-        draw.AddCircleFilled(center,7,0xffffffff);
-        var right=Vector3.Normalize(Vector3.Cross(lastRig.Up,lastRig.Front));
-        float max=lastRig.Lamps.Max(x=>Vector3.Distance(x.Position,lastRig.Target));
-        foreach(var lamp in lastRig.Lamps) {
-            var offset=(lamp.Position-lastRig.Target)/Math.Max(.01f,max)*55;
-            var pos=center+new Vector2(Vector3.Dot(offset,right),-Vector3.Dot(offset,lastRig.Front));
-            draw.AddLine(center,pos,0xff999999);draw.AddCircleFilled(pos,5,0xff66ccff);draw.AddText(pos+new Vector2(6,0),0xffffffff,lamp.Role);
-        }
-        ImGui.Dummy(new Vector2(300,150));
+        var render=x.GameLight.IsValid ? x.GameLight.GameLight->RenderLight : null;
+        if(render==null) return new(RoleOf(x),"Not available",Vector3.Zero,false);
+        string type=render->EmissionType switch { LightType.SpotLight=>"Spot",LightType.FlatLight=>"Flat",LightType.PointLight=>"Point",_=>"Light" };
+        return new(RoleOf(x),$"{type}, intensity {render->Intensity:0.00}",LightColorEncoding.ToDisplay(render->Color),x.GameLight.IsVisible);
     }
+    private void DrawSampleGuides()
+    {
+        if(sampleMask==null) return;
+        var vp=ImGui.GetMainViewport();var draw=ImGui.GetForegroundDrawList();
+        foreach(var s in sampleMask.Segments) {
+            var a=vp.Pos+s.Start*vp.Size;var b=vp.Pos+s.End*vp.Size;
+            draw.AddLine(a,b,0x8866ff66,s.Radius*vp.Size.Y*2);
+            draw.AddCircleFilled(a,s.Radius*vp.Size.Y,0x8866ff66);draw.AddCircleFilled(b,s.Radius*vp.Size.Y,0x8866ff66);
+        }
+    }
+
+    public void SelectSubject(int index)
+    {
+        if((uint)index<(uint)available.Length) ChooseSubject(available[index]);
+    }
+    public void UseBrioSelection()
+    {
+        var selected=SubjectSelection.Resolve(available,(ActorEntity?)null,BrioSelectedSubjects());
+        if(selected==null) status="Select a character in the Scene tab first.";
+        else ChooseSubject(selected);
+    }
+    /// <summary>Points the tab at one character, from the shortcut on a character in Scene.</summary>
+    public void LightCharacter(ActorEntity actor)
+    {
+        manual=false;groupMode=false;
+        ChooseSubject(actor);
+    }
+    private void ChooseSubject(ActorEntity actor)
+    {
+        subject=actor;follow=false;palette=null;colorGeneration++;
+        status=$"Subject: {actor.FriendlyName}. Click {(HasRig?"Recalculate":"Auto Light")} to apply.";
+    }
+    public bool GroupMode
+    {
+        get => groupMode;
+        set {
+            groupMode=value;
+            if(groupMode && group.Count==0 && subject!=null) group.Add(subject);
+            InvalidateColors();status=groupMode?"Check who is in the group, then apply.":"Lighting one character. Apply to update.";
+        }
+    }
+    public void SetGroupMember(int index,bool member)
+    {
+        if((uint)index>=(uint)available.Length) return;
+        if(!member) group.Remove(available[index]);
+        else if(group.Count<GroupLighting.MaximumSubjects) group.Add(available[index]);
+        InvalidateColors();status="Group changed. Apply to update.";
+    }
+    public void SelectCamera(int index)
+    {
+        if((uint)index>=(uint)cameraChoices.Length) return;
+        var choice=cameraChoices[index];
+        Run(()=>{
+            if(!AvailableCameras().Contains(choice)) {status="That camera was removed. Choose another camera.";return;}
+            if(ReferenceEquals(virtualCameras.CurrentCamera,choice.VirtualCamera)) return;
+            follow=false;palette=null;colorGeneration++;cameraSettleFrames=3;
+            virtualCameras.SelectCamera(choice.VirtualCamera);
+            status=$"Switched to {CameraLabel(choice)}. Apply once the view is ready.";
+        });
+    }
+    public bool Manual { get => manual; set { manual=value;palette=null;colorGeneration++;SettingsChanged(false); } }
+    public Vector3 ManualTarget { get => manualTarget; set => manualTarget=value; }
+    public float ManualSize { get => manualSize; set => manualSize=value; }
+
+    public void SampleColors() {palette=null;colorGeneration++;Run(()=>Apply(true,true));}
+    public void LoadRecipe() {settings=Lighting.Recipe(settings.Style);InvalidateColors();SettingsChanged(false);}
+    void IPortraitLightModel.InvalidateColors() => InvalidateColors();
+    public void SettingsChanged(bool drag)
+    {
+        bool snapshot=!(drag && dragging);
+        dragging=drag;
+        if(owned.Count>0) Run(()=>Apply(false,snapshot));
+    }
+    public void EndDrag() => dragging=false;
+
+    public void AutoLight() => Run(()=>Apply(true,true));
+    public void ToggleHidden() => Run(()=> {
+        hidden=!hidden;
+        foreach(var x in owned) if(entities.TransformableEntities.Contains(x)) x.GameLight.SetVisibility(!hidden && enabledRoles.GetValueOrDefault(RoleOf(x),true));
+    });
+    void IPortraitLightModel.Undo() => Run(Undo);
+    public void Remove() => Run(()=>{Snapshot();follow=false;Clear();status="Lights removed. Undo brings them back.";});
+
+    public void SetLampEnabled(int index,bool enabled)
+    {
+        if((uint)index>=(uint)lampEntities.Length) return;
+        var lamp=lampEntities[index];string role=RoleOf(lamp);
+        Run(()=>{enabledRoles[role]=enabled;if(entities.TransformableEntities.Contains(lamp)) lamp.GameLight.SetVisibility(enabled && !hidden);});
+    }
+    public void SelectLamp(int index)
+    {
+        if((uint)index<(uint)lampEntities.Length && entities.TransformableEntities.Contains(lampEntities[index])) entities.SetSelectedEntity(lampEntities[index].Id);
+    }
+
+    void IPortraitLightModel.SavePreset(string name) {presetName=name;Run(SavePreset);}
+    public void LoadPreset(int index)
+    {
+        if((uint)index>=(uint)presets.Length) return;
+        string name=presets[index];
+        Run(()=>{
+            var loaded=JsonSerializer.Deserialize<Settings>(File.ReadAllText(Path.Combine(presetDirectory,name+".json"))) ?? throw new ArgumentException("Empty preset.");
+            loaded.Validate(); settings=loaded;InvalidateColors();status=$"Loaded preset {name}."; if(owned.Count>0) Apply(false,true);
+        });
+    }
+    public void ImportOlderPresets() => Run(ImportLegacyPresets);
+    public void OpenLink(string url) => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo { FileName=url,UseShellExecute=true });
+
+    private static string RoleOf(LightEntity entity) => entity.RawName[(entity.RawName.LastIndexOf('/')+1)..].Trim();
     public void Dispose()
     {
         if(disposed) return;
-        disposed=true;follow=false;colorLifetime.Cancel();colorLifetime.Dispose();pi.UiBuilder.Draw-=Draw;framework.Update-=Update;commands.RemoveHandler("/portraitlight");
+        disposed=true;follow=false;colorLifetime.Cancel();colorLifetime.Dispose();framework.Update-=Update;
         Clear();
     }
 }
-

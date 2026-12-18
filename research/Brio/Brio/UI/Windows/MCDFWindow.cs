@@ -1,4 +1,5 @@
 ﻿using Brio.Config;
+using Brio.UI.Controls.Stateless;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Windowing;
 
@@ -28,6 +29,7 @@ public class MCDFWindow : Window
 
     public override void Draw()
     {
+        ImBrio.BlurWindow();
 
     }
 }
