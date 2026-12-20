@@ -68,7 +68,7 @@ public class WorldObjectWidget(WorldObjectTransformCapability worldcap) : Widget
                 if(speed == 0)
                 {
                     staticVfxObject.Resume();
-                    staticVfxObject.SetSpeed(1f);
+                    staticVfxObject.SetSpeed(staticVfxObject.PlaySpeed);
                 }
                 else
                 {
@@ -108,8 +108,8 @@ public class WorldObjectWidget(WorldObjectTransformCapability worldcap) : Widget
 
             if(ImBrio.ToggelFontIconButton($"vfx_looping_{Capability.Entity.Id}", FontAwesomeIcon.Repeat, Vector2.Zero, staticVfxObject.IsLooping, tooltip: staticVfxObject.IsLooping ? "Looping: ON" : "Looping: OFF"))
             {
-                staticVfxObject.Expires = DateTime.Now.AddSeconds(staticVfxObject.VfxRefreshIntervalSeconds);
                 staticVfxObject.IsLooping = !staticVfxObject.IsLooping;
+                staticVfxObject.RestartLoopTimer();
             }
             ImBrio.AttachToolTip("""
                 
@@ -197,10 +197,10 @@ public class WorldObjectWidget(WorldObjectTransformCapability worldcap) : Widget
 
                 ImBrio.CenterNextElementWithPadding(5);
                 var refreshInterval = staticVfx.VfxRefreshIntervalSeconds;
-                if(ImGui.DragInt("###vfx_refresh_interval", ref refreshInterval, 0.1f, 0, 60, "%d seconds"))
+                if(ImGui.DragFloat("###vfx_refresh_interval", ref refreshInterval, 0.05f, 0.1f, 60f, "%.1f seconds", ImGuiSliderFlags.AlwaysClamp))
                 {
                     staticVfx.VfxRefreshIntervalSeconds = refreshInterval;
-                    staticVfx.Expires = DateTime.Now.AddSeconds(staticVfx.VfxRefreshIntervalSeconds);
+                    staticVfx.RestartLoopTimer();
                 }
                 if(staticVfx.IsLooping == false)
                 {
@@ -209,7 +209,7 @@ public class WorldObjectWidget(WorldObjectTransformCapability worldcap) : Widget
 
                         """);
                 }
-                ImBrio.AttachToolTip("The interval in seconds at which the VFX will be refreshed.");
+                ImBrio.AttachToolTip("How long until the VFX plays again, at normal speed.");
             }
 
             var speed = staticVfx.Speed;

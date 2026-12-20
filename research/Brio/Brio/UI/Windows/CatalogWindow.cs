@@ -2,6 +2,7 @@ using Brio.Config;
 using Brio.Game.Core;
 using Brio.Game.GPose;
 using Brio.Game.WorldObjects;
+using Brio.PortraitLight;
 using Brio.Resources;
 using Brio.Resources.Extra;
 using Brio.Services;
@@ -22,7 +23,7 @@ using System.Threading.Tasks;
 
 namespace Brio.UI.Windows;
 
-public class CatalogWindow : Window, IDisposable
+public class CatalogWindow : Window, IDisposable, IActionEffectHost
 {
     private const string AccessStore = "catalog";
 
@@ -75,6 +76,11 @@ public class CatalogWindow : Window, IDisposable
     private List<string> _vfxAssetOptions = [];
     private CatalogDisplayMode _vfxDisplayMode = CatalogDisplayMode.Compact;
 
+    // Portrait Light: effects of spells and abilities.
+    private readonly IDataManager _dataManager;
+    private ActionEffectList? _actionEffects;
+    private string? _actionEffectsStatus;
+
     private readonly PathMetadataService _pathMetadata;
     private readonly IClientState _clientState;
 
@@ -90,7 +96,7 @@ public class CatalogWindow : Window, IDisposable
     private string _metaLastExport = string.Empty;
     private IWorldObject? _metaPreview;
 
-    public CatalogWindow(GPoseService gPoseService, WorldObjectService worldObjectService, ConfigurationService configurationService, QuickAccessService quickAccess, PathMetadataService pathMetadata, IClientState clientState) : base($"{Brio.Name} - CATALOG###brio_furniture_catalog_window")
+    public CatalogWindow(GPoseService gPoseService, WorldObjectService worldObjectService, ConfigurationService configurationService, QuickAccessService quickAccess, PathMetadataService pathMetadata, IClientState clientState, IDataManager dataManager) : base($"{Brio.Name} - CATALOG###brio_furniture_catalog_window")
     {
         Namespace = "brio_furniture_catalog_namespace";
 
@@ -100,6 +106,7 @@ public class CatalogWindow : Window, IDisposable
         _quickAccess = quickAccess;
         _pathMetadata = pathMetadata;
         _clientState = clientState;
+        _dataManager = dataManager;
 
         this.AllowBackgroundBlur = false;
 
@@ -126,7 +133,7 @@ public class CatalogWindow : Window, IDisposable
         if(recentClicked is not null)
             SpawnEntry(recentClicked);
 
-        List<string> items = ["Furniture", "World Objects", "VFX", "Spawn by Path"];
+        List<string> items = ["Furniture", "World Objects", "VFX", "Action VFX", "Spawn by Path"];
         if(ConfigurationService.Instance.IsDebug)
             items.Add("Metadata");
 
@@ -184,11 +191,14 @@ public class CatalogWindow : Window, IDisposable
                 }
                 break;
             case 3:
+                DrawActionEffects();
+                break;
+            case 4:
                 {
                     DrawSpawnTab();
                 }
                 break;
-            case 4:
+            case 5:
                 {
                     loadPaths();
 
@@ -214,6 +224,48 @@ public class CatalogWindow : Window, IDisposable
             LoadPathsAsync();
         }
     }
+
+    private void DrawActionEffects()
+    {
+        if(_actionEffects is not null)
+        {
+            _actionEffects.Draw();
+            return;
+        }
+
+        if(_actionEffectsStatus is null)
+            LoadActionEffectsAsync();
+        ImGui.TextWrapped(_actionEffectsStatus);
+    }
+
+    private async void LoadActionEffectsAsync()
+    {
+        _actionEffectsStatus = "Reading spells and abilities...";
+        try
+        {
+            bool freeTrial = ActionEffectCatalog.OnFreeTrial;
+            var (actions, jobs) = await Task.Run(() => ActionEffectCatalog.Load(_dataManager, freeTrial));
+            _actionEffects = new(this, actions, jobs);
+        }
+        catch(Exception e)
+        {
+            _actionEffectsStatus = $"Spells and abilities could not be read: {e.Message}";
+            Brio.Log.Error(e, "Failed to load action effects");
+        }
+    }
+
+    void IActionEffectHost.DrawIcon(uint icon, float size)
+        => ImGui.Image(UIManager.Instance.TextureProvider.GetFromGameIcon(icon).GetWrapOrEmpty().Handle, new Vector2(size));
+
+    void IActionEffectHost.Place(global::PortraitLight.Core.ActionEffect action, global::PortraitLight.Core.EffectPart part)
+        => Spawn(ObjectPathKind.VFX, part.Path, EffectName(action, part), action.Icon);
+
+    bool IActionEffectHost.IsFavorite(string path) => IsFav(ObjectPathKind.VFX, path);
+
+    void IActionEffectHost.ToggleFavorite(global::PortraitLight.Core.ActionEffect action, global::PortraitLight.Core.EffectPart part)
+        => ToggleFav(ObjectPathKind.VFX, part.Path, EffectName(action, part), action.Icon);
+
+    private static string EffectName(global::PortraitLight.Core.ActionEffect action, global::PortraitLight.Core.EffectPart part) => $"{action.Name} ({part.Label})";
 
     private void DrawSpawnTab()
     {
@@ -955,7 +1007,7 @@ public class CatalogWindow : Window, IDisposable
         {
             case ObjectPathKind.SharedGroup: _worldObjectService.SpawnFurniture(path); break;
             case ObjectPathKind.Model: _worldObjectService.SpawnBgObject(path); break;
-            case ObjectPathKind.VFX: _worldObjectService.SpawnStaticVfx(path); break;
+            case ObjectPathKind.VFX: _worldObjectService.SpawnStaticVfx(path, global::PortraitLight.Core.EffectFile.IsCharacterEffect(path) && name != path ? name : null); break;
         }
 
         _quickAccess.PushRecent(MakeEntry(kind, path, name, iconId));

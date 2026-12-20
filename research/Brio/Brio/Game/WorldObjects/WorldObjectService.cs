@@ -29,6 +29,7 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
     private readonly GPoseService _gPoseService;
     private readonly VFXService _vfxService;
     private readonly SGLService _sglService;
+    private readonly IDataManager _dataManager;
 
     private readonly ComponentSet<IWorldObject> _spawnedObjects = [];
     private readonly ComponentSet<WorldObjectEntity> _worldObjectEntities = [];
@@ -36,7 +37,7 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
     public int SpawnedCount => _worldObjectEntities.ActiveCount;
     public List<WorldObjectEntity> SpawnedEntities => [.. _worldObjectEntities];
 
-    public WorldObjectService(IServiceProvider serviceProvider, IObjectTable gameObjects, IFramework framework, EntityManager entityManager, GPoseService gPoseService, VFXService vFXService, SGLService sGLService, VirtualCameraManager cameraManager, Mediator mediator) : base(mediator)
+    public WorldObjectService(IServiceProvider serviceProvider, IObjectTable gameObjects, IFramework framework, EntityManager entityManager, GPoseService gPoseService, VFXService vFXService, SGLService sGLService, VirtualCameraManager cameraManager, IDataManager dataManager, Mediator mediator) : base(mediator)
     {
         _serviceProvider = serviceProvider;
         _entityManager = entityManager;
@@ -46,6 +47,7 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
         _gameObjects = gameObjects;
         _vfxService = vFXService;
         _sglService = sGLService;
+        _dataManager = dataManager;
 
         mediator.Subscribe<FrameworkUpdateMessage>(this, (_) => OnFrameworkUpdate());
         mediator.Subscribe<GposeStateChangedMessage>(this, (state) => OnGPoseStateChanged(state.NewState));
@@ -90,11 +92,7 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
                         vfx.SetSpeed(0f);
                     }
 
-                    if(vfx.IsLooping && vfx.Expires < DateTime.Now)
-                    {
-                        vfx.Expires = DateTime.Now.AddSeconds(vfx.VfxRefreshIntervalSeconds);
-                        vfx.Resume();
-                    }
+                    vfx.Tick();
 
                     break;
 
@@ -130,8 +128,13 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
         _framework.RunOnFrameworkThread(() => SpawnBgObjectInternal(path));
     public void SpawnProp(WeaponCreateInfo path) =>
         _framework.RunOnFrameworkThread(() => SpawnPropInternal(path));
-    public void SpawnStaticVfx(string path) =>
-        _framework.RunOnFrameworkThread(() => SpawnStaticVfxInternal(path));
+    public void SpawnStaticVfx(string path, string? name = null) =>
+        _framework.RunOnFrameworkThread(() =>
+        {
+            var handle = SpawnStaticVfxInternal(path);
+            if(handle is not null && name is not null)
+                _worldObjectEntities.Components[handle.EntityIndex].RawName = name;
+        });
     public void SpawnFurniture(string path) =>
         _framework.RunOnFrameworkThread(() => SpawnFurnitureInternal(path));
 
@@ -165,11 +168,31 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
             Rotation = Quaternion.Identity,
             Scale = new Vector3(1, 1, 1)
         });
+        LoopIfItEnds(handle);
         handle.SetIndex(_spawnedObjects.Add(handle));
         CreateAndAttachEntity(handle);
 
         return handle;
     }
+
+    // Portrait Light: a spell's effect plays once and is gone, so repeat it, timed to its own length.
+    private void LoopIfItEnds(StaticVfxObject vfx)
+    {
+        if(!global::PortraitLight.Core.EffectFile.IsCharacterEffect(vfx.Path))
+            return;
+
+        try
+        {
+            var seconds = _dataManager.GetFile(vfx.Path) is { } file ? global::PortraitLight.Core.EffectFile.Length(file.Data) : 0f;
+            if(seconds > 0f)
+                vfx.Playback = vfx.Playback with { Looping = true, LoopSeconds = seconds };
+        }
+        catch(Exception ex)
+        {
+            Brio.Log.Warning(ex, $"Could not read the length of {vfx.Path}");
+        }
+    }
+
     private BrioPropObject? SpawnPropInternal(WeaponCreateInfo? wci)
     {
         if(wci is null) return null;
@@ -231,6 +254,9 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
 
                     if(dto.Color.HasValue)
                         worldObj?.VFX->Color = dto.Color.Value;
+
+                    if(worldObj is not null && dto.VfxLoopSeconds is { } loopSeconds)
+                        worldObj.Playback = new(dto.VfxLooping ?? false, loopSeconds, dto.VfxSpeed ?? 1f, dto.VfxIntensity ?? Vector3.One);
 
                     MoveToFolder(worldObj, folder);
                 });
@@ -297,6 +323,12 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
                 {
                     var worldObj = SpawnStaticVfxInternal(obj.Path);
                     worldObj?.SetTransform(currentTransform);
+
+                    if(worldObj is { IsValid: true } && obj is StaticVfxObject { IsValid: true } original)
+                    {
+                        worldObj.VFX->Color = original.VFX->Color;
+                        worldObj.Playback = original.Playback;
+                    }
                 });
                 break;
             case WorldObjectType.Furniture:

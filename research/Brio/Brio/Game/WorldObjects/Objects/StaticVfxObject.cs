@@ -8,6 +8,9 @@ using System.Numerics;
 
 namespace Brio.Game.WorldObjects.Objects;
 
+/// <summary>Portrait Light: how a placed effect plays, so copies and saved scenes keep it.</summary>
+public readonly record struct VfxPlayback(bool Looping, float LoopSeconds, float Speed, Vector3 Intensity);
+
 public unsafe class StaticVfxObject : WorldObject
 {
     private readonly VFXService _vFXService;
@@ -23,7 +26,24 @@ public unsafe class StaticVfxObject : WorldObject
     public bool Moved = false;
 
     public bool NeedsRefresh => IsValid && DateTime.UtcNow >= Expires;
-    public int VfxRefreshIntervalSeconds { get; set; } = 15;
+    public float VfxRefreshIntervalSeconds { get; set; } = 15;
+
+    // Portrait Light: the speed to play at, kept while the effect is paused.
+    public float PlaySpeed { get; private set; } = 1f;
+    public bool IsPaused { get; private set; }
+    private Vector3? _pendingIntensity;
+
+    public VfxPlayback Playback
+    {
+        get => new(IsLooping, VfxRefreshIntervalSeconds, PlaySpeed, _pendingIntensity ?? (HasResource ? Intensity : Vector3.One));
+        set
+        {
+            IsLooping = value.Looping;
+            VfxRefreshIntervalSeconds = Math.Clamp(value.LoopSeconds, 0.1f, 60f);
+            SetSpeed(Math.Clamp(value.Speed, 0.01f, 4f));
+            SetIntensity(value.Intensity);
+        }
+    }
 
     public override WorldObjectType ObjectType => WorldObjectType.StaticVfx;
     public override string FriendlyName { get; protected set; } = "VFX";
@@ -49,8 +69,10 @@ public unsafe class StaticVfxObject : WorldObject
 
     public VfxResourceInstance* VfxResource => (VfxResourceInstance*)VFX->VfxResourceInstance;
 
-    public Vector3 Intensity => IsValid ? VfxResource->Intensity : Vector3.Zero;
-    public float Speed => IsValid ? VfxResource->Speed : 0f;
+    private bool HasResource => IsValid && VfxResource is not null;
+
+    public Vector3 Intensity => HasResource ? VfxResource->Intensity : Vector3.Zero;
+    public float Speed => HasResource ? VfxResource->Speed : 0f;
 
     public override bool IsVisible
     {
@@ -75,10 +97,15 @@ public unsafe class StaticVfxObject : WorldObject
 
     private void Create()
     {
-        VFX = VfxObject.Create(Path, string.Empty);
-        if(!IsValid) return;
-
+        // Portrait Light: registered first, because the file can load before Create returns.
         _vFXService.AddHandledVFX(Path);
+
+        VFX = VfxObject.Create(Path, string.Empty);
+        if(!IsValid)
+        {
+            _vFXService.RemoveHandledVFX(Path);
+            return;
+        }
 
         VFX->SomeFlags &= 0xF7;
         VFX->Update(0f);
@@ -88,7 +115,7 @@ public unsafe class StaticVfxObject : WorldObject
         if(IsValid)
         {
             _vFXService.PlayStaticVFX(VFX);
-            Expires = DateTime.UtcNow + TimeSpan.FromSeconds(VfxRefreshIntervalSeconds);
+            RestartLoopTimer();
 
             IsVisible = true;
         }
@@ -96,12 +123,17 @@ public unsafe class StaticVfxObject : WorldObject
 
     public override void Recreate(string path)
     {
+        // Portrait Light: keep the chosen speed and brightness, but do not repeat scenery that runs by itself.
+        var playback = Playback;
+        playback = playback with { Looping = playback.Looping && global::PortraitLight.Core.EffectFile.IsCharacterEffect(path) == global::PortraitLight.Core.EffectFile.IsCharacterEffect(Path) };
+
         Destroy();
         Path = path;
         PathMeta = null;
         FriendlyPath = string.Empty;
         VFX = null;
         Create();
+        Playback = playback;
     }
 
     public void Reload()
@@ -118,7 +150,7 @@ public unsafe class StaticVfxObject : WorldObject
         if(IsValid)
         {
             _vFXService.PlayStaticVFX(VFX);
-            Expires = DateTime.UtcNow + TimeSpan.FromSeconds(VfxRefreshIntervalSeconds);
+            RestartLoopTimer();
 
             IsVisible = true;
         }
@@ -141,6 +173,24 @@ public unsafe class StaticVfxObject : WorldObject
         if(!IsValid) return;
 
         _vFXService.PlayStaticVFX(VFX);
+        IsPaused = false;
+        RestartLoopTimer();
+    }
+
+    /// <summary>Portrait Light: the interval is for normal speed, so a slowed effect still plays to its end.</summary>
+    public void RestartLoopTimer()
+        => Expires = DateTime.UtcNow + TimeSpan.FromSeconds(MathF.Max(0.1f, VfxRefreshIntervalSeconds) / MathF.Max(0.05f, PlaySpeed));
+
+    /// <summary>Portrait Light: runs every frame. Replays a looping effect and applies what had to wait for its file.</summary>
+    public void Tick()
+    {
+        if(!IsValid) return;
+
+        if(_pendingIntensity is { } intensity && HasResource)
+            SetIntensity(intensity);
+
+        if(IsLooping && !IsPaused && NeedsRefresh)
+            Resume();
     }
 
     public void Pause()
@@ -161,12 +211,24 @@ public unsafe class StaticVfxObject : WorldObject
     {
         if(!IsValid) return;
 
+        IsPaused = speed <= 0f;
+        if(speed > 0f)
+        {
+            // Replaying an effect starts it at the object's own speed, so a chosen speed has to be stored there too.
+            PlaySpeed = speed;
+            ((VFXObject*)VFX)->Speed = speed;
+            RestartLoopTimer();
+        }
+
         _vFXService.SetVFXSpeed(VfxResource, speed);
     }
 
     public void SetIntensity(Vector3 intensity)
     {
         if(!IsValid) return;
+
+        _pendingIntensity = HasResource ? null : intensity;
+        if(!HasResource) return;
 
         VfxResource->Intensity = intensity;
 
@@ -191,7 +253,8 @@ public unsafe class StaticVfxObject : WorldObject
         VFX->NotifyTransformChanged();
         VFX->UpdateCulling();
 
-        if(ShouldResume)
+        // Portrait Light: a paused effect stays as it is while it is moved, instead of starting over.
+        if(ShouldResume && (!IsPaused || ShouldStartWithoutSpeed))
             Resume();
 
         Moved = true;

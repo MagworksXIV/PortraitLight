@@ -16,6 +16,10 @@
   https://github.com/ktisis-tools/ktisis. Ktisis's light editor also showed
   how to clear a projected texture. Portrait Light's picker and texture
   handling are its own code on Brio's existing game hook.
+- **Action effects:** where the game lists the effects of an action follows
+  VFXEditor's action browser, MIT, (c) 2021 Michael Kaminsky,
+  https://github.com/0ceal0t/Dalamud-VFXEditor. The license text is in
+  LICENSES/Upstream-Acknowledgements.md. Placing effects is Brio's own feature.
 - **Interface:** Glasswork by XeldarAlz and contributors, MIT,
   https://gitlab.com/grindless/ffxiv-glasswork. It draws the window glass, the
   Portrait Light tab and the looks in the theme list.

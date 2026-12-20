@@ -32,6 +32,12 @@ public class WorldObjectDTO
         if(gameObject is StaticVfxObject vfx)
         {
             dto.Color = vfx.VFX->Color;
+
+            var playback = vfx.Playback;
+            dto.VfxLooping = playback.Looping;
+            dto.VfxLoopSeconds = playback.LoopSeconds;
+            dto.VfxSpeed = playback.Speed;
+            dto.VfxIntensity = playback.Intensity;
         }
 
         if(gameObject is FurnitureObject fur)
@@ -57,6 +63,12 @@ public class WorldObjectDTO
 
     public uint StainID { get; set; }
     public Vector4? Color { get; set; }
+
+    // Portrait Light: how an effect plays. Missing in scenes from official Brio and older versions.
+    public bool? VfxLooping { get; set; }
+    public float? VfxLoopSeconds { get; set; }
+    public float? VfxSpeed { get; set; }
+    public Vector3? VfxIntensity { get; set; }
 }
 
 [Serializable]

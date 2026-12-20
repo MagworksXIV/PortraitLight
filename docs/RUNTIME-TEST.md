@@ -54,6 +54,15 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Settings: switch through several looks, change Glass tint, turn glass off, choose Brio Dark, then Eorzea. Restart and check the choice is kept.
 - Compare frame rate with the Brio windows open and closed. Change Dalamud's UI scale, resize the game window, and disable and enable the plugin: no crash and no errors.
 
+## Spell and ability effects (0.4.0-rc13)
+
+- Object Catalog > Action VFX: the list loads in a moment without freezing the game, with icons. Search "Afflatus Rapture" and place **Effect**: the flower appears at your character and repeats without a long gap or an early cut.
+- Move, rotate, scale and recolor it. Set Speed to 0.5: it keeps that speed after repeating and after moving. Pause it with the flower open, then move it.
+- Place Target and Casting, an effect from another job, a weaponskill and an enemy's action. Note any that do not show.
+- Copy a placed effect, save and load a scene: looping, interval, speed, intensity and color are kept. Load a scene from before this version.
+- Place a scenery effect from the VFX tab: it plays as before and Looping is off.
+- Place two of the same effect, delete one, then leave GPose with the other still there: no crash. Cast the real spell afterwards: it looks normal.
+
 ## Columns in wide windows (0.4.0-rc12)
 
 - Select a character and slowly widen the Brio window: the sections move from below the list to two, three and more columns. Nothing flickers, overlaps or is cut off. Narrow it again: one column, as before.

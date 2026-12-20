@@ -97,7 +97,11 @@ public unsafe class VFXService : MediatorSubscriberBase
             Brio.Log.Verbose($"HandledVFX contains :: {path}");
             try
             {
-                UnbindAllTimelineItems(avfxData, (int)dataSize);
+                // Portrait Light: effects made for characters need every part detached, not only the first of each block.
+                if(global::PortraitLight.Core.EffectFile.IsCharacterEffect(path))
+                    global::PortraitLight.Core.EffectFile.Unbind(new Span<byte>(avfxData, (int)dataSize));
+                else
+                    UnbindAllTimelineItems(avfxData, (int)dataSize);
             }
             catch(Exception ex)
             {

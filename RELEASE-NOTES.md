@@ -1,12 +1,17 @@
-# Portrait Light 0.4.0-rc12
+# Portrait Light 0.4.0-rc13
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-18. **The columns in this version and the fixes from rc11 have not been tested in
-game.** If the columns misbehave, narrow the window to get one column back, or use 0.4.0-rc11 from the releases page.
+Release candidate, prepared 2026-12-20. **The spell effects in this version, the columns from rc12 and the fixes from rc11 have
+not been tested in game.** If something misbehaves, 0.4.0-rc12 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Wide windows use columns (new in rc12).** Widen the Brio window and its sections wrap into more columns instead of
+- **Place spell and ability effects (new in rc13).** The Object Catalog has an **Action VFX** tab: search a spell by name,
+  such as Afflatus Rapture for its flower, and place its effect as an object. Effects that end repeat by themselves, timed
+  to their own length. Details: docs/ACTION-VFX-0.4.0-rc13.md.
+- **Placed effects play better (rc13).** A chosen speed lasts when an effect repeats or is moved. A paused effect stays
+  paused while you move it. Copies and saved scenes keep looping, interval, speed and intensity.
+- **Wide windows use columns (rc12).** Widen the Brio window and its sections wrap into more columns instead of
   stretching. In Scene, the list stays in the first column. The Portrait Light tab and the undocked entity window wrap
   too. Both windows can now be up to 2400 wide (they stopped at 1200). A narrow window looks as before. Details:
   docs/COLUMNS-0.4.0-rc12.md.
@@ -84,5 +89,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc12.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc13.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

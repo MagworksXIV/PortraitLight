@@ -458,6 +458,28 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(ColumnFlow.Place(400,[190,25,230,60],3).SequenceEqual([1,2,2,1]),"each section takes the shortest column");
         Check(ColumnFlow.Place(0,[0,0,0],3).SequenceEqual([0,1,2]) && ColumnFlow.Place(0,[],3).Length==0,"sections of unknown height still spread out");
 
+        // Effects of spells: length, detaching from bones, and which files an action uses.
+        static byte[] Blk(string tag, params byte[][] inner) { var body=inner.SelectMany(x=>x).ToArray(); var t=System.Text.Encoding.ASCII.GetBytes(tag); Array.Reverse(t); return [..t,..BitConverter.GetBytes(body.Length),..body,..new byte[(4-body.Length%4)%4]]; }
+        static byte[] Num(string tag,int v)=>Blk(tag,BitConverter.GetBytes(v));
+        static byte[] Part(int from,int to,int bone)=>[..Num("StTm",from),..Num("EdTm",to),..Num("BdNo",bone)];
+        byte[] Effect(int lastEnd)=>Blk("AVFX",Num("Ver1",7),Blk("Odd1",[1,2,3]),Blk("TmLn",Num("LpSt",0),Blk("Item",Part(0,30,2)),Blk("Item",Part(0,30,2),Part(9,lastEnd,-1),Part(5,60,0))),Blk("Emit",Num("BdNo",4)));
+        var fx=Effect(120); var before=fx.ToArray();
+        Check(EffectFile.Length(fx)==4f,"an effect lasts until its last part ends");
+        Check(EffectFile.Length(Effect(-1))==0,"an effect that runs on has no length");
+        Check(EffectFile.Unbind(fx)==3 && EffectFile.Unbind(fx)==0,"every attached part is detached once, not only the first of a block");
+        Check(fx.Length==before.Length && fx.Zip(before).Count(z=>z.First!=z.Second)==12 && EffectFile.Length(fx)==4f && fx[^4]==4,"detaching changes nothing else");
+        bool safe=true; for(int cut=0;cut<before.Length;cut++) { var part=before[..cut]; EffectFile.Unbind(part); safe&=float.IsFinite(EffectFile.Length(part)); }
+        var fuzz=new Random(5); for(int i=0;i<3000;i++) { var bad=before.ToArray(); for(int k=0;k<4;k++) bad[fuzz.Next(bad.Length)]=(byte)fuzz.Next(256); EffectFile.Unbind(bad); safe&=EffectFile.Length(bad)>=0; }
+        Check(safe && EffectFile.Length([])==0,"damaged effect files are read safely");
+        Check(EffectFile.IsCharacterEffect("vfx/action/a.avfx") && EffectFile.IsCharacterEffect("chara/monster/m1/a.avfx") && !EffectFile.IsCharacterEffect("bgcommon/vfx/eff/w.avfx"),"scenery effects are left alone");
+        var tmb="TMLB\0\u0001vfx/action/x/eff/x_1.avfx\0\0vfx/action/x/eff/x_1.avfx\0.avfx\0sound/a.scd\0vfx/common/eff/y.avfx"u8;
+        Check(ActionEffects.InTimeline(tmb).SequenceEqual(["vfx/action/x/eff/x_1.avfx","vfx/common/eff/y.avfx"]) && ActionEffects.InTimeline([]).Length==0,"effects are found in an action's timeline");
+        var made=ActionEffects.Parts(["vfx/common/eff/c.avfx",""],["vfx/common/eff/s.avfx","vfx/action/a.avfx"],["vfx/action/h.avfx","vfx/action/a.avfx"]);
+        Check(made.Select(p=>p.Label).SequenceEqual(["Effect 1","Effect 2","Target","Casting"]) && made[0].Path=="vfx/action/a.avfx","an action's own effect comes first, without repeats");
+        ActionEffect Act(string n,string j,bool player,params string[] paths)=>new(n,1,j,player,[..paths.Select(p=>new EffectPart("Effect",p))]);
+        var tidy=ActionEffects.Tidy([Act("Rapture","",false,"a"),Act("Asylum","WHM",true,"b"),Act("Rapture","CNJ WHM",true,"a"),Act("Rapture","",false,"z"),Act("Empty","WHM",true),Act("Asylum (PvP)","WHM",true,"b"),Act("\u25CFDraft (PvP)","WHM",true,"n")]);
+        Check(tidy.Length==3 && tidy[0].Name=="Asylum" && tidy[1].IsPlayer && tidy[1].IsFor("whm") && !tidy[1].IsFor("WH") && tidy[1].Matches("rapt") && !tidy[1].Matches("q"),"copies of an action are folded into the player's");
+
         // Hiding a light must keep the game's "registered for culling" mark (0x04), or the light is registered twice.
         // This models the game: an update registers a light whose mark is missing; destroying it frees one entry.
         static int Leaked(Func<byte,bool,byte> set) {
@@ -493,4 +515,4 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(LightPattern.RangeFor([]) is null && LightPattern.RangeFor([float.NaN,float.PositiveInfinity]) is null && LightPattern.RangeFor([500])==LightPattern.MaxReach,"no hits leave the range alone and far hits are capped");
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures and custom light textures.");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures and action effects.");
