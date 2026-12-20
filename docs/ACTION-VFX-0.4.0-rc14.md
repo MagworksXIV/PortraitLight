@@ -6,7 +6,8 @@ Follows [placing spell and ability effects](ACTION-VFX-0.4.0-rc13.md). Two thing
 
 Some effects, such as the flower of Afflatus Rapture, did not appear. An effect file can be attached to a character in two
 places: on each of its parts, and on its whole timeline. rc13 cleared only the first. 886 of the 2,189 player effects also use
-the second, including every effect of Afflatus Rapture; the wings of Temperance, which did show, do not. Both are cleared now.
+the second, including every effect of Afflatus Rapture; the wings of Temperance, which did show, do not. Both are cleared now,
+but only while the game loads the file. That was not enough in game; see [the rc15 notes](ACTION-VFX-0.4.0-rc15.md).
 
 ## One click for a whole spell
 

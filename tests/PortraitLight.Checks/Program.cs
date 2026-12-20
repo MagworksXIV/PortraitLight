@@ -483,6 +483,20 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(new ActionEffect("A",1,"",true,made).Whole=="vfx/action/a.avfx;vfx/common/eff/s.avfx@0.2;vfx/action/h.avfx@0.4" && new ActionEffect("A",1,"",true,made[2..]).Whole is null,"a whole action is its effects without the casting, in order");
         Check(EffectGroup.Write(EffectGroup.Read("b.avfx@1.25;a.avfx@0.25"))=="a.avfx;b.avfx@1" && EffectGroup.Read("x.avfx").Single()==new TimedEffect("x.avfx",0) && EffectGroup.Read("").Length==0 && EffectGroup.Read(null).Length==0 && EffectGroup.Read("a.avfx;A.avfx@3;b.avfx@NaN;c@d.avfx").Length==3,"groups of effects survive being written and read");
         Check(EffectGroup.Read(string.Join(';',Enumerable.Range(0,90).Select(i=>$"{i}.avfx"))).Length==EffectGroup.MaxEffects,"a group has a sensible size");
+        // The game's loaded copy: a block holding the header, two timelines and their parts.
+        {
+            const int size=0x400; var mem=System.Runtime.InteropServices.Marshal.AllocHGlobal(size+64);
+            void Build() { for(int i=0;i<size+64;i++) System.Runtime.InteropServices.Marshal.WriteByte(mem,i,(byte)(i<size?0x11:0x77)); L(0,mem); I(8,size); L(0x30,mem+0x108); B(0xE8,2); L(0x100,2);
+                B(0x108,3); B(0x110,0); L(0x118,mem+0x200); B(0x128,1); B(0x130,0xFF); L(0x138,mem+0x300); B(0x200+3,0); B(0x200+0x2A+3,0xFF); B(0x200+0x54+3,4); B(0x300+3,0xFF); }
+            void L(int at,nint v)=>System.Runtime.InteropServices.Marshal.WriteIntPtr(mem,at,v); void I(int at,int v)=>System.Runtime.InteropServices.Marshal.WriteInt32(mem,at,v); void B(int at,int v)=>System.Runtime.InteropServices.Marshal.WriteByte(mem,at,(byte)v);
+            byte[] Copy() { var b=new byte[size+64]; System.Runtime.InteropServices.Marshal.Copy(mem,b,0,b.Length); return b; }
+            Build(); var was=Copy(); int loose=LoadedEffect.Detach(mem); var now=Copy();
+            Check(loose==3 && LoadedEffect.Detach(mem)==0 && now.Select((v,i)=>(v,i)).Where(z=>z.v!=was[z.i]).Select(z=>z.i).SequenceEqual([0x110,0x203,0x257]),"a loaded effect loses its timeline and part links and nothing else");
+            bool Refused(Action change) { Build(); change(); var a=Copy(); return LoadedEffect.Detach(mem)==-1 && Copy().SequenceEqual(a); }
+            Check(LoadedEffect.Detach(0)==-1 && Refused(()=>L(0x100,3)) && Refused(()=>L(0x30,mem+size-8)) && Refused(()=>L(0x30,0)) && Refused(()=>L(0x138,mem+size-10)) && Refused(()=>L(0x118,mem-0x80)) && Refused(()=>I(8,16)) && Refused(()=>L(0,0)) && Refused(()=>L(0,mem+0x40)) && Refused(()=>B(0xE8,200)),"a loaded effect that looks different is left alone");
+            Build(); B(0xE8,0); Check(LoadedEffect.Detach(mem)==0,"a loaded effect without timelines is fine");
+            System.Runtime.InteropServices.Marshal.FreeHGlobal(mem);
+        }
         var cycle=new EffectCycle([0,.2f,1]); cycle.Restart();
         Check(cycle.Advance(0).SequenceEqual([0]) && cycle.Advance(.1f).Count==0 && cycle.Advance(.15f).SequenceEqual([1]) && !cycle.HasStarted(2) && cycle.Advance(float.NaN).Count==0 && cycle.Advance(5).SequenceEqual([2]) && cycle.Advance(5).Count==0,"each effect of a group starts once, in turn");
         cycle.Restart(); Check(cycle.Time==0 && cycle.Advance(0).SequenceEqual([0]) && !cycle.HasStarted(1),"a group starts over together");

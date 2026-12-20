@@ -54,6 +54,13 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Settings: switch through several looks, change Glass tint, turn glass off, choose Brio Dark, then Eorzea. Restart and check the choice is kept.
 - Compare frame rate with the Brio windows open and closed. Change Dalamud's UI scale, resize the game window, and disable and enable the plugin: no crash and no errors.
 
+## Effects that did not show (0.4.0-rc15)
+
+- Press **All** on Afflatus Rapture, also right after casting the spell: the flower appears and repeats.
+- Try **Effect** and **Target** on their own, then Afflatus Misery, Afflatus Solace and Afflatus Purgation (PvP).
+- The plugin log (/xllog) has a line per placed effect with the number of bone links that were still set, and no "looks different than expected" warning.
+- Leave GPose and cast the spell: nothing crashes. The spell may look detached until the game loads its effect again.
+
 ## Whole spells (0.4.0-rc14)
 
 - In a fresh GPose, search "Afflatus Rapture" and press **Effect**: the flower appears at your character and repeats. If it does not, note whether you cast the spell shortly before GPose.

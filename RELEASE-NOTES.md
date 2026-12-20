@@ -1,18 +1,22 @@
-# Portrait Light 0.4.0-rc14
+# Portrait Light 0.4.0-rc15
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-20. **The changes in this version and the fixes from rc11 have not been tested in
-game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc13 is on the releases page.
+game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc14 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Place a whole spell with one click (new in rc14).** Spells with more than one effect have an **All** button in the Action
+- **Second fix for effects that stay invisible (new in rc15).** The Afflatus Rapture flower still did not show in rc14. The
+  plugin now also detaches the copy of an effect that the game has already loaded, then starts it again. The plugin log
+  (/xllog) has a line for each placed effect that shows whether this was needed. After you place a spell, really casting it
+  may look detached from your character until the game loads its effect again. Details: docs/ACTION-VFX-0.4.0-rc15.md.
+- **Place a whole spell with one click (rc14).** Spells with more than one effect have an **All** button in the Action
   VFX tab. It places them as one object: each effect starts at its own moment and they repeat together. Moving, hiding,
   color, speed and pause apply to all of them, and scenes, copies and favorites keep the whole spell. Casting effects keep
   their own button. Details: docs/ACTION-VFX-0.4.0-rc14.md.
 - **Effects that did not show (rc14).** Some placed effects, such as the Afflatus Rapture flower, stayed invisible because
-  they were still attached to a caster that was not there. They are now detached fully. If one still does not show, leave
-  GPose, wait a little without casting that spell, and try again.
+  they were still attached to a caster that was not there. rc14 detached them fully while the game loads the file, which did
+  not make the flower show.
 - **Place spell and ability effects (rc13).** The Object Catalog has an **Action VFX** tab: search a spell by name,
   such as Afflatus Rapture for its flower, and place its effect as an object. Effects that end repeat by themselves, timed
   to their own length. Details: docs/ACTION-VFX-0.4.0-rc13.md.
@@ -96,5 +100,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc14.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc15.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

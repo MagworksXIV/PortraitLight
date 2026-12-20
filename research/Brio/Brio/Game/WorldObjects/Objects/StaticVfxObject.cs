@@ -25,6 +25,8 @@ public unsafe class StaticVfxObject : WorldObject
     private readonly List<(StaticVfxObject Effect, float Start)> _others = [];
     private EffectCycle _cycle = new([0f]);
     private long _lastTick;
+    private bool _linksChecked, _slowLoadLogged;
+    private long _createdAt;
 
     public bool IsLooping = false;
     public bool WantsReload = false;
@@ -110,6 +112,8 @@ public unsafe class StaticVfxObject : WorldObject
     {
         // Portrait Light: registered first, because the file can load before Create returns.
         _vFXService.AddHandledVFX(Path);
+        _linksChecked = _slowLoadLogged = false;
+        _createdAt = Stopwatch.GetTimestamp();
 
         VFX = VfxObject.Create(Path, string.Empty);
         if(!IsValid)
@@ -215,6 +219,13 @@ public unsafe class StaticVfxObject : WorldObject
     {
         if(!IsValid) return;
 
+        // The game may have loaded a file before it could be detached. Start again once it is.
+        bool detached = DetachLoaded();
+        foreach(var (other, _) in _others)
+            detached |= other.DetachLoaded();
+        if(detached && !IsPaused)
+            Resume();
+
         ApplyPending();
         for(int i = 0; i < _others.Count; i++)
         {
@@ -233,6 +244,34 @@ public unsafe class StaticVfxObject : WorldObject
         PlayDue(seconds * PlaySpeed);
         if(IsLooping && NeedsRefresh)
             Resume();
+    }
+
+    /// <summary>Portrait Light: clears the bone links in the game's loaded copy, once. True if there were any.</summary>
+    private bool DetachLoaded()
+    {
+        if(_linksChecked) return false;
+
+        // A loaded file has state 1 at 0xC and its contents at 0x10.
+        var file = HasResource ? (byte*)VfxResource->VfxResourceHandle : null;
+        if(file is null || *(int*)(file + 0xC) != 1 || *(nint*)(file + 0x10) == 0)
+        {
+            if(!_slowLoadLogged && Stopwatch.GetElapsedTime(_createdAt).TotalSeconds > 5)
+            {
+                _slowLoadLogged = true;
+                Brio.Log.Warning($"Placed effect {Path}: the game has not loaded the file after 5 seconds.");
+            }
+            return false;
+        }
+
+        _linksChecked = true;
+        if(!EffectFile.IsCharacterEffect(Path)) return false;
+
+        int cleared = LoadedEffect.Detach(*(nint*)(file + 0x10));
+        if(cleared < 0)
+            Brio.Log.Warning($"Placed effect {Path}: the loaded file looks different than expected and was left alone.");
+        else
+            Brio.Log.Information($"Placed effect {Path}: loaded, {cleared} bone links were still set.");
+        return cleared > 0;
     }
 
     private void ApplyPending()
