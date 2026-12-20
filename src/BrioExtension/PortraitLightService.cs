@@ -41,7 +41,9 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private readonly GPoseService gpose;
     private readonly List<LightEntity> owned = [];
     private readonly Dictionary<string,bool> enabledRoles = new(StringComparer.Ordinal) { ["Key"]=true,["Fill"]=true,["Rim"]=true };
-    private sealed record LightState(LightDTO Dto,FalloffType Falloff,LightFlags Flags);
+    private sealed record LightState(LightDTO Dto,FalloffType Falloff,LightFlags Flags,LampLook? Asked);
+    // What the rig last asked of each lamp. A lamp that looks different was edited by hand.
+    private readonly Dictionary<LightEntity,(string Role,LampLook Look)> asked = [];
     private readonly Stack<LightState[]> history = [];
     private ActorEntity? subject;
     private readonly HashSet<ActorEntity> group = [];
@@ -96,7 +98,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     private void Update(IFramework _)
     {
-        if (!gpose.IsGPosing) { owned.Clear(); history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
+        if (!gpose.IsGPosing) { owned.Clear(); asked.Clear(); history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
         if(group.RemoveWhere(x=>!entities.TransformableEntities.Contains(x))>0) {
             InvalidateColors();Clear();status="A group member was removed. Review group members and recalculate.";
         }
@@ -249,7 +251,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     {
         owned.RemoveAll(x=>!entities.TransformableEntities.Contains(x));
         while(owned.Count>rig.Lamps.Length) {
-            var extra=owned[^1];owned.RemoveAt(owned.Count-1);
+            var extra=owned[^1];owned.RemoveAt(owned.Count-1);asked.Remove(extra);
             if(extra.GameLight.IsValid) lighting.Destroy(extra.GameLight);
         }
         for(int i=0;i<rig.Lamps.Length;i++)
@@ -258,23 +260,27 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             // Lamps spawn as point lights. A lamp the user switched to Spot or Flat keeps that type, its cone
             // and its texture; every lamp faces the subject (+Z, as Brio draws a spot cone) so a spot lights the face.
             var type=LightType.PointLight; float angle=90, falloffAngle=1, range=lamp.Range; string? texture=null;
+            var wanted=new LampLook(LightColorEncoding.ToEngine(lamp.Color),lamp.Intensity); var look=wanted;
             if(i<owned.Count && owned[i].GameLight.IsValid && owned[i].GameLight.GameLight->RenderLight!=null) {
                 var current=owned[i].GameLight.GameLight->RenderLight;
                 if(current->EmissionType is LightType.SpotLight or LightType.FlatLight) {
                     type=current->EmissionType; angle=current->SpotLightAngleDegrees; falloffAngle=current->AngularFalloffDegrees;
                 }
                 texture=lighting.GetLightTexturePath(owned[i].GameLight.GameLight);
+                // Live follow runs this several times a second; a color or brightness picked by hand has to survive it.
+                look=LampLook.Resolve(Asked(owned[i],lamp.Role),new(current->Color,current->Intensity),wanted);
                 // Keep a range that was raised to reach the whole texture.
                 if(texture!=null && type==LightType.SpotLight) range=Math.Max(range,current->Range);
             }
             var dto=new LightDTO { FriendlyName=$"Portrait Light / {lamp.Role}", LightType=type,
                 Transform=new Transform { Position=lamp.Position,Rotation=LampAim.Toward(lamp.Position,rig.Target,rig.Up),Scale=Vector3.One },
-                Color=LightColorEncoding.ToEngine(lamp.Color),Intensity=lamp.Intensity,Range=range,Falloff=1,LightAngle=angle,FalloffAngle=falloffAngle,
+                Color=look.Color,Intensity=look.Intensity,Range=range,Falloff=1,LightAngle=angle,FalloffAngle=falloffAngle,
                 CharacterShadowRange=110,ShadowPlaneNear=lamp.ShadowNear,ShadowPlaneFar=Math.Max(17,range), IsVisible=!hidden,
                 TexturePath=texture };
             if (i>=owned.Count) owned.Add(lighting.SpawnPortraitLight(dto));
             else lighting.LoadLightFromDTO(dto,owned[i]);
             owned[i].RawName=dto.FriendlyName;
+            asked[owned[i]]=(lamp.Role,wanted);
             owned[i].GameLight.SetVisibility(!hidden && enabledRoles.GetValueOrDefault(lamp.Role,true));
             if(owned[i].GameLight.GameLight->RenderLight!=null) {
                 var render=owned[i].GameLight.GameLight->RenderLight;
@@ -286,6 +292,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             }
         }
     }
+    private LampLook? Asked(LightEntity lamp,string role) => asked.TryGetValue(lamp,out var x) && x.Role==role ? x.Look : null;
     private void Snapshot()
     {
         if(history.Count>=20) history.Clear();
@@ -293,14 +300,14 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             var dto=lighting.SaveLightDTO(x.GameLight,Vector3.Zero);
             if(dto != null) {dto.IsVisible=x.GameLight.IsVisible;dto.FriendlyName=x.RawName;}
             var render=x.GameLight.IsValid?x.GameLight.GameLight->RenderLight:null;
-            return dto!=null && render!=null?new LightState(dto,render->FalloffType,render->LightFlags):null;
+            return dto!=null && render!=null?new LightState(dto,render->FalloffType,render->LightFlags,Asked(x,RoleOf(x))):null;
         }).OfType<LightState>().ToArray());
     }
     private void Clear()
     {
         foreach(var x in owned.ToArray())
             if(entities.TransformableEntities.Contains(x) && x.GameLight.IsValid) lighting.Destroy(x.GameLight);
-        owned.Clear(); lastRig=null;
+        owned.Clear(); asked.Clear(); lastRig=null;
     }
     private void Undo()
     {
@@ -309,6 +316,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         var old=history.Pop(); Clear();
         for(int i=0;i<old.Length;i++) {
             var state=old[i];var entity=lighting.SpawnPortraitLight(state.Dto);owned.Add(entity);enabledRoles[RoleOf(entity)]=state.Dto.IsVisible;
+            if(state.Asked is { } look) asked[entity]=(RoleOf(entity),look);
             if(entity.GameLight.GameLight->RenderLight!=null) {
                 entity.GameLight.GameLight->RenderLight->FalloffType=state.Falloff;
                 entity.GameLight.GameLight->RenderLight->LightFlags=state.Flags;
@@ -357,7 +365,9 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     public int CameraIndex { get; private set; } = -1;
     public LampRow[] Lamps { get; private set; } = [];
     private LightEntity[] lampEntities=[];
-    public Rig? Rig => owned.Count>0 ? lastRig : null;
+    // The diagram shows the colors the lamps really have.
+    public Rig? Rig => owned.Count==0 || lastRig==null ? null : lastRig.Lamps.Length!=Lamps.Length ? lastRig
+        : lastRig with { Lamps=lastRig.Lamps.Zip(Lamps,(lamp,row)=>lamp with { Color=row.Color }).ToArray() };
     public bool HasRig => owned.Count>0;
     public bool CanUndo => history.Count>0;
     public bool Hidden => hidden;
@@ -397,12 +407,13 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         }
         catch(Exception ex) {status=ex.Message;follow=false;}
     }
-    private static LampRow ReadLamp(LightEntity x)
+    private LampRow ReadLamp(LightEntity x)
     {
         var render=x.GameLight.IsValid ? x.GameLight.GameLight->RenderLight : null;
-        if(render==null) return new(RoleOf(x),"Not available",Vector3.Zero,false);
+        if(render==null) return new(RoleOf(x),"Not available",Vector3.Zero,false,false);
+        bool edited=Asked(x,RoleOf(x)) is { } look && !look.Matches(new(render->Color,render->Intensity));
         string type=render->EmissionType switch { LightType.SpotLight=>"Spot",LightType.FlatLight=>"Flat",LightType.PointLight=>"Point",_=>"Light" };
-        return new(RoleOf(x),$"{type}, intensity {render->Intensity:0.00}",LightColorEncoding.ToDisplay(render->Color),x.GameLight.IsVisible);
+        return new(RoleOf(x),$"{type}, intensity {render->Intensity:0.00}",LightColorEncoding.ToDisplay(render->Color),x.GameLight.IsVisible,edited);
     }
     private void DrawSampleGuides()
     {
@@ -492,6 +503,12 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         if((uint)index>=(uint)lampEntities.Length) return;
         var lamp=lampEntities[index];string role=RoleOf(lamp);
         Run(()=>{enabledRoles[role]=enabled;if(entities.TransformableEntities.Contains(lamp)) lamp.GameLight.SetVisibility(enabled && !hidden);});
+    }
+    public void ResetLamp(int index)
+    {
+        if((uint)index>=(uint)lampEntities.Length) return;
+        var lamp=lampEntities[index];
+        Run(()=>{Snapshot();asked.Remove(lamp);Apply(false,false);});
     }
     public void SelectLamp(int index)
     {

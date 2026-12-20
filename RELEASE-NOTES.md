@@ -1,12 +1,16 @@
-# Portrait Light 0.4.0-rc15
+# Portrait Light 0.4.0-rc16
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-20. **The changes in this version and the fixes from rc11 have not been tested in
-game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc14 is on the releases page.
+Release candidate, prepared 2026-12-20. **The changes in this version and the fixes from rc15 and rc11 have not been tested in
+game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc15 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Second fix for effects that stay invisible (new in rc15).** The Afflatus Rapture flower still did not show in rc14. The
+- **Portrait lights keep the color you pick (new in rc16).** A color or brightness picked by hand was overwritten when the
+  lights updated, several times a second with **Live follow** on, so a light jumped back to white. It now stays until you
+  change the color or brightness in the Portrait Light tab. A light you edited has an undo button in the Lights list that
+  brings the tab's own back. Spot lights and textures were not the cause. Details: docs/LAMP-COLOR-0.4.0-rc16.md.
+- **Second fix for effects that stay invisible (rc15).** The Afflatus Rapture flower still did not show in rc14. The
   plugin now also detaches the copy of an effect that the game has already loaded, then starts it again. The plugin log
   (/xllog) has a line for each placed effect that shows whether this was needed. After you place a spell, really casting it
   may look detached from your character until the game loads its effect again. Details: docs/ACTION-VFX-0.4.0-rc15.md.
@@ -100,5 +104,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc15.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc16.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

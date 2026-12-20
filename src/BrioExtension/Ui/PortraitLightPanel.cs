@@ -15,7 +15,8 @@ namespace Brio.PortraitLight;
 
 /// <param name="Role">Key, Fill or Rim.</param>
 /// <param name="Detail">One line about what the game is drawing for this lamp.</param>
-public readonly record struct LampRow(string Role, string Detail, Vector3 Color, bool Enabled);
+/// <param name="Edited">Its color or brightness was changed by hand.</param>
+public readonly record struct LampRow(string Role, string Detail, Vector3 Color, bool Enabled, bool Edited);
 public readonly record struct GroupRow(string Name, bool Member);
 
 public interface IPortraitLightModel
@@ -68,6 +69,8 @@ public interface IPortraitLightModel
     LampRow[] Lamps { get; }
     void SetLampEnabled(int index, bool enabled);
     void SelectLamp(int index);
+    /// <summary>Gives a lamp the color and brightness of this tab again.</summary>
+    void ResetLamp(int index);
     Rig? Rig { get; }
 
     string[] Presets { get; }
@@ -312,7 +315,13 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             float line = ImGui.GetCursorScreenPos().Y;
             Swatch("Color in the game", lamps[i].Color);
             NextInRow(line);
-            if(Gw.IconButton(FontAwesomeIcon.PencilAlt.ToIconString(), ButtonStyle.Default, ButtonSize.Small, "Edit this light in Scene: type, texture, shadows, position"u8))
+            if(lamps[i].Edited)
+            {
+                if(Gw.IconButton(FontAwesomeIcon.Undo.ToIconString(), ButtonStyle.Default, ButtonSize.Small, "Drop the color and brightness you picked by hand and use this tab's again"u8))
+                    model.ResetLamp(i);
+                NextInRow(line);
+            }
+            if(Gw.IconButton(FontAwesomeIcon.PencilAlt.ToIconString(), ButtonStyle.Default, ButtonSize.Small, "Edit this light in Scene: color, type, texture, shadows, position"u8))
             {
                 model.SelectLamp(i);
                 SceneRequested?.Invoke();
@@ -327,7 +336,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
 
         if(model.Rig is { Lamps.Length: > 0 } rig)
             Diagram(rig);
-        Note("Recalculating and Live follow replace positions and brightness you edit by hand; a light's type and texture are kept.");
+        Note("Edit a light to pick its color or brightness by hand. It keeps them, with its type and texture, until you change that color or brightness in this tab. Positions are replaced when the lights are recalculated.");
         Gw.EndSection();
     }
 

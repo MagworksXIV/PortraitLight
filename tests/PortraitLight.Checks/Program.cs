@@ -181,6 +181,16 @@ bool invalidRegion=false;try{AutoColor.Analyze(Frame(new(.6f),new(.3f)),96,64,40
 Check(invalidRegion,"offscreen subject rejected");
 var autoSettings=JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(new Settings{AutoColor=true,AutoColorStrength=.6f}))!;
 Check(autoSettings.AutoColor&&autoSettings.AutoColorStrength==.6f,"auto color preferences persist");
+{
+    var white=new LampLook(new(6),1); var red=new LampLook(new(6,.1f,.1f),.4f); var warm=new LampLook(new(7,6,4),1); var bright=white with {Intensity=1.5f};
+    Check(LampLook.Resolve(null,red,white)==white,"a new lamp gets the rig's color and brightness");
+    var kept=red; for(int i=0;i<100;i++) kept=LampLook.Resolve(white,kept,white);
+    Check(kept==red,"a color and brightness picked by hand survive live follow");
+    Check(LampLook.Resolve(white,red,warm)==new LampLook(warm.Color,.4f),"changing the rig's color replaces the color but keeps the brightness");
+    Check(LampLook.Resolve(white,red,bright)==new LampLook(red.Color,1.5f),"changing the rig's brightness keeps the color");
+    Check(LampLook.Resolve(white,white,warm)==warm && LampLook.Resolve(white,red,white with {Intensity=1.0000001f})==red,"an untouched lamp follows the rig, and rounding is not a change");
+    Check(white.Matches(white) && !white.Matches(red) && !white.Matches(bright),"a lamp edited by hand is recognized");
+}
 Near(LightColorEncoding.ToEngine(Vector3.One),new Vector3(6),"Brio white requires engine RGB six");
 Near(LightColorEncoding.ToEngine(new Vector3(1,.5f,.25f)),new Vector3(6,1.5f,.375f),"Brio channel conversion squares each component");
 Check(MathF.Round(LightColorEncoding.ToDisplay(Vector3.One).X*255)==104,"reproduces reported 104 channel from old unencoded white");
