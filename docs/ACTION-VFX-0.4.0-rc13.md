@@ -33,6 +33,6 @@ links of all its parts. Brio cleared only the first part of each block, which le
 
 ## Evidence
 
-All 2,189 player effect files were found and read offline: none missing, none still attached afterwards, and only the bone
-links changed. Replaying resetting the speed was confirmed in the game's code. The list was rendered outside the game.
-Nothing here has been tested in game. Lengths assume 30 frames a second; if an effect is faster, there is a gap before it repeats.
+All 2,189 player effect files were found and read offline: none missing, and only the bone links changed. rc13 missed a second
+kind of link, so some effects did not show; see [the rc14 notes](ACTION-VFX-0.4.0-rc14.md). Replaying resetting the speed was confirmed in the game's code. The list was rendered outside the game.
+Placing and repeating have since been seen working in game. Lengths assume 30 frames a second; if an effect is faster, there is a gap before it repeats.

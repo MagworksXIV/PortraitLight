@@ -109,7 +109,6 @@ public class WorldObjectWidget(WorldObjectTransformCapability worldcap) : Widget
             if(ImBrio.ToggelFontIconButton($"vfx_looping_{Capability.Entity.Id}", FontAwesomeIcon.Repeat, Vector2.Zero, staticVfxObject.IsLooping, tooltip: staticVfxObject.IsLooping ? "Looping: ON" : "Looping: OFF"))
             {
                 staticVfxObject.IsLooping = !staticVfxObject.IsLooping;
-                staticVfxObject.RestartLoopTimer();
             }
             ImBrio.AttachToolTip("""
                 
@@ -200,7 +199,6 @@ public class WorldObjectWidget(WorldObjectTransformCapability worldcap) : Widget
                 if(ImGui.DragFloat("###vfx_refresh_interval", ref refreshInterval, 0.05f, 0.1f, 60f, "%.1f seconds", ImGuiSliderFlags.AlwaysClamp))
                 {
                     staticVfx.VfxRefreshIntervalSeconds = refreshInterval;
-                    staticVfx.RestartLoopTimer();
                 }
                 if(staticVfx.IsLooping == false)
                 {
@@ -547,7 +545,7 @@ public class WorldObjectWidget(WorldObjectTransformCapability worldcap) : Widget
             ImGui.OpenPopup("vfx_selector_popup");
         }
         if(ImGui.IsItemHovered())
-            ImBrio.AttachToolTip(staticVfx.Path);
+            ImBrio.AttachToolTip(staticVfx.Group.Replace(';', '\n'));
 
         ImGui.SameLine();
 

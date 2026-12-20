@@ -38,7 +38,8 @@ public unsafe class VFXService : MediatorSubscriberBase
     public Hook<VfxResourceLoadDelegate> _vfxResourceLoadDetour;
 
     private readonly Lock _handledVfxLock = new();
-    private readonly HashSet<ulong> HandledVFX = []; 
+    // Portrait Light: counted, so removing one object does not stop another with the same file from being detached.
+    private readonly Dictionary<ulong, int> HandledVFX = [];
 
     public VFXService(ISigScanner scanner, GPoseService gPoseService, IGameInteropProvider hooking, IFramework framework, Mediator mediator) : base(mediator)
     {
@@ -195,7 +196,7 @@ public unsafe class VFXService : MediatorSubscriberBase
         var hash = ObjectPath.HashPath(path);
         lock(_handledVfxLock)
         {
-            HandledVFX.Add(hash);
+            HandledVFX[hash] = HandledVFX.GetValueOrDefault(hash) + 1;
         }
     }
 
@@ -204,7 +205,10 @@ public unsafe class VFXService : MediatorSubscriberBase
         var hash = ObjectPath.HashPath(path);
         lock(_handledVfxLock)
         {
-            HandledVFX.Remove(hash); // Remove is a no-op if absent; the Contains check is redundant
+            if(HandledVFX.GetValueOrDefault(hash) > 1)
+                HandledVFX[hash]--;
+            else
+                HandledVFX.Remove(hash);
         }
     }
 
@@ -213,7 +217,7 @@ public unsafe class VFXService : MediatorSubscriberBase
         var hash = ObjectPath.HashPath(path);
         lock(_handledVfxLock)
         {
-            return HandledVFX.Contains(hash);
+            return HandledVFX.ContainsKey(hash);
         }
     }
     //

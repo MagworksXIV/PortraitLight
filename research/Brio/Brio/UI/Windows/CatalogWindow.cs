@@ -265,7 +265,8 @@ public class CatalogWindow : Window, IDisposable, IActionEffectHost
     void IActionEffectHost.ToggleFavorite(global::PortraitLight.Core.ActionEffect action, global::PortraitLight.Core.EffectPart part)
         => ToggleFav(ObjectPathKind.VFX, part.Path, EffectName(action, part), action.Icon);
 
-    private static string EffectName(global::PortraitLight.Core.ActionEffect action, global::PortraitLight.Core.EffectPart part) => $"{action.Name} ({part.Label})";
+    private static string EffectName(global::PortraitLight.Core.ActionEffect action, global::PortraitLight.Core.EffectPart part) 
+        => part.Label == ActionEffectList.AllLabel ? action.Name : $"{action.Name} ({part.Label})";
 
     private void DrawSpawnTab()
     {
@@ -993,10 +994,12 @@ public class CatalogWindow : Window, IDisposable, IActionEffectHost
 
     private void Spawn(ObjectPathKind kind, string path, string name, uint iconId, ObjectPath? objectPath = null)
     {
+        // Portrait Light: an action's effects can be one entry. Every file in it has to exist.
+        var group = kind == ObjectPathKind.VFX ? global::PortraitLight.Core.EffectGroup.Read(path) : [];
         if(objectPath == null) 
-            objectPath = new ObjectPath(path);
+            objectPath = new ObjectPath(group.Length > 0 ? group[0].Path : path);
 
-        if(objectPath.Value.IsValid == false)
+        if(objectPath.Value.IsValid == false || group.Skip(1).Any(e => !new ObjectPath(e.Path).IsValid))
         {
             // This text doesn't quite make sense for all of the cases this would catch TODO
             Brio.NotifyError("Invalid path. Please enter a valid game path.");

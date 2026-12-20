@@ -1,12 +1,19 @@
-# Portrait Light 0.4.0-rc13
+# Portrait Light 0.4.0-rc14
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-20. **The spell effects in this version, the columns from rc12 and the fixes from rc11 have
-not been tested in game.** If something misbehaves, 0.4.0-rc12 is on the releases page.
+Release candidate, prepared 2026-12-20. **The changes in this version and the fixes from rc11 have not been tested in
+game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc13 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Place spell and ability effects (new in rc13).** The Object Catalog has an **Action VFX** tab: search a spell by name,
+- **Place a whole spell with one click (new in rc14).** Spells with more than one effect have an **All** button in the Action
+  VFX tab. It places them as one object: each effect starts at its own moment and they repeat together. Moving, hiding,
+  color, speed and pause apply to all of them, and scenes, copies and favorites keep the whole spell. Casting effects keep
+  their own button. Details: docs/ACTION-VFX-0.4.0-rc14.md.
+- **Effects that did not show (rc14).** Some placed effects, such as the Afflatus Rapture flower, stayed invisible because
+  they were still attached to a caster that was not there. They are now detached fully. If one still does not show, leave
+  GPose, wait a little without casting that spell, and try again.
+- **Place spell and ability effects (rc13).** The Object Catalog has an **Action VFX** tab: search a spell by name,
   such as Afflatus Rapture for its flower, and place its effect as an object. Effects that end repeat by themselves, timed
   to their own length. Details: docs/ACTION-VFX-0.4.0-rc13.md.
 - **Placed effects play better (rc13).** A chosen speed lasts when an effect repeats or is moved. A paused effect stays
@@ -89,5 +96,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc13.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc14.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

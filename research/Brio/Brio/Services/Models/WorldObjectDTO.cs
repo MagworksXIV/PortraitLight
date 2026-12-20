@@ -34,6 +34,7 @@ public class WorldObjectDTO
             dto.Color = vfx.VFX->Color;
 
             var playback = vfx.Playback;
+            dto.VfxGroup = vfx.Group;
             dto.VfxLooping = playback.Looping;
             dto.VfxLoopSeconds = playback.LoopSeconds;
             dto.VfxSpeed = playback.Speed;
@@ -65,6 +66,7 @@ public class WorldObjectDTO
     public Vector4? Color { get; set; }
 
     // Portrait Light: how an effect plays. Missing in scenes from official Brio and older versions.
+    public string? VfxGroup { get; set; }
     public bool? VfxLooping { get; set; }
     public float? VfxLoopSeconds { get; set; }
     public float? VfxSpeed { get; set; }

@@ -22,7 +22,7 @@ public static class ActionEffectCatalog
     /// <summary>Reads a few thousand small files, so call it away from the game's thread.</summary>
     public static (ActionEffect[] Actions, (string Short, string Name)[] Jobs) Load(IDataManager data, bool freeTrial)
     {
-        var timelines = new Dictionary<string, string[]>();
+        var timelines = new Dictionary<string, (TimedEffect[] Effects, float Hit)>();
         var actions = new List<ActionEffect>();
 
         foreach(var row in GameDataProvider.Instance.GetExcelSheet<ActionRow>())
@@ -37,10 +37,12 @@ public static class ActionEffectCatalog
                 continue;
 
             var start = row.AnimationStart.ValueNullable;
+            var action = Timeline(row.AnimationEnd.ValueNullable?.Key.ExtractText());
+            var hit = Timeline(row.ActionTimelineHit.ValueNullable?.Key.ExtractText());
             var parts = ActionEffects.Parts(
-                [Common(row.VFX.ValueNullable?.VFX.ValueNullable?.Location.ExtractText()), Common(start?.VFX.ValueNullable?.Location.ExtractText()), .. Timeline(start?.Name.ValueNullable?.Key.ExtractText())],
-                Timeline(row.AnimationEnd.ValueNullable?.Key.ExtractText()),
-                Timeline(row.ActionTimelineHit.ValueNullable?.Key.ExtractText()));
+                [Common(row.VFX.ValueNullable?.VFX.ValueNullable?.Location.ExtractText()), Common(start?.VFX.ValueNullable?.Location.ExtractText()), .. Timeline(start?.Name.ValueNullable?.Key.ExtractText()).Effects],
+                action.Effects,
+                hit.Effects.Select(e => e with { Start = e.Start + action.Hit }));
 
             if(parts.Length > 0)
                 actions.Add(new(row.IsPvP ? name + ActionEffects.PvP : name, row.Icon, jobs, row.IsPlayerAction, parts));
@@ -54,14 +56,14 @@ public static class ActionEffectCatalog
             .Select(j => (j.Short, $"{j.Name} ({j.Short})"))];
         return (ActionEffects.Tidy(actions), jobList);
 
-        static string Common(string? key) => string.IsNullOrEmpty(key) ? "" : $"vfx/common/eff/{key}.avfx";
+        static TimedEffect Common(string? key) => new(string.IsNullOrEmpty(key) ? "" : $"vfx/common/eff/{key}.avfx", 0);
 
-        string[] Timeline(string? key)
+        (TimedEffect[] Effects, float Hit) Timeline(string? key)
         {
             if(string.IsNullOrEmpty(key) || key.Contains('['))
-                return [];
+                return ([], 0);
             if(!timelines.TryGetValue(key, out var found))
-                timelines[key] = found = data.GetFile($"chara/action/{key}.tmb") is { } file ? ActionEffects.InTimeline(file.Data) : [];
+                timelines[key] = found = data.GetFile($"chara/action/{key}.tmb") is { } file ? (ActionEffects.InTimeline(file.Data), ActionEffects.HitTime(file.Data)) : ([], 0);
             return found;
         }
     }

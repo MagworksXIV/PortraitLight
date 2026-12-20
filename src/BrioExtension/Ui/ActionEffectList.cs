@@ -13,6 +13,7 @@ namespace Brio.PortraitLight;
 public interface IActionEffectHost
 {
     void DrawIcon(uint icon, float size);
+    /// <summary>The part's path names a whole group when the action is placed at once.</summary>
     void Place(ActionEffect action, EffectPart part);
     bool IsFavorite(string path);
     void ToggleFavorite(ActionEffect action, EffectPart part);
@@ -21,6 +22,8 @@ public interface IActionEffectHost
 /// <param name="jobs">Abbreviation and name of each job, in the order to offer them.</param>
 public sealed class ActionEffectList(IActionEffectHost host, IReadOnlyList<ActionEffect> actions, IReadOnlyList<(string Short, string Name)> jobs)
 {
+    public const string AllLabel = "All";
+
     private readonly int _playerCount = actions.Count(a => a.IsPlayer);
     private List<ActionEffect>? _shown;
     private string _search = "";
@@ -54,7 +57,7 @@ public sealed class ActionEffectList(IActionEffectHost host, IReadOnlyList<Actio
         _shown ??= [.. actions.Where(a => (_others || a.IsPlayer) && (_job.Length == 0 || a.IsFor(_job)) && (_search.Length == 0 || a.Matches(_search.Trim())))];
 
         ImGui.PushTextWrapPos(0);
-        ImGui.TextDisabled($"{_shown.Count:N0} actions. Choose an effect to place it at your character. Effects that play once repeat until you turn off Looping. Right-click one for more.");
+        ImGui.TextDisabled($"{_shown.Count:N0} actions. All places everything the action shows as one object that repeats together. Or place a single effect. They appear at your character.");
         ImGui.PopTextWrapPos();
 
         if(ImGui.BeginChild("###action_vfx_list", new Vector2(0, 0), true))
@@ -95,7 +98,7 @@ public sealed class ActionEffectList(IActionEffectHost host, IReadOnlyList<Actio
         float width = ImGui.GetContentRegionAvail().X, buttonY = origin.Y + (icon - ImGui.GetFrameHeight()) / 2;
 
         // Buttons take at most the right 60%; the ones that do not fit go into a menu.
-        float more = ButtonWidth("..."), room = width * .6f, used = 0;
+        float more = ButtonWidth("..."), all = action.Whole is null ? 0 : ButtonWidth(AllLabel) + space, room = width * .6f - all, used = 0;
         int fit = 0;
         for(; fit < action.Parts.Length; fit++)
         {
@@ -105,6 +108,7 @@ public sealed class ActionEffectList(IActionEffectHost host, IReadOnlyList<Actio
         }
         bool overflow = fit < action.Parts.Length;
         if(overflow) used += space + more;
+        used += all;
 
         host.DrawIcon(action.Icon, icon);
 
@@ -124,6 +128,18 @@ public sealed class ActionEffectList(IActionEffectHost host, IReadOnlyList<Actio
             ImGui.SetTooltip(action.Jobs.Length > 0 ? $"{action.Name}\n{action.Jobs}" : action.Name);
 
         ImGui.SetCursorPos(new Vector2(origin.X + width - used, buttonY));
+        if(action.Whole is { } whole)
+        {
+            ImGui.PushStyleColor(ImGuiCol.Button, ImGui.GetColorU32(ImGuiCol.ButtonActive));
+            var everything = new EffectPart(AllLabel, whole);
+            if(ImGui.Button($"{AllLabel}###all"))
+                host.Place(action, everything);
+            ImGui.PopStyleColor();
+            if(ImGui.IsItemHovered())
+                ImGui.SetTooltip($"Places as one object:\n{string.Join('\n', action.Parts.Where(p => !p.IsCasting).Select(p => p.Label))}");
+            DrawMenu("menu_all", action, everything);
+            ImGui.SameLine();
+        }
         for(int i = 0; i < fit; i++)
         {
             if(i > 0) ImGui.SameLine();

@@ -462,19 +462,30 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         static byte[] Blk(string tag, params byte[][] inner) { var body=inner.SelectMany(x=>x).ToArray(); var t=System.Text.Encoding.ASCII.GetBytes(tag); Array.Reverse(t); return [..t,..BitConverter.GetBytes(body.Length),..body,..new byte[(4-body.Length%4)%4]]; }
         static byte[] Num(string tag,int v)=>Blk(tag,BitConverter.GetBytes(v));
         static byte[] Part(int from,int to,int bone)=>[..Num("StTm",from),..Num("EdTm",to),..Num("BdNo",bone)];
-        byte[] Effect(int lastEnd)=>Blk("AVFX",Num("Ver1",7),Blk("Odd1",[1,2,3]),Blk("TmLn",Num("LpSt",0),Blk("Item",Part(0,30,2)),Blk("Item",Part(0,30,2),Part(9,lastEnd,-1),Part(5,60,0))),Blk("Emit",Num("BdNo",4)));
+        byte[] Effect(int lastEnd)=>Blk("AVFX",Num("Ver1",7),Blk("Odd1",[1,2,3]),Blk("TmLn",Num("LpSt",0),Num("BnNo",0),Blk("Item",Part(0,30,2)),Blk("Item",Part(0,30,2),Part(9,lastEnd,-1),Part(5,60,0))),Blk("Emit",Num("BdNo",4)));
         var fx=Effect(120); var before=fx.ToArray();
         Check(EffectFile.Length(fx)==4f,"an effect lasts until its last part ends");
         Check(EffectFile.Length(Effect(-1))==0,"an effect that runs on has no length");
-        Check(EffectFile.Unbind(fx)==3 && EffectFile.Unbind(fx)==0,"every attached part is detached once, not only the first of a block");
-        Check(fx.Length==before.Length && fx.Zip(before).Count(z=>z.First!=z.Second)==12 && EffectFile.Length(fx)==4f && fx[^4]==4,"detaching changes nothing else");
+        Check(EffectFile.Unbind(fx)==4 && EffectFile.Unbind(fx)==0,"the timeline and every attached part are detached, not only the first of a block");
+        Check(fx.Length==before.Length && fx.Zip(before).Count(z=>z.First!=z.Second)==16 && EffectFile.Length(fx)==4f && fx[^4]==4,"detaching changes nothing else");
         bool safe=true; for(int cut=0;cut<before.Length;cut++) { var part=before[..cut]; EffectFile.Unbind(part); safe&=float.IsFinite(EffectFile.Length(part)); }
         var fuzz=new Random(5); for(int i=0;i<3000;i++) { var bad=before.ToArray(); for(int k=0;k<4;k++) bad[fuzz.Next(bad.Length)]=(byte)fuzz.Next(256); EffectFile.Unbind(bad); safe&=EffectFile.Length(bad)>=0; }
         Check(safe && EffectFile.Length([])==0,"damaged effect files are read safely");
         Check(EffectFile.IsCharacterEffect("vfx/action/a.avfx") && EffectFile.IsCharacterEffect("chara/monster/m1/a.avfx") && !EffectFile.IsCharacterEffect("bgcommon/vfx/eff/w.avfx"),"scenery effects are left alone");
         var tmb="TMLB\0\u0001vfx/action/x/eff/x_1.avfx\0\0vfx/action/x/eff/x_1.avfx\0.avfx\0sound/a.scd\0vfx/common/eff/y.avfx"u8;
-        Check(ActionEffects.InTimeline(tmb).SequenceEqual(["vfx/action/x/eff/x_1.avfx","vfx/common/eff/y.avfx"]) && ActionEffects.InTimeline([]).Length==0,"effects are found in an action's timeline");
-        var made=ActionEffects.Parts(["vfx/common/eff/c.avfx",""],["vfx/common/eff/s.avfx","vfx/action/a.avfx"],["vfx/action/h.avfx","vfx/action/a.avfx"]);
+        Check(ActionEffects.InTimeline(tmb).Select(e=>e.Path).SequenceEqual(["vfx/action/x/eff/x_1.avfx","vfx/common/eff/y.avfx"]) && ActionEffects.InTimeline([]).Length==0,"effects are found in an action's timeline");
+        // A timeline with an effect at frame 24, a number at frame 33 and another effect at frame 9.
+        static byte[] Ent(string kind,short frame,params int[] fields)=>[..System.Text.Encoding.ASCII.GetBytes(kind),..BitConverter.GetBytes(12+fields.Length*4),1,0,..BitConverter.GetBytes(frame),..fields.SelectMany(BitConverter.GetBytes)];
+        byte[] timed=[..new byte[12],..Ent("TMAC",5),..Ent("C012",24,30,0,52),..Ent("C011",33,1),..Ent("C173",9,0,21),.."a/b.avfx\0c.avfx\0"u8];
+        Check(timed.Length==12+12+24+16+20+16 && ActionEffects.InTimeline(timed).SequenceEqual([new("a/b.avfx",.8f),new("c.avfx",.3f)]) && ActionEffects.HitTime(timed)==1.1f && ActionEffects.HitTime([])==0,"each effect starts at its own frame");
+        bool calm=true; for(int i=0;i<3000;i++) { var bad=timed.ToArray(); for(int k=0;k<3;k++) bad[fuzz.Next(bad.Length)]=(byte)fuzz.Next(256); calm&=ActionEffects.InTimeline(bad).All(e=>e.Start>=0) && ActionEffects.HitTime(bad)>=0; } Check(calm,"damaged timelines are read safely");
+        var made=ActionEffects.Parts([new("vfx/common/eff/c.avfx",0),new("",0)],[new("vfx/common/eff/s.avfx",.5f),new("vfx/action/a.avfx",.3f)],[new("vfx/action/h.avfx",.7f),new("vfx/action/a.avfx",0)]);
+        Check(new ActionEffect("A",1,"",true,made).Whole=="vfx/action/a.avfx;vfx/common/eff/s.avfx@0.2;vfx/action/h.avfx@0.4" && new ActionEffect("A",1,"",true,made[2..]).Whole is null,"a whole action is its effects without the casting, in order");
+        Check(EffectGroup.Write(EffectGroup.Read("b.avfx@1.25;a.avfx@0.25"))=="a.avfx;b.avfx@1" && EffectGroup.Read("x.avfx").Single()==new TimedEffect("x.avfx",0) && EffectGroup.Read("").Length==0 && EffectGroup.Read(null).Length==0 && EffectGroup.Read("a.avfx;A.avfx@3;b.avfx@NaN;c@d.avfx").Length==3,"groups of effects survive being written and read");
+        Check(EffectGroup.Read(string.Join(';',Enumerable.Range(0,90).Select(i=>$"{i}.avfx"))).Length==EffectGroup.MaxEffects,"a group has a sensible size");
+        var cycle=new EffectCycle([0,.2f,1]); cycle.Restart();
+        Check(cycle.Advance(0).SequenceEqual([0]) && cycle.Advance(.1f).Count==0 && cycle.Advance(.15f).SequenceEqual([1]) && !cycle.HasStarted(2) && cycle.Advance(float.NaN).Count==0 && cycle.Advance(5).SequenceEqual([2]) && cycle.Advance(5).Count==0,"each effect of a group starts once, in turn");
+        cycle.Restart(); Check(cycle.Time==0 && cycle.Advance(0).SequenceEqual([0]) && !cycle.HasStarted(1),"a group starts over together");
         Check(made.Select(p=>p.Label).SequenceEqual(["Effect 1","Effect 2","Target","Casting"]) && made[0].Path=="vfx/action/a.avfx","an action's own effect comes first, without repeats");
         ActionEffect Act(string n,string j,bool player,params string[] paths)=>new(n,1,j,player,[..paths.Select(p=>new EffectPart("Effect",p))]);
         var tidy=ActionEffects.Tidy([Act("Rapture","",false,"a"),Act("Asylum","WHM",true,"b"),Act("Rapture","CNJ WHM",true,"a"),Act("Rapture","",false,"z"),Act("Empty","WHM",true),Act("Asylum (PvP)","WHM",true,"b"),Act("\u25CFDraft (PvP)","WHM",true,"n")]);

@@ -54,6 +54,15 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Settings: switch through several looks, change Glass tint, turn glass off, choose Brio Dark, then Eorzea. Restart and check the choice is kept.
 - Compare frame rate with the Brio windows open and closed. Change Dalamud's UI scale, resize the game window, and disable and enable the plugin: no crash and no errors.
 
+## Whole spells (0.4.0-rc14)
+
+- In a fresh GPose, search "Afflatus Rapture" and press **Effect**: the flower appears at your character and repeats. If it does not, note whether you cast the spell shortly before GPose.
+- Press **All** on Afflatus Rapture: one object appears in the list, with the flower and the target effect, repeating together.
+- Press **All** on Afflatus Misery and Afflatus Purgation (PvP): all their effects show, the later ones slightly after the first.
+- With a whole spell selected, move, rotate, scale, hide, recolor, slow down and pause it: every effect follows.
+- Duplicate it, add it to Favorites, and save and load a scene: the whole spell comes back and repeats.
+- Delete it: every effect disappears. Leave GPose with one placed: nothing stays behind and the game does not crash.
+
 ## Spell and ability effects (0.4.0-rc13)
 
 - Object Catalog > Action VFX: the list loads in a moment without freezing the game, with icons. Search "Afflatus Rapture" and place **Effect**: the flower appears at your character and repeats without a long gap or an early cut.

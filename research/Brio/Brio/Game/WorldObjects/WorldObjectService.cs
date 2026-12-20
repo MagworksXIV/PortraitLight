@@ -158,17 +158,21 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
 
         return handle;
     }
+    // Portrait Light: the path can name a group of effects that play as one; see EffectGroup.
     private StaticVfxObject? SpawnStaticVfxInternal(string path)
     {
-        if(string.IsNullOrWhiteSpace(path)) return null;
+        var group = global::PortraitLight.Core.EffectGroup.Read(path);
+        if(group.Length == 0) return null;
 
-        var handle = new StaticVfxObject(path, _vfxService, new Transform
+        var handle = new StaticVfxObject(group[0].Path, _vfxService, new Transform
         {
             Position = _gameObjects.LocalPlayer!.Position,
             Rotation = Quaternion.Identity,
             Scale = new Vector3(1, 1, 1)
         });
-        LoopIfItEnds(handle);
+        if(group.Length > 1 && handle.IsValid)
+            handle.SetGroup(group);
+        LoopIfItEnds(handle, group);
         handle.SetIndex(_spawnedObjects.Add(handle));
         CreateAndAttachEntity(handle);
 
@@ -176,14 +180,17 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
     }
 
     // Portrait Light: a spell's effect plays once and is gone, so repeat it, timed to its own length.
-    private void LoopIfItEnds(StaticVfxObject vfx)
+    private void LoopIfItEnds(StaticVfxObject vfx, global::PortraitLight.Core.TimedEffect[] group)
     {
         if(!global::PortraitLight.Core.EffectFile.IsCharacterEffect(vfx.Path))
             return;
 
         try
         {
-            var seconds = _dataManager.GetFile(vfx.Path) is { } file ? global::PortraitLight.Core.EffectFile.Length(file.Data) : 0f;
+            float seconds = 0f;
+            foreach(var (path, start) in group)
+                if(_dataManager.GetFile(path) is { } file && global::PortraitLight.Core.EffectFile.Length(file.Data) is > 0f and var length)
+                    seconds = MathF.Max(seconds, start + length);
             if(seconds > 0f)
                 vfx.Playback = vfx.Playback with { Looping = true, LoopSeconds = seconds };
         }
@@ -249,7 +256,7 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
             case WorldObjectType.StaticVfx:
                 _framework.RunOnFrameworkThread(() =>
                 {
-                    var worldObj = SpawnStaticVfxInternal(dto.Path);
+                    var worldObj = SpawnStaticVfxInternal(dto.VfxGroup ?? dto.Path);
                     worldObj?.SetTransform(transform);
 
                     if(dto.Color.HasValue)
@@ -321,7 +328,7 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
             case WorldObjectType.StaticVfx:
                 _framework.RunOnFrameworkThread(() =>
                 {
-                    var worldObj = SpawnStaticVfxInternal(obj.Path);
+                    var worldObj = SpawnStaticVfxInternal((obj as StaticVfxObject)?.Group ?? obj.Path);
                     worldObj?.SetTransform(currentTransform);
 
                     if(worldObj is { IsValid: true } && obj is StaticVfxObject { IsValid: true } original)
