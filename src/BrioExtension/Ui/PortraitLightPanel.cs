@@ -15,7 +15,7 @@ namespace Brio.PortraitLight;
 
 /// <param name="Role">Key, Fill or Rim.</param>
 /// <param name="Detail">One line about what the game is drawing for this lamp.</param>
-/// <param name="Edited">Its color or brightness was changed by hand.</param>
+/// <param name="Edited">It was moved or changed by hand.</param>
 public readonly record struct LampRow(string Role, string Detail, Vector3 Color, bool Enabled, bool Edited);
 public readonly record struct GroupRow(string Name, bool Member);
 
@@ -69,7 +69,7 @@ public interface IPortraitLightModel
     LampRow[] Lamps { get; }
     void SetLampEnabled(int index, bool enabled);
     void SelectLamp(int index);
-    /// <summary>Gives a lamp the color and brightness of this tab again.</summary>
+    /// <summary>Puts a lamp back where the rig wants it, with the look of this tab.</summary>
     void ResetLamp(int index);
     Rig? Rig { get; }
 
@@ -317,7 +317,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             NextInRow(line);
             if(lamps[i].Edited)
             {
-                if(Gw.IconButton(FontAwesomeIcon.Undo.ToIconString(), ButtonStyle.Default, ButtonSize.Small, "Drop the color and brightness you picked by hand and use this tab's again"u8))
+                if(Gw.IconButton(FontAwesomeIcon.Undo.ToIconString(), ButtonStyle.Default, ButtonSize.Small, "Drop what you changed by hand: put this light back in the setup, with this tab's color and brightness"u8))
                     model.ResetLamp(i);
                 NextInRow(line);
             }
@@ -336,7 +336,8 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
 
         if(model.Rig is { Lamps.Length: > 0 } rig)
             Diagram(rig);
-        Note("Edit a light to pick its color or brightness by hand. It keeps them, with its type and texture, until you change that color or brightness in this tab. Positions are replaced when the lights are recalculated.");
+        Note("You can move or change a light by hand, and it stays that way, also with Live follow. Recalculate, and settings that place the lights such as Style and Distance, put moved lights back.");
+        Note("Point lights shine in every direction, also onto walls. To narrow one, edit it and choose Spot. Not sure which light hits a wall? Switch them off one at a time.");
         Gw.EndSection();
     }
 

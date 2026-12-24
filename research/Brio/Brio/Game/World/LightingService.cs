@@ -9,6 +9,7 @@
 // Look at how beautiful my lights are. My lights are moist and delicious. Lights, lights, lights
 //
 
+using Brio.Capabilities.World;
 using Brio.Core;
 using Brio.Entities;
 using Brio.Entities.Core;
@@ -462,8 +463,18 @@ public unsafe class LightingService : MediatorSubscriberBase
 
     public void LoadLightFromDTO(LightDTO dto, LightEntity entity)
     {
-        if(entity.GameLight.IsValid)
-            LoadLightFromDTO(dto, entity.GameLight.GameLight);
+        if(!entity.GameLight.IsValid)
+            return;
+
+        LoadLightFromDTO(dto, entity.GameLight.GameLight);
+
+        // Portrait Light: the editor keeps its own copy of the transform. Left behind, the first edit or undo threw the light
+        // back to where it was created, at the camera.
+        _framework.RunOnFrameworkThread(() =>
+        {
+            if(entity.TryGetCapability<LightTransformCapability>(out var editor))
+                editor.Place(dto.Transform);
+        });
     }
 
     public void LoadLightFromDTO(LightDTO dto, BrioLight* gameLight, Vector3? anchor = null)

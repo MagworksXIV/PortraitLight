@@ -191,6 +191,35 @@ Check(autoSettings.AutoColor&&autoSettings.AutoColorStrength==.6f,"auto color pr
     Check(LampLook.Resolve(white,white,warm)==warm && LampLook.Resolve(white,red,white with {Intensity=1.0000001f})==red,"an untouched lamp follows the rig, and rounding is not a change");
     Check(white.Matches(white) && !white.Matches(red) && !white.Matches(bright),"a lamp edited by hand is recognized");
 }
+{
+    // A lamp under Live follow: the character drifts, so the rig asks for a slightly different place every time.
+    static LampPlace Rigged(int i)=>new(new(i*.01f,1.5f,2),LampAim.Toward(new(i*.01f,1.5f,2),Vector3.Zero,Vector3.UnitY),3+i*.01f,.05f,17);
+    static (LampPlace Lamp,LampPlace? Given) Follow(LampPlace lamp,LampPlace? given,int from,int to) {
+        for(int i=from;i<to;i++) (lamp,given)=LampPlace.Resolve(given,lamp,Rigged(i),false);
+        return (lamp,given);
+    }
+    var (lamp,given)=Follow(default,null,0,50);
+    Check(lamp==Rigged(49),"an untouched lamp follows the character");
+    var moved=lamp with {Position=new(4,1,4)}; var (kept,keptGiven)=Follow(moved,given,50,150);
+    Check(kept.Position==moved.Position && kept.Rotation==moved.Rotation && kept.Range==Rigged(149).Range,"a lamp moved by hand stays there under Live follow, and its range still updates");
+    Check(keptGiven!.Value.Moved(kept) && !keptGiven.Value.Matches(kept),"a moved lamp is recognized as moved");
+    var turned=lamp with {Rotation=Quaternion.CreateFromYawPitchRoll(1,.2f,0)};
+    Check(Follow(turned,given,50,150).Lamp.Rotation==turned.Rotation,"a lamp turned by hand stays turned");
+    var near=Follow(lamp with {Range=1.2f,ShadowNear=.3f,ShadowFar=9},given,50,150).Lamp;
+    Check(near.Range==1.2f && near.ShadowNear==.3f && near.ShadowFar==9 && near.Position==Rigged(149).Position,"range and shadow planes set by hand stay while the lamp follows");
+    Check(LampPlace.Resolve(keptGiven,kept,Rigged(7),true)==(Rigged(7),Rigged(7)),"laying the lights out again replaces a moved lamp");
+    var (back,_)=Follow(kept with {Position=keptGiven.Value.Position},keptGiven,150,160);
+    Check(back==Rigged(159),"a lamp put back with undo follows again");
+    Check(!lamp.Moved(lamp with {Rotation=-lamp.Rotation}) && !lamp.Moved(lamp with {Position=lamp.Position+new Vector3(1e-6f)}),"the same turn and rounding are not a move");
+
+    var plain=new LampFinish(LightFalloff.Quadratic,1,110,false); var edited=new LampFinish(LightFalloff.Linear,.2f,40,true);
+    Check(LampFinish.Resolve(null,edited,plain)==plain && LampFinish.Resolve(plain,edited,plain)==edited,"falloff and shadows set by hand stay");
+    Check(LampFinish.Resolve(plain,edited with {CastsShadow=false},plain with {CastsShadow=true})==edited,"the tab's shadow switch still works on an edited lamp");
+
+    var s=new Settings(); var layout=RigLayout.Of(s);
+    Check(RigLayout.Of(s with {Brightness=2,Warmth=1,Fill=.9f,AutoColor=true,CharacterShadows=true})==layout,"brightness, color and shadow settings do not move the lights");
+    Check(new[]{s with {Style=Style.Split},s with {Distance=2},s with {Elevation=5},s with {Mirror=true},s with {Framing=Framing.FullBody},s with {Alignment=Alignment.World}}.All(x=>RigLayout.Of(x)!=layout),"settings that place the lights lay them out again");
+}
 Near(LightColorEncoding.ToEngine(Vector3.One),new Vector3(6),"Brio white requires engine RGB six");
 Near(LightColorEncoding.ToEngine(new Vector3(1,.5f,.25f)),new Vector3(6,1.5f,.375f),"Brio channel conversion squares each component");
 Check(MathF.Round(LightColorEncoding.ToDisplay(Vector3.One).X*255)==104,"reproduces reported 104 channel from old unencoded white");

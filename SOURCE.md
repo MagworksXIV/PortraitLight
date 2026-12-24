@@ -1,6 +1,6 @@
 # Corresponding source and rebuilding
 
-Release candidate: **0.4.0-rc16**, prepared 2026-12-20.
+Release candidate: **0.4.0-rc17**, prepared 2026-12-24.
 
 The source archive includes the complete modified Brio checkout (without Git
 history), the materialized Brio.API submodule, src/, tests/, scripts/, project
@@ -30,7 +30,7 @@ lock files. No Git checkout or submodule initialization is needed. Output is
 research/Brio/Brio/bin/Release; the script also runs the console regression checks.
 
 Package with `./scripts/package.ps1`. Existing releases are never overwritten.
-`./scripts/verify-release.ps1 -ReleaseName 0.4.0-rc16` checks both archives, every
+`./scripts/verify-release.ps1 -ReleaseName 0.4.0-rc17` checks both archives, every
 payload/source hash, notice coverage and excluded private/build files.
 
 ## Dependency sources
@@ -60,10 +60,10 @@ stops if the first two disagree.
 After packaging, check that the ZIP loads in the layout Dalamud expects:
 
 ```powershell
-dotnet run --project tests/InstallerCheck -- dist/0.4.0-rc16/PortraitLight-0.4.0-rc16.zip PortraitLight 0.4.0.16 'C:/path/to/Dalamud'
+dotnet run --project tests/InstallerCheck -- dist/0.4.0-rc17/PortraitLight-0.4.0-rc17.zip PortraitLight 0.4.0.17 'C:/path/to/Dalamud'
 ```
 
-`./scripts/make-feed.ps1 -ReleaseName 0.4.0-rc16` writes `repo.json` from the manifest inside that ZIP.
+`./scripts/make-feed.ps1 -ReleaseName 0.4.0-rc17` writes `repo.json` from the manifest inside that ZIP.
 `-CheckOnly` confirms that an existing `repo.json` still matches.
 
 ## Distribution

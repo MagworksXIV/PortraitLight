@@ -164,6 +164,21 @@ public class LightTransformCapability : LightCapability, ITransformable, IHistor
             Snapshot();
     }
 
+    // Portrait Light: something other than the editor put the light here. Editing, Undo and Reset start from this place.
+    public void Place(Transform placed)
+    {
+        if(!GameLight.IsValid || (Transform.Position == placed.Position && Transform.Rotation == placed.Rotation && Transform.Scale == placed.Scale))
+            return;
+
+        GameLight.SpawnPosition = placed.Position;
+        GameLight.SpawnRotation = placed.Rotation;
+        GameLight.SpawnScale = placed.Scale;
+
+        _historyService.Forget(Entity.Id);
+        Transform = placed;
+        OriginalTransform = placed;
+    }
+
     public object CaptureInitialState()
         => new LightStack(GameLight.SpawnPosition, GameLight.SpawnRotation, GameLight.SpawnScale);
 

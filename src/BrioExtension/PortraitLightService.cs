@@ -41,9 +41,11 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private readonly GPoseService gpose;
     private readonly List<LightEntity> owned = [];
     private readonly Dictionary<string,bool> enabledRoles = new(StringComparer.Ordinal) { ["Key"]=true,["Fill"]=true,["Rim"]=true };
-    private sealed record LightState(LightDTO Dto,FalloffType Falloff,LightFlags Flags,LampLook? Asked);
-    // What the rig last asked of each lamp. A lamp that looks different was edited by hand.
-    private readonly Dictionary<LightEntity,(string Role,LampLook Look)> asked = [];
+    private sealed record LightState(LightDTO Dto,FalloffType Falloff,LightFlags Flags,LampGiven? Given);
+    // What the rig last gave each lamp. A lamp that differs was edited by hand.
+    private readonly Dictionary<LightEntity,LampGiven> given = [];
+    private RigLayout? lastLayout;
+    private bool layOut;
     private readonly Stack<LightState[]> history = [];
     private ActorEntity? subject;
     private readonly HashSet<ActorEntity> group = [];
@@ -98,7 +100,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     private void Update(IFramework _)
     {
-        if (!gpose.IsGPosing) { owned.Clear(); asked.Clear(); history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
+        if (!gpose.IsGPosing) { owned.Clear(); given.Clear(); layOut=false; history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
         if(group.RemoveWhere(x=>!entities.TransformableEntities.Contains(x))>0) {
             InvalidateColors();Clear();status="A group member was removed. Review group members and recalculate.";
         }
@@ -250,8 +252,13 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private void ApplyRig(Rig rig)
     {
         owned.RemoveAll(x=>!entities.TransformableEntities.Contains(x));
+        ReadSwitches();
+        // Recalculate and the settings that place the lights replace positions set by hand; Live follow and the rest do not.
+        var layout=RigLayout.Of(settings);
+        bool fresh=layOut || layout!=lastLayout;
+        layOut=false; lastLayout=layout;
         while(owned.Count>rig.Lamps.Length) {
-            var extra=owned[^1];owned.RemoveAt(owned.Count-1);asked.Remove(extra);
+            var extra=owned[^1];owned.RemoveAt(owned.Count-1);given.Remove(extra);
             if(extra.GameLight.IsValid) lighting.Destroy(extra.GameLight);
         }
         for(int i=0;i<rig.Lamps.Length;i++)
@@ -259,40 +266,64 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             var lamp=rig.Lamps[i];
             // Lamps spawn as point lights. A lamp the user switched to Spot or Flat keeps that type, its cone
             // and its texture; every lamp faces the subject (+Z, as Brio draws a spot cone) so a spot lights the face.
-            var type=LightType.PointLight; float angle=90, falloffAngle=1, range=lamp.Range; string? texture=null;
-            var wanted=new LampLook(LightColorEncoding.ToEngine(lamp.Color),lamp.Intensity); var look=wanted;
+            var type=LightType.PointLight; float angle=90, falloffAngle=1, range=lamp.Range; string? texture=null; var scale=Vector3.One;
+            var look=new LampLook(LightColorEncoding.ToEngine(lamp.Color),lamp.Intensity);
+            // A shadowed fill would draw a second nose shadow, so fill never casts one unless it is switched on by hand.
+            var finish=new LampFinish(lamp.Falloff,1,110,lamp.CastsShadow || (settings.CharacterShadows && lamp.Role!="Fill"));
+            LampPlace Place(float reach)=>new(lamp.Position,LampAim.Toward(lamp.Position,rig.Target,rig.Up),reach,lamp.ShadowNear,Math.Max(17,reach));
+            var place=Place(range); var gives=new LampGiven(lamp.Role,look,place,finish);
             if(i<owned.Count && owned[i].GameLight.IsValid && owned[i].GameLight.GameLight->RenderLight!=null) {
                 var current=owned[i].GameLight.GameLight->RenderLight;
                 if(current->EmissionType is LightType.SpotLight or LightType.FlatLight) {
                     type=current->EmissionType; angle=current->SpotLightAngleDegrees; falloffAngle=current->AngularFalloffDegrees;
                 }
                 texture=lighting.GetLightTexturePath(owned[i].GameLight.GameLight);
-                // Live follow runs this several times a second; a color or brightness picked by hand has to survive it.
-                look=LampLook.Resolve(Asked(owned[i],lamp.Role),new(current->Color,current->Intensity),wanted);
                 // Keep a range that was raised to reach the whole texture.
-                if(texture!=null && type==LightType.SpotLight) range=Math.Max(range,current->Range);
+                if(texture!=null && type==LightType.SpotLight) place=Place(Math.Max(range,current->Range));
+                // Live follow runs this several times a second; whatever was set by hand has to survive it.
+                var was=Given(owned[i],lamp.Role);
+                (place,var placed)=LampPlace.Resolve(was?.Place,ReadPlace(owned[i]),place,fresh);
+                gives=gives with { Place=placed };
+                look=LampLook.Resolve(was?.Look,ReadLook(current),look);
+                finish=LampFinish.Resolve(was?.Finish,ReadFinish(current),finish);
+                if(was!=null) scale=owned[i].GameLight.GameLight->Transform.Scale;
             }
             var dto=new LightDTO { FriendlyName=$"Portrait Light / {lamp.Role}", LightType=type,
-                Transform=new Transform { Position=lamp.Position,Rotation=LampAim.Toward(lamp.Position,rig.Target,rig.Up),Scale=Vector3.One },
-                Color=look.Color,Intensity=look.Intensity,Range=range,Falloff=1,LightAngle=angle,FalloffAngle=falloffAngle,
-                CharacterShadowRange=110,ShadowPlaneNear=lamp.ShadowNear,ShadowPlaneFar=Math.Max(17,range), IsVisible=!hidden,
+                Transform=new Transform { Position=place.Position,Rotation=place.Rotation,Scale=scale },
+                Color=look.Color,Intensity=look.Intensity,Range=place.Range,Falloff=finish.Power,LightAngle=angle,FalloffAngle=falloffAngle,
+                CharacterShadowRange=finish.ShadowRange,ShadowPlaneNear=place.ShadowNear,ShadowPlaneFar=place.ShadowFar, IsVisible=!hidden,
                 TexturePath=texture };
             if (i>=owned.Count) owned.Add(lighting.SpawnPortraitLight(dto));
             else lighting.LoadLightFromDTO(dto,owned[i]);
             owned[i].RawName=dto.FriendlyName;
-            asked[owned[i]]=(lamp.Role,wanted);
+            given[owned[i]]=gives;
             owned[i].GameLight.SetVisibility(!hidden && enabledRoles.GetValueOrDefault(lamp.Role,true));
             if(owned[i].GameLight.GameLight->RenderLight!=null) {
                 var render=owned[i].GameLight.GameLight->RenderLight;
-                render->FalloffType=lamp.Falloff switch {LightFalloff.Cubic=>FalloffType.Cubic,LightFalloff.Linear=>FalloffType.Linear,_=>FalloffType.Quadratic};
-                // A shadowed fill would draw a second nose shadow, so fill never casts one.
-                if(lamp.CastsShadow || (settings.CharacterShadows && lamp.Role!="Fill")) render->LightFlags|=LightFlags.CharaShadow;
+                render->FalloffType=finish.Falloff switch {LightFalloff.Cubic=>FalloffType.Cubic,LightFalloff.Linear=>FalloffType.Linear,_=>FalloffType.Quadratic};
+                if(finish.CastsShadow) render->LightFlags|=LightFlags.CharaShadow;
                 else render->LightFlags&=~LightFlags.CharaShadow;
                 owned[i].GameLight.Update();
             }
         }
     }
-    private LampLook? Asked(LightEntity lamp,string role) => asked.TryGetValue(lamp,out var x) && x.Role==role ? x.Look : null;
+    private LampGiven? Given(LightEntity lamp,string role) => given.TryGetValue(lamp,out var x) && x.Role==role ? x : null;
+    private static LampLook ReadLook(LightRenderObject* render) => new(render->Color,render->Intensity);
+    private static LampPlace ReadPlace(LightEntity lamp)
+    {
+        var light=lamp.GameLight.GameLight;
+        return new(light->Transform.Position,light->Transform.Rotation,light->RenderLight->Range,light->RenderLight->ShadowPlaneNear,light->RenderLight->ShadowPlaneFar);
+    }
+    private static LampFinish ReadFinish(LightRenderObject* render) => new(
+        render->FalloffType switch {FalloffType.Cubic=>LightFalloff.Cubic,FalloffType.Linear=>LightFalloff.Linear,_=>LightFalloff.Quadratic},
+        render->FalloffFactor,render->CharacterShadowRange,render->LightFlags.HasFlag(LightFlags.CharaShadow));
+    // A light can also be switched on and off in Scene.
+    private void ReadSwitches()
+    {
+        if(hidden) return;
+        foreach(var x in owned)
+            if(entities.TransformableEntities.Contains(x) && x.GameLight.IsValid) enabledRoles[RoleOf(x)]=x.GameLight.IsVisible;
+    }
     private void Snapshot()
     {
         if(history.Count>=20) history.Clear();
@@ -300,14 +331,14 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             var dto=lighting.SaveLightDTO(x.GameLight,Vector3.Zero);
             if(dto != null) {dto.IsVisible=x.GameLight.IsVisible;dto.FriendlyName=x.RawName;}
             var render=x.GameLight.IsValid?x.GameLight.GameLight->RenderLight:null;
-            return dto!=null && render!=null?new LightState(dto,render->FalloffType,render->LightFlags,Asked(x,RoleOf(x))):null;
+            return dto!=null && render!=null?new LightState(dto,render->FalloffType,render->LightFlags,Given(x,RoleOf(x))):null;
         }).OfType<LightState>().ToArray());
     }
     private void Clear()
     {
         foreach(var x in owned.ToArray())
             if(entities.TransformableEntities.Contains(x) && x.GameLight.IsValid) lighting.Destroy(x.GameLight);
-        owned.Clear(); asked.Clear(); lastRig=null;
+        owned.Clear(); given.Clear(); lastRig=null;
     }
     private void Undo()
     {
@@ -316,7 +347,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         var old=history.Pop(); Clear();
         for(int i=0;i<old.Length;i++) {
             var state=old[i];var entity=lighting.SpawnPortraitLight(state.Dto);owned.Add(entity);enabledRoles[RoleOf(entity)]=state.Dto.IsVisible;
-            if(state.Asked is { } look) asked[entity]=(RoleOf(entity),look);
+            if(state.Given is { } was) given[entity]=was;
             if(entity.GameLight.GameLight->RenderLight!=null) {
                 entity.GameLight.GameLight->RenderLight->FalloffType=state.Falloff;
                 entity.GameLight.GameLight->RenderLight->LightFlags=state.Flags;
@@ -365,9 +396,10 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     public int CameraIndex { get; private set; } = -1;
     public LampRow[] Lamps { get; private set; } = [];
     private LightEntity[] lampEntities=[];
-    // The diagram shows the colors the lamps really have.
+    // The diagram shows the colors and positions the lamps really have.
     public Rig? Rig => owned.Count==0 || lastRig==null ? null : lastRig.Lamps.Length!=Lamps.Length ? lastRig
-        : lastRig with { Lamps=lastRig.Lamps.Zip(Lamps,(lamp,row)=>lamp with { Color=row.Color }).ToArray() };
+        : lastRig with { Lamps=lastRig.Lamps.Select((lamp,i)=>lamp with { Color=Lamps[i].Color,
+            Position=lampEntities[i].GameLight.IsValid ? lampEntities[i].GameLight.GameLight->Transform.Position : lamp.Position }).ToArray() };
     public bool HasRig => owned.Count>0;
     public bool CanUndo => history.Count>0;
     public bool Hidden => hidden;
@@ -411,9 +443,11 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     {
         var render=x.GameLight.IsValid ? x.GameLight.GameLight->RenderLight : null;
         if(render==null) return new(RoleOf(x),"Not available",Vector3.Zero,false,false);
-        bool edited=Asked(x,RoleOf(x)) is { } look && !look.Matches(new(render->Color,render->Intensity));
+        var was=Given(x,RoleOf(x)); var place=ReadPlace(x);
+        bool moved=was!=null && was.Place.Moved(place);
+        bool edited=was!=null && !was.Matches(ReadLook(render),place,ReadFinish(render));
         string type=render->EmissionType switch { LightType.SpotLight=>"Spot",LightType.FlatLight=>"Flat",LightType.PointLight=>"Point",_=>"Light" };
-        return new(RoleOf(x),$"{type}, intensity {render->Intensity:0.00}",LightColorEncoding.ToDisplay(render->Color),x.GameLight.IsVisible,edited);
+        return new(RoleOf(x),$"{type}, intensity {render->Intensity:0.00}{(moved?", moved":"")}",LightColorEncoding.ToDisplay(render->Color),x.GameLight.IsVisible,edited);
     }
     private void DrawSampleGuides()
     {
@@ -490,8 +524,9 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     public void EndDrag() => dragging=false;
 
-    public void AutoLight() => Run(()=>Apply(true,true));
+    public void AutoLight() => Run(()=>{layOut=true;Apply(true,true);});
     public void ToggleHidden() => Run(()=> {
+        ReadSwitches();
         hidden=!hidden;
         foreach(var x in owned) if(entities.TransformableEntities.Contains(x)) x.GameLight.SetVisibility(!hidden && enabledRoles.GetValueOrDefault(RoleOf(x),true));
     });
@@ -508,7 +543,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     {
         if((uint)index>=(uint)lampEntities.Length) return;
         var lamp=lampEntities[index];
-        Run(()=>{Snapshot();asked.Remove(lamp);Apply(false,false);});
+        Run(()=>{Snapshot();given.Remove(lamp);Apply(false,false);});
     }
     public void SelectLamp(int index)
     {

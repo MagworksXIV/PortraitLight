@@ -54,6 +54,14 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Settings: switch through several looks, change Glass tint, turn glass off, choose Brio Dark, then Eorzea. Restart and check the choice is kept.
 - Compare frame rate with the Brio windows open and closed. Change Dalamud's UI scale, resize the game window, and disable and enable the plugin: no crash and no errors.
 
+## Moving lights by hand (0.4.0-rc17)
+
+- Auto Light, open a light in Scene: its dot is on the light. Drag it a little: it moves from where it is, without a jump. Ctrl+Z puts it back.
+- Repeat with **Live follow** on: the moved light stays, the others follow. Ctrl+Z: it follows again.
+- Change **Brightness**: the moved light stays. Change **Distance** or press **Recalculate**: it returns to the setup.
+- Turn a light off in Scene with Live follow on: it stays off.
+- Switch all three lights to Spot and narrow each one: the wall gets darker.
+
 ## Colors picked by hand (0.4.0-rc16)
 
 - Auto Light, turn on **Live follow**, open a light in Scene and pick red: it stays red. Switch it to Spot and add a texture: it stays red, and another color can be picked.

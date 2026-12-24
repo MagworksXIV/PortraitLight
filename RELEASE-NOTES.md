@@ -1,12 +1,16 @@
-# Portrait Light 0.4.0-rc16
+# Portrait Light 0.4.0-rc17
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-20. **The changes in this version and the fixes from rc15 and rc11 have not been tested in
-game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc15 is on the releases page.
+Release candidate, prepared 2026-12-24. **The changes in this version and the fixes from rc16, rc15 and rc11 have not been tested in
+game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc16 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Portrait lights keep the color you pick (new in rc16).** A color or brightness picked by hand was overwritten when the
+- **Portrait lights can be moved by hand (new in rc17).** The first move or turn threw a light to where the camera had been,
+  also with **Live follow** off, and Ctrl+Z did nothing. Lights now move from where they are. A light you move or change by hand
+  stays that way with Live follow on; **Recalculate**, or a setting that places the lights such as Style or Distance, puts it
+  back, and so does the undo button beside it. Details: docs/LAMP-MOVE-0.4.0-rc17.md.
+- **Portrait lights keep the color you pick (rc16).** A color or brightness picked by hand was overwritten when the
   lights updated, several times a second with **Live follow** on, so a light jumped back to white. It now stays until you
   change the color or brightness in the Portrait Light tab. A light you edited has an undo button in the Lights list that
   brings the tab's own back. Spot lights and textures were not the cause. Details: docs/LAMP-COLOR-0.4.0-rc16.md.
@@ -104,5 +108,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc16.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc17.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.
