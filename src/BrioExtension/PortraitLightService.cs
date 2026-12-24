@@ -46,6 +46,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private readonly Dictionary<LightEntity,LampGiven> given = [];
     private RigLayout? lastLayout;
     private bool layOut;
+    private (bool Focus,float Width)? lastBeams;
     private readonly Stack<LightState[]> history = [];
     private ActorEntity? subject;
     private readonly HashSet<ActorEntity> group = [];
@@ -257,6 +258,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         var layout=RigLayout.Of(settings);
         bool fresh=layOut || layout!=lastLayout;
         layOut=false; lastLayout=layout;
+        bool beamsChanged=lastBeams!=(settings.Focus,settings.BeamWidth); lastBeams=(settings.Focus,settings.BeamWidth);
         while(owned.Count>rig.Lamps.Length) {
             var extra=owned[^1];owned.RemoveAt(owned.Count-1);given.Remove(extra);
             if(extra.GameLight.IsValid) lighting.Destroy(extra.GameLight);
@@ -264,22 +266,23 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         for(int i=0;i<rig.Lamps.Length;i++)
         {
             var lamp=rig.Lamps[i];
-            // Lamps spawn as point lights. A lamp the user switched to Spot or Flat keeps that type, its cone
+            // Point lights, or beams with Focus on. A lamp the user switched to another type keeps that type, its cone
             // and its texture; every lamp faces the subject (+Z, as Brio draws a spot cone) so a spot lights the face.
-            var type=LightType.PointLight; float angle=90, falloffAngle=1, range=lamp.Range; string? texture=null; var scale=Vector3.One;
+            var beam=LampBeam.For(rig,lamp,settings); float range=lamp.Range; string? texture=null; var scale=Vector3.One;
             var look=new LampLook(LightColorEncoding.ToEngine(lamp.Color),lamp.Intensity);
             // A shadowed fill would draw a second nose shadow, so fill never casts one unless it is switched on by hand.
             var finish=new LampFinish(lamp.Falloff,1,110,lamp.CastsShadow || (settings.CharacterShadows && lamp.Role!="Fill"));
             LampPlace Place(float reach)=>new(lamp.Position,LampAim.Toward(lamp.Position,rig.Target,rig.Up),reach,lamp.ShadowNear,Math.Max(17,reach));
-            var place=Place(range); var gives=new LampGiven(lamp.Role,look,place,finish);
+            var place=Place(range); var gives=new LampGiven(lamp.Role,look,place,finish,beam);
             if(i<owned.Count && owned[i].GameLight.IsValid && owned[i].GameLight.GameLight->RenderLight!=null) {
                 var current=owned[i].GameLight.GameLight->RenderLight;
-                if(current->EmissionType is LightType.SpotLight or LightType.FlatLight) {
-                    type=current->EmissionType; angle=current->SpotLightAngleDegrees; falloffAngle=current->AngularFalloffDegrees;
-                }
                 texture=lighting.GetLightTexturePath(owned[i].GameLight.GameLight);
+                // The cone sizes a texture's pattern, so a light with a texture keeps its own.
+                if(texture!=null) beam=ReadBeam(current);
+                (beam,var beamGiven)=LampBeam.Resolve(given.GetValueOrDefault(owned[i])?.Beam,ReadBeam(current),beam,beamsChanged);
+                gives=gives with { Beam=beamGiven };
                 // Keep a range that was raised to reach the whole texture.
-                if(texture!=null && type==LightType.SpotLight) place=Place(Math.Max(range,current->Range));
+                if(texture!=null && beam.Type==LampBeam.Spot) place=Place(Math.Max(range,current->Range));
                 // Live follow runs this several times a second; whatever was set by hand has to survive it.
                 var was=Given(owned[i],lamp.Role);
                 (place,var placed)=LampPlace.Resolve(was?.Place,ReadPlace(owned[i]),place,fresh);
@@ -288,9 +291,9 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
                 finish=LampFinish.Resolve(was?.Finish,ReadFinish(current),finish);
                 if(was!=null) scale=owned[i].GameLight.GameLight->Transform.Scale;
             }
-            var dto=new LightDTO { FriendlyName=$"Portrait Light / {lamp.Role}", LightType=type,
+            var dto=new LightDTO { FriendlyName=$"Portrait Light / {lamp.Role}", LightType=(LightType)beam.Type,
                 Transform=new Transform { Position=place.Position,Rotation=place.Rotation,Scale=scale },
-                Color=look.Color,Intensity=look.Intensity,Range=place.Range,Falloff=finish.Power,LightAngle=angle,FalloffAngle=falloffAngle,
+                Color=look.Color,Intensity=look.Intensity,Range=place.Range,Falloff=finish.Power,LightAngle=beam.Angle,FalloffAngle=beam.Smoothing,
                 CharacterShadowRange=finish.ShadowRange,ShadowPlaneNear=place.ShadowNear,ShadowPlaneFar=place.ShadowFar, IsVisible=!hidden,
                 TexturePath=texture };
             if (i>=owned.Count) owned.Add(lighting.SpawnPortraitLight(dto));
@@ -309,6 +312,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     private LampGiven? Given(LightEntity lamp,string role) => given.TryGetValue(lamp,out var x) && x.Role==role ? x : null;
     private static LampLook ReadLook(LightRenderObject* render) => new(render->Color,render->Intensity);
+    private static LampBeam ReadBeam(LightRenderObject* render) => new((uint)render->EmissionType,render->SpotLightAngleDegrees,render->AngularFalloffDegrees);
     private static LampPlace ReadPlace(LightEntity lamp)
     {
         var light=lamp.GameLight.GameLight;
@@ -445,7 +449,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         if(render==null) return new(RoleOf(x),"Not available",Vector3.Zero,false,false);
         var was=Given(x,RoleOf(x)); var place=ReadPlace(x);
         bool moved=was!=null && was.Place.Moved(place);
-        bool edited=was!=null && !was.Matches(ReadLook(render),place,ReadFinish(render));
+        bool edited=was!=null && !was.Matches(ReadLook(render),place,ReadFinish(render),ReadBeam(render));
         string type=render->EmissionType switch { LightType.SpotLight=>"Spot",LightType.FlatLight=>"Flat",LightType.PointLight=>"Point",_=>"Light" };
         return new(RoleOf(x),$"{type}, intensity {render->Intensity:0.00}{(moved?", moved":"")}",LightColorEncoding.ToDisplay(render->Color),x.GameLight.IsVisible,edited);
     }

@@ -54,6 +54,13 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Settings: switch through several looks, change Glass tint, turn glass off, choose Brio Dark, then Eorzea. Restart and check the choice is kept.
 - Compare frame rate with the Brio windows open and closed. Change Dalamud's UI scale, resize the game window, and disable and enable the plugin: no crash and no errors.
 
+## Keeping light off walls (0.4.0-rc18)
+
+- Stand a character 1 to 2 m in front of a dark wall, Auto Light, turn on **Focus on the character**: the wall gets clearly darker, the character looks the same.
+- Drag **Beam width**: the lit area on the character and the wall shrinks and grows.
+- Narrow one light by hand with Live follow on: it stays. Change **Beam width**: all lights take the new width.
+- Turn Focus off: the wall is lit as before.
+
 ## Moving lights by hand (0.4.0-rc17)
 
 - Auto Light, open a light in Scene: its dot is on the light. Drag it a little: it moves from where it is, without a jump. Ctrl+Z puts it back.

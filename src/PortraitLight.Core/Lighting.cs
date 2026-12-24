@@ -26,14 +26,18 @@ public sealed record Settings
     public float AutoColorStrength { get; set; } = .8f;
     public ColorMode ColorMode { get; set; }
     public bool CharacterShadows { get; set; }
+    // Aim every light at the character as a beam, so it stays off walls. Off keeps the look of older presets.
+    public bool Focus { get; set; }
+    public float BeamWidth { get; set; } = 50;
     public void Validate()
     {
         if (!Enum.IsDefined(Style) || !Enum.IsDefined(Alignment) || !Enum.IsDefined(Framing) || !Enum.IsDefined(ColorMode))
             throw new ArgumentException("Invalid preset category.");
-        foreach (float f in new[] { Brightness, Fill, Rim, Distance, Elevation, Warmth, Tint, AutoColorStrength })
+        foreach (float f in new[] { Brightness, Fill, Rim, Distance, Elevation, Warmth, Tint, AutoColorStrength, BeamWidth })
             if (!float.IsFinite(f)) throw new ArgumentException("Preset contains a non-finite value.");
         if (Brightness is < 0 or > 5 || Fill is < 0 or > 1 || Rim is < 0 or > 2 || Distance is < .25f or > 4 ||
-            Elevation is < -30 or > 80 || Math.Abs(Warmth) > 1 || Math.Abs(Tint) > 1 || AutoColorStrength is < 0 or > 1)
+            Elevation is < -30 or > 80 || Math.Abs(Warmth) > 1 || Math.Abs(Tint) > 1 || AutoColorStrength is < 0 or > 1 ||
+            BeamWidth is < LampBeam.MinWidth or > LampBeam.MaxWidth)
             throw new ArgumentException("Preset values exceed supported limits.");
     }
 }

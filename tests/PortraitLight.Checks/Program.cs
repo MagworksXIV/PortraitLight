@@ -217,8 +217,40 @@ Check(autoSettings.AutoColor&&autoSettings.AutoColorStrength==.6f,"auto color pr
     Check(LampFinish.Resolve(plain,edited with {CastsShadow=false},plain with {CastsShadow=true})==edited,"the tab's shadow switch still works on an edited lamp");
 
     var s=new Settings(); var layout=RigLayout.Of(s);
-    Check(RigLayout.Of(s with {Brightness=2,Warmth=1,Fill=.9f,AutoColor=true,CharacterShadows=true})==layout,"brightness, color and shadow settings do not move the lights");
+    Check(RigLayout.Of(s with {Brightness=2,Warmth=1,Fill=.9f,AutoColor=true,CharacterShadows=true,Focus=true,BeamWidth=20})==layout,"brightness, color and shadow settings do not move the lights");
     Check(new[]{s with {Style=Style.Split},s with {Distance=2},s with {Elevation=5},s with {Mirror=true},s with {Framing=Framing.FullBody},s with {Alignment=Alignment.World}}.All(x=>RigLayout.Of(x)!=layout),"settings that place the lights lay them out again");
+}
+{
+    // Light on a wall 2 m behind the character, with the terms of the game's light shaders.
+    var eye=new Vector3(0,1.55f,4); var person=new Subject(new(0,1.55f,0),Quaternion.Identity,Vector3.Zero,1.7f);
+    static float Lit(Rig rig,Lamp lamp,LampBeam beam,Vector3 at,Vector3 normal) {
+        var way=at-lamp.Position; float r=way.Length(); way/=r;
+        if(beam.Type==LampBeam.Spot && Vector3.Dot(way,Vector3.Normalize(rig.Target-lamp.Position))<MathF.Cos(beam.Cone*MathF.PI/360)) return 0;
+        return lamp.Intensity*Math.Max(0,1-r*r/(lamp.Range*lamp.Range))/r*Math.Max(0,-Vector3.Dot(way,normal));
+    }
+    static float Wall(Rig rig,Func<Lamp,LampBeam> beam) {
+        float sum=0; for(float x=-2.5f;x<=2.5f;x+=.1f) for(float y=0;y<=3;y+=.1f) foreach(var l in rig.Lamps) sum+=Lit(rig,l,beam(l),new(x,y,-2),Vector3.UnitZ);
+        return sum;
+    }
+    var three=new Settings(); var focus=new Settings{Focus=true}; var plain=Lighting.Calculate(person,eye,Vector3.UnitY,three);
+    float open=Wall(plain,l=>LampBeam.For(plain,l,three));
+    float keyOnly=Wall(plain,l=>l.Role=="Key"?new(LampBeam.Spot,20,1):LampBeam.For(plain,l,three));
+    Check(keyOnly>open*.6f,"narrowing only the key leaves most of the light on a wall behind the character");
+    foreach(var style in Enum.GetValues<Style>()) foreach(var framing in Enum.GetValues<Framing>()) {
+        var set=focus with {Style=style,Framing=framing,Elevation=Lighting.Recipe(style).Elevation}; var rig=Lighting.Calculate(person,eye,Vector3.UnitY,set);
+        float before=Wall(rig,l=>LampBeam.For(rig,l,set with {Focus=false})), after=Wall(rig,l=>LampBeam.For(rig,l,set));
+        Check(after<=before*.7f || before<1e-3f,$"focus keeps light off the wall: {style} {framing} {after/before:0.00}");
+        // The target and the head stay lit exactly as before by every lamp.
+        Check(rig.Lamps.All(l=>new[]{rig.Target,person.Head}.All(p=>{var n=-Vector3.Normalize(p-l.Position);
+            return MathF.Abs(Lit(rig,l,LampBeam.For(rig,l,set),p,n)-Lit(rig,l,new(LampBeam.Point,90,1),p,n))<1e-6f;})),$"focus leaves the head lit: {style} {framing}");
+        Check(rig.Lamps.All(l=>LampBeam.For(rig,l,set) is {Type:LampBeam.Spot,Angle:>0,Smoothing:>0} b && b.Cone<=LampBeam.MaxWidth+.01f),"focused beams stay in the game's limits");
+    }
+    var point=new LampBeam(LampBeam.Point,90,1); var beam=new LampBeam(LampBeam.Spot,37.5f,12.5f); var hand=new LampBeam(LampBeam.Spot,12,3);
+    Check(LampBeam.Resolve(null,hand,point,false)==(point,point) && LampBeam.Resolve(point,point,beam,true)==(beam,beam),"switching focus on turns every light into a beam");
+    Check(LampBeam.Resolve(point,hand,point,false)==(hand,point) && LampBeam.Resolve(beam,hand,beam with {Angle=37.6f},false)==(hand,beam),"a type or cone set by hand survives updates");
+    Check(LampBeam.Resolve(point,hand,beam,true).Use==beam && LampBeam.Resolve(beam,beam,point,true).Use==point,"changing the focus settings replaces it");
+    bool refused=false; try { new Settings{BeamWidth=float.NaN}.Validate(); } catch(ArgumentException) { refused=true; }
+    Check(refused && !System.Text.Json.JsonSerializer.Deserialize<Settings>("{}")!.Focus,"a bad width is refused and older presets keep their look");
 }
 Near(LightColorEncoding.ToEngine(Vector3.One),new Vector3(6),"Brio white requires engine RGB six");
 Near(LightColorEncoding.ToEngine(new Vector3(1,.5f,.25f)),new Vector3(6,1.5f,.375f),"Brio channel conversion squares each component");

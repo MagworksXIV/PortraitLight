@@ -1,12 +1,16 @@
-# Portrait Light 0.4.0-rc17
+# Portrait Light 0.4.0-rc18
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-24. **The changes in this version and the fixes from rc16, rc15 and rc11 have not been tested in
-game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc16 is on the releases page.
+Release candidate, prepared 2026-12-24. **The changes in this version and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
+game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc17 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Portrait lights can be moved by hand (new in rc17).** The first move or turn threw a light to where the camera had been,
+- **Focus on the character (new in rc18).** Narrowing one portrait light often left a wall lit, because the other lights still
+  shone in every direction, the rim light from right beside the wall. This switch in the Portrait Light tab turns all of them
+  into beams aimed at the character, with one **Beam width** slider. It is off by default, and a light with a texture keeps its
+  own width. Details: docs/FOCUS-0.4.0-rc18.md.
+- **Portrait lights can be moved by hand (rc17).** The first move or turn threw a light to where the camera had been,
   also with **Live follow** off, and Ctrl+Z did nothing. Lights now move from where they are. A light you move or change by hand
   stays that way with Live follow on; **Recalculate**, or a setting that places the lights such as Style or Distance, puts it
   back, and so does the undo button beside it. Details: docs/LAMP-MOVE-0.4.0-rc17.md.
@@ -108,5 +112,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc17.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc18.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

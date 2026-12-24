@@ -5,9 +5,10 @@ using System.Numerics;
 namespace PortraitLight.Core;
 
 /// <summary>Everything the rig last gave a lamp. Where the lamp differs from it, it was edited by hand.</summary>
-public sealed record LampGiven(string Role, LampLook Look, LampPlace Place, LampFinish Finish)
+public sealed record LampGiven(string Role, LampLook Look, LampPlace Place, LampFinish Finish, LampBeam Beam)
 {
-    public bool Matches(LampLook look, LampPlace place, LampFinish finish) => Look.Matches(look) && Place.Matches(place) && Finish == finish;
+    public bool Matches(LampLook look, LampPlace place, LampFinish finish, LampBeam beam)
+        => Look.Matches(look) && Place.Matches(place) && Finish == finish && Beam.Matches(beam);
 }
 
 /// <summary>

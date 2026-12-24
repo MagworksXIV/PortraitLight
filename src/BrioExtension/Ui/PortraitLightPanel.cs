@@ -228,6 +228,9 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             model.SettingsChanged(false);
         }
 
+        Toggle("Focus on the character", "Narrow beams that keep light off walls and the background", settings.Focus, v => settings.Focus = v);
+        if(settings.Focus)
+            Slider("Beam width", settings.BeamWidth, LampBeam.MinWidth, LampBeam.MaxWidth, "0°", v => settings.BeamWidth = v);
         Toggle("Mirror left and right", null, settings.Mirror, v => settings.Mirror = v);
         Toggle("Character shadows", "Experimental; depends on the game's renderer", settings.CharacterShadows, v => settings.CharacterShadows = v);
         Gw.EndSection();
@@ -337,7 +340,8 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         if(model.Rig is { Lamps.Length: > 0 } rig)
             Diagram(rig);
         Note("You can move or change a light by hand, and it stays that way, also with Live follow. Recalculate, and settings that place the lights such as Style and Distance, put moved lights back.");
-        Note("Point lights shine in every direction, also onto walls. To narrow one, edit it and choose Spot. Not sure which light hits a wall? Switch them off one at a time.");
+        if(!model.Settings.Focus)
+            Note("Light on a wall? Much of it often comes from the rim light, which stands behind the character. Focus on the character narrows every light at once.");
         Gw.EndSection();
     }
 
