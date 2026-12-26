@@ -75,7 +75,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private float viewportAspect=16f/9;
     private bool showSampleGuides;
     private ColorSampleMask? sampleMask;
-    private string colorStatus="Enable Auto Color, then sample the scene.";
+    private string colorStatus="Not sampled yet.";
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
     public PortraitLightService(IDalamudPluginInterface pi, IFramework framework,
@@ -118,12 +118,12 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             var completed=colorTask; colorTask=null;
             try {
                 var result=completed.GetAwaiter().GetResult();
-                if(pendingGeneration==colorGeneration && settings.AutoColor && ReferenceEquals(pendingSubject,subject) && pendingManual==manual) {
+                if(pendingGeneration==colorGeneration && RearLights.NeedsSample(settings) && ReferenceEquals(pendingSubject,subject) && pendingManual==manual) {
                     palette=result;paletteSubject=subject;paletteManual=manual;
                     colorStatus=$"Sampled {result.CharacterSamples} character and {result.BackgroundSamples} background pixels. Palette locked until resampled.";
                     Apply(false,true);
                 }
-            } catch(Exception ex) {follow=false;colorStatus="Scene sampling failed: "+ex.Message;}
+            } catch(Exception ex) {follow=false;colorStatus="Scene sampling failed: "+ex.Message;if(pendingGeneration==colorGeneration) UseFixedRear();}
         }
         if(palette!=null && (!ReferenceEquals(paletteSubject,subject) || paletteManual!=manual)) {palette=null;colorGeneration++;}
         // Check managed entity membership before touching an actor or light that may have been deleted.
@@ -191,17 +191,26 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         if (camera == null || !Matrix4x4.Invert(camera->GetViewMatrix(),out var inverse)) throw new InvalidOperationException("Active camera is unavailable.");
         // Only on Auto Light: pick the side that shows the pattern, or keeps the key off the nose. Mirror still switches it afterwards.
         if(select && Lighting.AutoMirror(scenes[0],inverse.Translation,settings) is bool side) settings.Mirror=side;
-        var rig=GroupLighting.Calculate(scenes,inverse.Translation,Vector3.TransformNormal(Vector3.UnitY,inverse),settings);
-        if(settings.AutoColor)
+        var used=settings;
+        if(RearLights.NeedsSample(settings))
         {
             if(palette==null || !ReferenceEquals(paletteSubject,subject) || paletteManual!=manual)
             { BeginColorSample(scenes,camera->GetViewMatrix()*camera->GetProjectionMatrix(),inverse);return; }
-            rig=AutoColor.Apply(rig,palette,settings.AutoColorStrength);
+            used=RearLights.WithScene(settings,palette);
         }
+        var rig=GroupLighting.Calculate(scenes,inverse.Translation,Vector3.TransformNormal(Vector3.UnitY,inverse),used);
+        if(settings.AutoColor) rig=AutoColor.Apply(rig,palette!,settings.AutoColorStrength);
         if (snapshot) Snapshot();
         ApplyRig(rig);
         lastRig=rig;
         status=$"{(manual ? "Manual target" : groupMode?$"Group ({scenes.Length} actors)":subject!.FriendlyName)}: {settings.Style}. Adjust while viewing the actual shadows.";
+    }
+    // Without a sample there would be no lights at all, so Double rim falls back to its own two colors.
+    private void UseFixedRear()
+    {
+        if(settings.AutoColor || !RearLights.FromScene(settings)) return;
+        settings.RearFromScene=false;
+        Run(()=>{Apply(false,true);status="Could not read colors from the scene, so the rear lights use fixed colors. "+colorStatus;});
     }
     private void BeginColorSample(Subject[] scenes,Matrix4x4 viewProjection,Matrix4x4 inverse)
     {
@@ -244,7 +253,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         }
         if(segments.Count==0) foreach(var scene in scenes) Add(scene.Head,scene.Body,scene.Size*.05f);
         sampleMask=new(null,segments.ToArray(),viewportAspect);
-        if(!sampleMask.IsUsable || mainViewport==0) {colorStatus="No visible body segments. Check the sampling guides and framing.";return;}
+        if(!sampleMask.IsUsable || mainViewport==0) {colorStatus="No visible body segments. Check the sampling guides and framing.";UseFixedRear();return;}
         pendingGeneration=++colorGeneration;
         pendingSubject=subject;pendingManual=manual;
         colorStatus="Sampling character and background from the game frame…";
@@ -439,7 +448,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
 
             lampEntities=owned.Where(x=>entities.TransformableEntities.Contains(x)).ToArray();
             Lamps=lampEntities.Select(ReadLamp).ToArray();
-            if(settings.AutoColor && showSampleGuides) DrawSampleGuides();
+            if(RearLights.NeedsSample(settings) && showSampleGuides) DrawSampleGuides();
         }
         catch(Exception ex) {status=ex.Message;follow=false;}
     }

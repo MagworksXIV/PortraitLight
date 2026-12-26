@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace PortraitLight.Core;
 
-public enum Style { ThreePoint, Rembrandt, Loop, Butterfly, Clamshell, Split, Rim, HighKey, LowKey, Cinematic, NeonCyberpunk, BlackAndAmber }
+public enum Style { ThreePoint, Rembrandt, Loop, Butterfly, Clamshell, Split, Rim, HighKey, LowKey, Cinematic, NeonCyberpunk, BlackAndAmber, DoubleRim }
 public enum ColorMode { SeparateFromBackground, MatchScene }
 public enum LightFalloff { Linear, Quadratic, Cubic }
 public enum Alignment { Camera, Subject, World }
@@ -29,6 +29,10 @@ public sealed record Settings
     // Aim every light at the character as a beam, so it stays off walls. Off keeps the look of older presets.
     public bool Focus { get; set; }
     public float BeamWidth { get; set; } = 50;
+    // Double rim: the rear lights take their colors from the picture, or these two as 0xRRGGBB, left and right as seen.
+    public bool RearFromScene { get; set; } = true;
+    public uint RearLeft { get; set; } = RearLights.Pairs[0].Left;
+    public uint RearRight { get; set; } = RearLights.Pairs[0].Right;
     public void Validate()
     {
         if (!Enum.IsDefined(Style) || !Enum.IsDefined(Alignment) || !Enum.IsDefined(Framing) || !Enum.IsDefined(ColorMode))
@@ -39,6 +43,7 @@ public sealed record Settings
             Elevation is < -30 or > 80 || Math.Abs(Warmth) > 1 || Math.Abs(Tint) > 1 || AutoColorStrength is < 0 or > 1 ||
             BeamWidth is < LampBeam.MinWidth or > LampBeam.MaxWidth)
             throw new ArgumentException("Preset values exceed supported limits.");
+        if (RearLeft > 0xFFFFFF || RearRight > 0xFFFFFF) throw new ArgumentException("Preset contains an invalid color.");
     }
 }
 public sealed record Subject(Vector3 Head, Quaternion Rotation, Vector3 Body, float Size)
@@ -115,7 +120,7 @@ public static class Lighting
         return MathF.Abs(yaw) < 10 ? null : pattern ? yaw > 0 : yaw < 0;
     }
     // One readable name per Style, in enum order.
-    public static readonly string[] StyleNames = ["Three-point", "Rembrandt", "Loop", "Butterfly", "Clamshell", "Split", "Rim light", "High key", "Low key", "Cinematic", "Neon cyberpunk", "Black & amber"];
+    public static readonly string[] StyleNames = ["Three-point", "Rembrandt", "Loop", "Butterfly", "Clamshell", "Split", "Rim light", "High key", "Low key", "Cinematic", "Neon cyberpunk", "Black & amber", "Double rim"];
     public static readonly string[] Descriptions = [
         "Key lights the face; fill sits in front on the other side and colors the key's shadows; rim behind the key side separates the silhouette.",
         "Side key that follows the face, so the nose shadow leaves a triangle of light on the far cheek. Strong ambient light can hide it.",
@@ -128,7 +133,8 @@ public static class Lighting
         "Restrained fill preserves shadow contrast; ambient may need manual adjustment.",
         "Warm key and cool rim create complementary color separation.",
         "Gposingway-inspired neon: left face light, lower right counterlight, high rear highlight, vivid colors and short cubic falloff.",
-        "Gposingway-inspired Black & Amber: dim neutral face key, amber side/rear rim and deeper orange-red counterlight."
+        "Gposingway-inspired Black & Amber: dim neutral face key, amber side/rear rim and deeper orange-red counterlight.",
+        "Dim face light and a strong light behind each shoulder, so both edges of the character glow. Works best at night or against a dark background."
     ];
     public static Vector3 Unit(Vector3 value, Vector3 fallback) => value.LengthSquared() > 1e-8f ? Vector3.Normalize(value) : fallback;
     public static Rig Calculate(Subject subject, Vector3 camera, Vector3 cameraUp, Settings s)
@@ -183,6 +189,17 @@ public static class Lighting
                 Position=s.Style==Style.BlackAndAmber?target+(l.Position-target)*(l.Role=="Key"?.55f:l.Role=="Rim"?1.2f:1.05f):l.Position,
                 Falloff=LightFalloff.Cubic,Range=Math.Max(2,distance*1.8f)
             }).ToArray());
+        }
+        if(s.Style == Style.DoubleRim)
+        {
+            Add("Key", 25, s.Elevation, .3f);
+            Add("Fill", -35, 0, s.Fill * .3f);
+            // Left and right as the camera sees them, whatever the lights are placed around, so they match the background.
+            float seen = Vector3.Dot(right, Vector3.Cross(up, camera - subject.Head)) < 0 ? -side : side;
+            Vector3 left = RearLights.ToColor(s.RearLeft), other = RearLights.ToColor(s.RearRight);
+            Add(RearLights.LeftRole, -122 * seen, 20, s.Rim * 3.5f * RearLights.Balance(left), left);
+            Add(RearLights.RightRole, 122 * seen, 20, s.Rim * 3.5f * RearLights.Balance(other), other);
+            return new(target, front, up, lamps.ToArray());
         }
         var keyAngle = s.Style switch { Style.Rembrandt => 50f, Style.Loop => 30f, Style.Split => 90f,
             Style.Butterfly or Style.Clamshell => 0f, Style.LowKey => 60f, _ => 40f };

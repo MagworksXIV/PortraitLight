@@ -9,7 +9,12 @@ public readonly record struct ColorRegion(float Left, float Top, float Right, fl
     public bool Contains(float x,float y,float margin=0) => x>=Left-margin && x<=Right+margin && y>=Top-margin && y<=Bottom+margin;
     public bool IsUsable => float.IsFinite(Left+Top+Right+Bottom) && Left>=0 && Top>=0 && Right<=1 && Bottom<=1 && Right-Left>=.025f && Bottom-Top>=.025f;
 }
-public sealed record ScenePalette(Vector3 Character,Vector3 Background,Vector3 Key,Vector3 Fill,Vector3 Rim,int CharacterSamples,int BackgroundSamples);
+public sealed record ScenePalette(Vector3 Character,Vector3 Background,Vector3 Key,Vector3 Fill,Vector3 Rim,int CharacterSamples,int BackgroundSamples)
+{
+    // What glows on each side of the character, for the two rear lights of Double rim.
+    public Vector3 Left { get; init; } = Vector3.One;
+    public Vector3 Right { get; init; } = Vector3.One;
+}
 
 public static class AutoColor
 {
@@ -48,7 +53,7 @@ public static class AutoColor
         if(!subject.IsUsable) throw new ArgumentException("Character region is outside the frame or too small. Reframe and sample again.");
         if(width<16 || height<16 || pitch<(long)width*4 || (long)(height-1)*pitch+(long)width*4>rgba.Length)
             throw new ArgumentException("Invalid RGBA capture dimensions or row pitch.");
-        var character=new List<Vector3>();var background=new List<Vector3>();
+        var character=new List<Vector3>();var background=new List<Vector3>();var across=new List<(Vector3,float)>();
         int step=Math.Max(1,Math.Min(width,height)/120);
         for(int y=0;y<height;y+=step) for(int x=0;x<width;x+=step)
         {
@@ -58,7 +63,7 @@ public static class AutoColor
             if(luminance<.025f || luminance>.96f) continue;
             float u=(x+.5f)/width,v=(y+.5f)/height;
             if(subject.Contains(u,v)) character.Add(c);
-            else if(!subject.Contains(u,v,.04f)) background.Add(c);
+            else if(!subject.Contains(u,v,.04f)) {background.Add(c);across.Add((c,u));}
         }
         if(character.Count<24 || background.Count<48) throw new ArgumentException($"Scene samples: character {character.Count}, background {background.Count} (need 24 / 48). Check sampling guides, native UI and framing.");
         var ch=Dominant(character);var bg=Dominant(background);
@@ -75,6 +80,8 @@ public static class AutoColor
         // A neutral key protects skin and garment color; restrained fill follows the surroundings.
         Vector3 key=Vector3.Lerp(Vector3.One,fill,.18f);
         var palette=new ScenePalette(ch,bg,key,fill,Hsv(bestHue,Chroma(bg)<.055f && Chroma(ch)<.055f?.16f:.52f),character.Count,background.Count);
+        var (left,right)=RearLights.Pick(across,subject.Center);
+        palette=palette with {Left=left,Right=right};
         return ForMode(palette,mode);
     }
     public static ScenePalette ForMode(ScenePalette palette,ColorMode mode)
@@ -92,6 +99,8 @@ public static class AutoColor
     public static Rig Apply(Rig rig,ScenePalette palette,float strength)
     {
         if(!float.IsFinite(strength) || strength is <0 or >1) throw new ArgumentException("Auto Color strength must be between zero and one.");
-        return rig with {Lamps=rig.Lamps.Select(l=>l with {Color=Vector3.Lerp(l.Color,l.Role switch {"Key"=>palette.Key,"Fill"=>palette.Fill,_=>palette.Rim},strength)}).ToArray()};
+        return rig with {Lamps=rig.Lamps.Select(l=>l with {Color=Vector3.Lerp(l.Color,l.Role switch {"Key"=>palette.Key,"Fill"=>palette.Fill,
+            // These have their own colors.
+            RearLights.LeftRole or RearLights.RightRole=>l.Color,_=>palette.Rim},strength)}).ToArray()};
     }
 }

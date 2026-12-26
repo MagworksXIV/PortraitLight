@@ -16,7 +16,7 @@ foreach(float size in new[]{.45f,1.8f,4f})
 {
     var s=new Settings{Style=style,Alignment=alignment,Framing=framing};
     var rig=Lighting.Calculate(subject with {Size=size},camera,Vector3.UnitY,s);
-    Check(rig.Lamps.Length is >=2 and <=3,"lamp budget");
+    Check(rig.Lamps.Length==(style==Style.DoubleRim?4:3)||style==Style.Rim&&rig.Lamps.Length==2,"lamp budget");
     foreach(var l in rig.Lamps) Check(float.IsFinite(l.Position.Length()+l.Intensity+l.Range)&&l.Range>0,"finite lamp");
     var shift=new Vector3(32,-18,5);
     var moved=Lighting.Calculate(subject with {Head=subject.Head+shift,Body=subject.Body+shift,Size=size},camera+shift,Vector3.UnitY,s);
@@ -53,7 +53,7 @@ foreach(var tilt in new[]{0f,.35f,-.35f})
         var rig=Lighting.Calculate(actor,actor.Head+faceFront*4,faceUp,new Settings{Style=style,Alignment=alignment,Elevation=Lighting.DefaultElevation(style)});
         Vector3 Offset(string role)=>Vector3.Normalize(rig.Lamps.Single(l=>l.Role==role).Position-rig.Target);
         var fill=Offset("Fill");
-        if(style is Style.NeonCyberpunk or Style.BlackAndAmber) continue; // Authored recipes use a side counterlight.
+        if(style is Style.NeonCyberpunk or Style.BlackAndAmber or Style.DoubleRim) continue; // Checked on its own. Authored recipes use a side counterlight.
         Check(Vector3.Dot(fill,faceFront)>.6f,"fill is in front of the face");
         Check(Vector3.Dot(Offset("Rim"),faceFront)<-.5f&&Vector3.Dot(Offset("Rim"),faceUp)>.2f,"rim is behind and above");
         if(style==Style.Rim) continue;
@@ -252,6 +252,62 @@ Check(autoSettings.AutoColor&&autoSettings.AutoColorStrength==.6f,"auto color pr
     bool refused=false; try { new Settings{BeamWidth=float.NaN}.Validate(); } catch(ArgumentException) { refused=true; }
     Check(refused && !System.Text.Json.JsonSerializer.Deserialize<Settings>("{}")!.Focus,"a bad width is refused and older presets keep their look");
 }
+{
+    // Double rim: a dim face light and a strong light behind each shoulder.
+    foreach(var alignment in Enum.GetValues<Alignment>()) foreach(var framing in Enum.GetValues<Framing>()) foreach(bool mirror in new[]{false,true})
+    foreach(float around in new[]{0f,.8f,2.6f,-1.9f}) foreach(float turn in new[]{0f,1.4f,3f}) {
+        var person=subject with {Rotation=Quaternion.CreateFromAxisAngle(Vector3.UnitY,turn)};
+        var eye=person.Head+4*new Vector3(MathF.Sin(around),0,MathF.Cos(around));
+        var set=new Settings{Style=Style.DoubleRim,Alignment=alignment,Framing=framing,Mirror=mirror,RearLeft=0xFF0000,RearRight=0x0000FF};
+        var rig=Lighting.Calculate(person,eye,Vector3.UnitY,set); var seenRight=Vector3.Normalize(Vector3.Cross(Vector3.UnitY,eye-person.Head));
+        Lamp L(string role)=>rig.Lamps.Single(l=>l.Role==role);
+        var left=L(RearLights.LeftRole); var right=L(RearLights.RightRole);
+        Near(left.Color,Vector3.UnitX,"left rim has the left color"); Near(right.Color,Vector3.UnitZ,"right rim has the right color");
+        Check(Vector3.Dot(left.Position-right.Position,seenRight)<0,"left rim is on the left of the picture, whatever the placement");
+        Check(new[]{left,right}.All(l=>Vector3.Dot(Vector3.Normalize(l.Position-rig.Target),rig.Front)<-.4f&&l.Position.Y>rig.Target.Y),"rear lights are behind and above");
+        Check(Vector3.Dot(L("Key").Position-rig.Target,rig.Front)>0 && L("Key").Intensity<left.Intensity*.3f && L("Fill").Intensity<L("Key").Intensity,"the face light is dimmer than the rear lights");
+        if(alignment==Alignment.Camera) Check(new[]{left,right}.All(l=>MathF.Abs(Vector3.Dot(l.Position-rig.Target,seenRight))>.5f*Vector3.Distance(l.Position,rig.Target)),"each edge gets its own light");
+    }
+    Check(Lighting.StyleNames.Length==Enum.GetValues<Style>().Length && Lighting.Descriptions.Length==Lighting.StyleNames.Length && (int)Style.DoubleRim==12,"every style has a name and older presets keep their numbers");
+    foreach(var pair in RearLights.Pairs) {
+        Check(RearLights.ToRgb(RearLights.ToColor(pair.Left))==pair.Left && RearLights.ToRgb(RearLights.ToColor(pair.Right))==pair.Right,"rear colors survive the round trip");
+        var set=new Settings{Style=Style.DoubleRim,RearFromScene=false,RearLeft=pair.Right,RearRight=pair.Left};
+        Check(RearLights.Pairs[RearLights.PairOf(set)]==pair && JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(set))==set,"a swapped pair is recognized and saved");
+        Check(!RearLights.NeedsSample(set) && RearLights.NeedsSample(set with {RearFromScene=true}) && !RearLights.NeedsSample(set with {RearFromScene=true,Style=Style.Rim}),"only scene colors need a sample");
+    }
+    Check(RearLights.PairOf(new(){RearLeft=0x123456})==-1,"colors picked by hand are no pair");
+    bool refused=false; try { new Settings{RearLeft=0x1000000}.Validate(); } catch(ArgumentException) { refused=true; } Check(refused,"a bad color is refused");
+    static float Light(Vector3 c)=>Vector3.Dot(c*c,new(.2126f,.7152f,.0722f))*MathF.Pow(RearLights.Balance(c),2);
+    foreach(var pair in RearLights.Pairs) { float a=Light(RearLights.ToColor(pair.Left)),b=Light(RearLights.ToColor(pair.Right)); Check(MathF.Max(a,b)/MathF.Min(a,b)<2.6f,$"the two sides of {pair.Name} look about as strong"); }
+
+    // Dark walls with small lamps, one kind on each side.
+    static (Vector3,Vector3) Scene(Vector3 wall,Vector3 left,Vector3 right,Vector3? extra=null) {
+        var list=new List<(Vector3,float)>();
+        for(int i=0;i<4000;i++) { float u=(i%100+.5f)/100; bool lamp=i%17==0; list.Add((lamp?(extra is {} e&&u>.5f&&i%34==0?e:u<.5f?left:right):wall,u)); }
+        return RearLights.Pick(list,.5f);
+    }
+    var wallColor=new Vector3(.09f,.06f,.12f); var amber=new Vector3(1,.6f,.2f); var blue=new Vector3(.2f,.5f,.95f); var pink=new Vector3(.95f,.3f,.7f);
+    foreach(var (a,b) in new[]{(amber,blue),(blue,amber),(pink,blue),(amber,pink)}) {
+        var (l,r)=Scene(wallColor,a,b);
+        Check(AutoColor.HueDistance(AutoColor.Hue(l),AutoColor.Hue(a))<.05f && AutoColor.HueDistance(AutoColor.Hue(r),AutoColor.Hue(b))<.05f,"each rear light takes the lamps on its side, not the dark wall");
+        Check(MathF.Max(l.X,MathF.Max(l.Y,l.Z))==1 && MathF.Max(r.X,MathF.Max(r.Y,r.Z))==1,"scene colors come at full brightness");
+    }
+    var (one,two)=Scene(wallColor,amber,amber,new(.5f,.3f,1));
+    Check(AutoColor.HueDistance(AutoColor.Hue(one),AutoColor.Hue(amber))<.05f && AutoColor.HueDistance(AutoColor.Hue(two),AutoColor.Hue(new(.5f,.3f,1)))<.06f,"a clear second color goes to its own side");
+    var (same,also)=Scene(wallColor*.5f,amber,amber);
+    Check(AutoColor.HueDistance(AutoColor.Hue(same),AutoColor.Hue(also))<.03f,"one color on both sides stays one color");
+    var (gray,grey)=Scene(new(.3f),new(.8f),new(.7f));
+    Check(new[]{gray,grey}.All(c=>MathF.Min(c.X,MathF.Min(c.Y,c.Z))>.85f),"a colorless scene gives white rear lights");
+    var (only,copy)=RearLights.Pick([(amber,.1f),(amber,.2f)],.5f); Near(only,copy,"a side without background copies the other");
+    Near(RearLights.Pick([],.5f).Left,Vector3.One,"no background gives white");
+    Check(new ColorSampleMask(null,[]).Center==.5f && new ColorSampleMask(new ColorRegion(.8f,.1f,1,.9f),[]).Center==.8f && Math.Abs(new ColorSampleMask(null,[new(new(.3f,.2f),new(.4f,.8f),.05f)]).Center-.35f)<.001f,"the picture is split at the character");
+    var sampled=new ScenePalette(Vector3.One,Vector3.One,Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ,99,99){Left=Vector3.UnitX,Right=Vector3.UnitZ};
+    var scene=new Settings{Style=Style.DoubleRim}; var used=RearLights.WithScene(scene,sampled);
+    Check(used.RearLeft==0xFF0000 && used.RearRight==0x0000FF && RearLights.WithScene(scene with {RearFromScene=false},sampled).RearLeft==scene.RearLeft,"scene colors reach the rear lights only when asked");
+    var painted=AutoColor.Apply(Lighting.Calculate(subject,camera,Vector3.UnitY,used),sampled,1);
+    Near(painted.Lamps.Single(l=>l.Role==RearLights.LeftRole).Color,Vector3.UnitX,"Auto Color leaves the rear lights alone"); Near(painted.Lamps.Single(l=>l.Role=="Fill").Color,Vector3.UnitY,"Auto Color still colors the fill");
+    Check(AutoColor.ForMode(sampled,ColorMode.MatchScene).Left==sampled.Left,"the color aim keeps the rear colors");
+}
 Near(LightColorEncoding.ToEngine(Vector3.One),new Vector3(6),"Brio white requires engine RGB six");
 Near(LightColorEncoding.ToEngine(new Vector3(1,.5f,.25f)),new Vector3(6,1.5f,.375f),"Brio channel conversion squares each component");
 Check(MathF.Round(LightColorEncoding.ToDisplay(Vector3.One).X*255)==104,"reproduces reported 104 channel from old unencoded white");
@@ -331,7 +387,7 @@ foreach(var style in Enum.GetValues<Style>()) foreach(float span in new[]{.5f,3f
     var options=new Settings{Style=style,Framing=Framing.HalfBody};
     var groupRig=GroupLighting.Calculate(members,camera,Vector3.UnitY,options);
     Check(Math.Abs(groupRig.Target.X)<.0001f,"group centered between members");
-    Check(groupRig.Lamps.Length is >=2 and <=3,"group uses bounded shared rig");
+    Check(groupRig.Lamps.Length is >=2 and <=4,"group uses bounded shared rig");
     foreach(var lamp in groupRig.Lamps) foreach(var member in members)
         Check(lamp.Range>=Vector3.Distance(lamp.Position,member.Head),"every member head is within nominal light range");
     var shift=new Vector3(7,-3,12);

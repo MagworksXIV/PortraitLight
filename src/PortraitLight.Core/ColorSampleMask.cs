@@ -9,6 +9,9 @@ public sealed record ColorSampleMask(ColorRegion? Rectangle,SampleSegment[] Segm
 {
     public bool IsUsable => float.IsFinite(Aspect)&&Aspect>0 && (Rectangle?.IsUsable==true || Segments.Any(s=>
         float.IsFinite(s.Start.LengthSquared()+s.End.LengthSquared()+s.Radius)&&s.Radius>0));
+    // Where the character stands across the picture, kept away from the borders so both sides have some background.
+    public float Center => Math.Clamp(Rectangle is {} r ? (r.Left+r.Right)/2 : Segments.Length==0 ? .5f
+        : Segments.Average(s=>Math.Clamp((s.Start.X+s.End.X)/2,0,1)),.2f,.8f);
     public bool Contains(float u,float v,float margin=0)
     {
         if(Rectangle is {} region) return region.Contains(u,v,margin);

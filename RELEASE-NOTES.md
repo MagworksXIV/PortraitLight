@@ -1,12 +1,16 @@
-# Portrait Light 0.4.0-rc18
+# Portrait Light 0.4.0-rc19
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-24. **The changes in this version and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
-game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc17 is on the releases page.
+Release candidate, prepared 2026-12-26. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
+game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc18 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Focus on the character (new in rc18).** Narrowing one portrait light often left a wall lit, because the other lights still
+- **Double rim style (new in rc19).** A dim light on the face and a strong light behind each shoulder, so both edges of the
+  character glow. Each rear light takes the color that glows most on its side of the background, such as lamps or signs, or
+  you pick one of six pairs or your own two colors. Choosing the style turns on Focus on the character. It works best at
+  night or against a dark background. Details: docs/DOUBLE-RIM-0.4.0-rc19.md.
+- **Focus on the character (rc18).** Narrowing one portrait light often left a wall lit, because the other lights still
   shone in every direction, the rim light from right beside the wall. This switch in the Portrait Light tab turns all of them
   into beams aimed at the character, with one **Beam width** slider. It is off by default, and a light with a texture keeps its
   own width. Details: docs/FOCUS-0.4.0-rc18.md.
@@ -112,5 +116,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc18.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc19.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

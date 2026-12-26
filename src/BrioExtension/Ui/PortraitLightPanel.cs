@@ -87,6 +87,8 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private static readonly string[] Placements = ["Around the camera", "Around the character", "Fixed in the world"];
     private static readonly string[] ColorModes = ["Stand out from background", "Match the scene"];
 
+    private static readonly string[] RearChoices = ["From the scene", .. RearLights.Pairs.Select(x => x.Name), "My own colors"];
+
     private string _presetName = "My portrait";
     private int _preset;
     private float _footerHeight;
@@ -199,6 +201,9 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             if(settings.Elevation == Lighting.DefaultElevation(settings.Style))
                 settings.Elevation = Lighting.DefaultElevation((Style)style);
             settings.Style = (Style)style;
+            // Two lights behind the character would flood the background without it.
+            if(settings.Style == Style.DoubleRim)
+                settings.Focus = true;
             model.SettingsChanged(false);
         }
         Gw.EndRow();
@@ -212,6 +217,9 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
                 settings = model.Settings;
             }
         }
+
+        if(settings.Style == Style.DoubleRim)
+            DrawRearLights(settings);
 
         if(Lighting.IsFacePattern(settings.Style))
             Note("The key follows the face and casts character shadows, because the nose shadow draws the pattern."
@@ -231,9 +239,66 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         Toggle("Focus on the character", "Narrow beams that keep light off walls and the background", settings.Focus, v => settings.Focus = v);
         if(settings.Focus)
             Slider("Beam width", settings.BeamWidth, LampBeam.MinWidth, LampBeam.MaxWidth, "0°", v => settings.BeamWidth = v);
-        Toggle("Mirror left and right", null, settings.Mirror, v => settings.Mirror = v);
+        Toggle("Mirror left and right", settings.Style == Style.DoubleRim ? "Moves the face light; the rear colors stay on their side" : null, settings.Mirror, v => settings.Mirror = v);
         Toggle("Character shadows", "Experimental; depends on the game's renderer", settings.CharacterShadows, v => settings.CharacterShadows = v);
         Gw.EndSection();
+    }
+
+    private void DrawRearLights(Settings s)
+    {
+        // The last entry only shows up once the colors match none of the pairs.
+        int pair = RearLights.PairOf(s), choice = s.RearFromScene ? 0 : pair < 0 ? RearChoices.Length - 1 : pair + 1;
+        Gw.BeginRow("Rear colors"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref choice, RearChoices.AsSpan(0, s.RearFromScene || pair >= 0 ? RearChoices.Length - 1 : RearChoices.Length)) && choice <= RearLights.Pairs.Length)
+        {
+            s.RearFromScene = choice == 0;
+            if(choice > 0)
+                (s.RearLeft, s.RearRight) = (RearLights.Pairs[choice - 1].Left, RearLights.Pairs[choice - 1].Right);
+            model.SettingsChanged(false);
+        }
+        Gw.EndRow();
+
+        if(s.RearFromScene)
+        {
+            if(model.Palette is { } palette)
+            {
+                Gw.BeginRow("Found left and right"u8);
+                float line = ImGui.GetCursorScreenPos().Y;
+                Swatch("Left", palette.Left); NextInRow(line);
+                Swatch("Right", palette.Right);
+                Gw.EndRow();
+            }
+            if(Gw.Button("Sample the scene again"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+                model.SampleColors();
+            Note("Each rear light takes the strongest glow on its side of the picture. The colors stay fixed until you sample again. " + model.ColorStatus);
+            return;
+        }
+
+        RearColor("Left color", s.RearLeft, v => s.RearLeft = v);
+        RearColor("Right color", s.RearRight, v => s.RearRight = v);
+        if(s.RearLeft != s.RearRight && Gw.Button("Swap left and right colors"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+        {
+            (s.RearLeft, s.RearRight) = (s.RearRight, s.RearLeft);
+            model.SettingsChanged(false);
+        }
+    }
+
+    private void RearColor(string title, uint rgb, Action<uint> set)
+    {
+        ImGui.PushID(title);
+        Gw.BeginRow(title);
+        ImGui.SetNextItemWidth(_control);
+        var color = new Vector4(RearLights.ToColor(rgb), 1);
+        if(Gw.ColorField(ref color, alpha: false))
+        {
+            set(RearLights.ToRgb(new(color.X, color.Y, color.Z)));
+            model.SettingsChanged(true);
+        }
+        if(Gw.Committed)
+            model.EndDrag();
+        Gw.EndRow();
+        ImGui.PopID();
     }
 
     private void DrawAdjust()
@@ -276,6 +341,8 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
                 model.SettingsChanged(false);
             }
             Gw.EndRow();
+            if(s.Style == Style.DoubleRim)
+                Note("Colors the face light and the fill. The rear lights have their own colors under Lighting.");
             Slider("Strength", s.AutoColorStrength, 0, 1, "0.00", v => s.AutoColorStrength = v);
 
             if(model.Palette is { } palette)

@@ -54,6 +54,16 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 - Settings: switch through several looks, change Glass tint, turn glass off, choose Brio Dark, then Eorzea. Restart and check the choice is kept.
 - Compare frame rate with the Brio windows open and closed. Change Dalamud's UI scale, resize the game window, and disable and enable the plugin: no crash and no errors.
 
+## Double rim (0.4.0-rc19)
+
+- At night, with lamps or signs well behind the character: pick **Double rim**, then Auto Light. Four lights appear, Focus turns on, both edges glow and the face is dim but readable.
+- **From the scene**: the left and right colors fit what glows on each side. Turn the camera, **Sample the scene again**: they change.
+- Pick a pair, change one color, swap them: the lights follow, also with Live follow on. Undo works.
+- Walk the camera around the character with Live follow on: the left color stays on the left of the picture.
+- Fill the picture with the character so there is no background: the lights still appear, in fixed colors, and the status line says why.
+- Switch to Three-point and back: one rim light, then two, without leftovers.
+- Save and load a preset; presets from rc18 still look the same.
+
 ## Keeping light off walls (0.4.0-rc18)
 
 - Stand a character 1 to 2 m in front of a dark wall, Auto Light, turn on **Focus on the character**: the wall gets clearly darker, the character looks the same.

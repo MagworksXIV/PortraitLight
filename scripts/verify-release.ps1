@@ -1,4 +1,4 @@
-param([string]$ReleaseName='0.4.0-rc18',[string]$ReleaseDirectory)
+param([string]$ReleaseName='0.4.0-rc19',[string]$ReleaseDirectory)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression
 if(!$ReleaseDirectory){$ReleaseDirectory=Join-Path (Split-Path $PSScriptRoot) "dist/$ReleaseName"}
