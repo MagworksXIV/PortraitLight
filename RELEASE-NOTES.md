@@ -1,12 +1,23 @@
-# Portrait Light 0.4.0-rc19
+# Portrait Light 0.4.0-rc20
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-26. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
-game.** Placing and repeating spell effects worked in game in rc13. If something misbehaves, 0.4.0-rc18 is on the releases page.
+game.** Placing and repeating spell effects worked in game in rc13, and Double rim with fixed colors placed its lights in rc19. If something misbehaves, 0.4.0-rc19 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Double rim style (new in rc19).** A dim light on the face and a strong light behind each shoulder, so both edges of the
+- **Backgrounds (new in rc20).** The Portrait Light tab can place scenery made of the game's own furniture behind the
+  character: curtain and string lights, string lights, hedge and string lights, flower wall, neon wall or photo studio. It
+  fills what the camera sees, and **Place it and match the lights** also lights the character in its colors. Distance, size,
+  glow and some wall colors can be changed. Only you see it, and it is gone when you leave GPose. Details:
+  docs/BACKDROPS-0.4.0-rc20.md.
+- **Double rim warms the face (new in rc20).** The face light was plain white whatever the rear colors were, so Gold still
+  gave pale skin. It now takes on what the two rear colors share; **Color on the face** sets how much.
+- **Auto framing (new in rc20).** Portrait framing left the legs dark in a wider picture. Auto, the new default, lights as much
+  of the body as the picture shows when you click Auto Light or Recalculate. Saved presets keep their own framing.
+- **Objects kept up to date (new in rc20).** After an object was deleted, others could stop updating, so furniture could stay
+  uncolored and a placed effect could stop repeating.
+- **Double rim style (rc19).** A dim light on the face and a strong light behind each shoulder, so both edges of the
   character glow. Each rear light takes the color that glows most on its side of the background, such as lamps or signs, or
   you pick one of six pairs or your own two colors. Choosing the style turns on Focus on the character. It works best at
   night or against a dark background. Details: docs/DOUBLE-RIM-0.4.0-rc19.md.
@@ -116,5 +127,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc19.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc20.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

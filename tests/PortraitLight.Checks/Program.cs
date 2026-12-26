@@ -30,6 +30,52 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
     var rotated=Lighting.Calculate(subject with {Head=Vector3.Transform(subject.Head,q),Rotation=q},Vector3.Transform(camera,q),Vector3.Transform(Vector3.UnitY,q),s);
     for(int i=0;i<original.Lamps.Length;i++) Near(Vector3.Transform(original.Lamps[i].Position,q),rotated.Lamps[i].Position,"tilted / lying rig rotates with scene");
 }
+// Backgrounds of furniture behind the character.
+{
+    Vector3 feet=new(12,3,-7);
+    var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4};
+    foreach(float yaw in new[]{0f,.8f,2.6f,-1.9f}) foreach(float back in new[]{1.2f,3f,7f}) foreach(float high in new[]{.4f,1.4f,2.8f}) foreach(float beside in new[]{0f,.35f,-.35f})
+    for(int set=0;set<Backdrops.Sets.Length;set++) foreach(float distance in new[]{1.5f,3.5f,8f}) foreach(float size in new[]{1f,1.6f})
+    {
+        var spin=Quaternion.CreateFromAxisAngle(Vector3.UnitY,yaw); Vector3 away=Vector3.Transform(-Vector3.UnitZ,spin),right=Vector3.Transform(Vector3.UnitX,spin);
+        var eye=feet-away*back+right*beside*back+Vector3.UnitY*high; var look=Vector3.Normalize(away+Vector3.UnitY*(1.2f-high)*.3f);
+        var s=new BackdropSettings{Distance=distance,Size=size}; s.Choose(set); var view=new BackdropView(feet,eye,look,.7f,.4f); var plan=Backdrops.Plan(view,s);
+        Check(plan.Pieces.Length is >0 and <=40 && plan.Glows.Length is >0 and <=4,"background size");
+        Check(plan.Pieces.All(p=>float.IsFinite(p.Position.Length()+p.Scale.Length()) && p.Scale.X>0 && p.Scale.X<16 && MathF.Abs(p.Rotation.Length()-1)<1e-3f && p.Path.EndsWith(".sgb")),"finite background");
+        Check(plan.Pieces.All(p=>Vector3.Dot(Vector3.Transform(Vector3.UnitZ,p.Rotation),-away)>.98f),"the background faces the camera");
+        Check(plan.Pieces.Where(p=>p.Name!="Studio screen").All(p=>Vector3.Dot(p.Position-feet,away)>.45f),"nothing stands on or before the character");
+        Check(plan.Glows.All(g=>Vector3.Dot(g.Position-feet,away)>.15f),"glows stay behind the character");
+        var wall=plan.Pieces.Where(p=>tileWidth.ContainsKey(p.Name)).ToArray();
+        if(wall.Length>0) {
+            float Across(Vector3 p)=>Vector3.Dot(p-eye,right); float depth=Vector3.Dot(feet+away*distance-eye,away);
+            float left=wall.Min(p=>Across(p.Position)-tileWidth[p.Name]*p.Scale.X/2),end=wall.Max(p=>Across(p.Position)+tileWidth[p.Name]*p.Scale.X/2);
+            Check(left<=-depth*.7f && end>=depth*.7f,"the wall fills the picture");
+            var sorted=wall.OrderBy(p=>Across(p.Position)).ToArray();
+            for(int i=1;i<sorted.Length;i++) Check(Across(sorted[i].Position)-Across(sorted[i-1].Position)<=tileWidth[sorted[i].Name]*sorted[i].Scale.X+1e-3f,"no gaps in the wall");
+            Check(sorted.Length%2==1,"no seam behind the character");
+            Check(wall.All(p=>(p.Color!=null)==(Backdrops.Sets[set].Wall!=null)),"only a wall that can be dyed gets a color");
+        }
+        var shift=new Vector3(30,-8,4); var moved=Backdrops.Plan(view with {Feet=feet+shift,Camera=eye+shift},s);
+        Check(moved.Pieces.Length==plan.Pieces.Length && moved.Pieces.Zip(plan.Pieces).All(z=>Vector3.Distance(z.First.Position-shift,z.Second.Position)<.002f),"the background moves with the scene");
+    }
+    var down=Backdrops.Plan(new(feet,feet+new Vector3(.2f,4,.1f),-Vector3.UnitY,.7f,.4f),new()); Check(down.Pieces.All(p=>float.IsFinite(p.Position.Length())),"looking straight down still works");
+    bool refused=false; try { Backdrops.Plan(new(feet,new(float.NaN,0,0),Vector3.UnitZ,.7f,.4f),new()); } catch(ArgumentException) { refused=true; } Check(refused,"a camera that is not ready is refused");
+    var pick=new BackdropSettings(); pick.Choose(99); Check(pick.Set==Backdrops.Sets.Length-1 && pick.Color==Backdrops.Sets[^1].Wall,"a set brings its wall color");
+    var match=Backdrops.Match(new Settings{Brightness=1.7f,AutoColor=true},4); match.Validate();
+    Check(match.Style==Style.DoubleRim && match.Focus && !match.AutoColor && !RearLights.NeedsSample(match) && match.RearLeft==0xFF4FA8 && match.Brightness==1.7f,"matching the lights keeps the other settings");
+
+    // The face takes on what the two rear colors share.
+    var gold=RearLights.Face(new(){RearLeft=0xFFB347,RearRight=0xFFB347}); var cross=RearLights.Face(new(){RearLeft=0xFF8A2E,RearRight=0x3D8CFF}); var none=RearLights.Face(new(){RearLeft=0xFFB347,RearRight=0xFFB347,FaceColor=0});
+    Check(gold.Color.X>.99f && gold.Color.Y is >.7f and <.85f && gold.Color.Z is >.4f and <.6f && gold.Lift is >1 and <=1.5f,"gold rear lights warm the face");
+    Check(MathF.Min(cross.Color.X,MathF.Min(cross.Color.Y,cross.Color.Z))>.85f,"orange and blue leave the face near neutral"); Near(none.Color,Vector3.One,"no color on the face"); Check(MathF.Abs(none.Lift-1)<1e-3f,"no lift without a color");
+    Check(RearLights.Face(new(){RearLeft=0,RearRight=0}).Color==Vector3.One,"black rear lights leave the face alone");
+
+    // Auto framing goes by what the picture shows.
+    var body=new Subject(new(0,1.6f,0),Quaternion.Identity,Vector3.Zero,1.75f);
+    Framing Shown(float y,float z)=>FrameFit.Choose(body,Matrix4x4.CreateLookAt(new(0,y,z),new(0,y,0),Vector3.UnitY)*Matrix4x4.CreatePerspectiveFieldOfView(.7f,1.78f,.1f,100));
+    Check(Shown(1.6f,.8f)==Framing.Portrait && Shown(1.3f,2f)==Framing.HalfBody && Shown(.9f,4f)==Framing.FullBody && Shown(9,1)==Framing.Portrait,"framing follows the picture");
+    Check((int)Framing.Auto==3 && new Settings().Framing==Framing.Auto && JsonSerializer.Deserialize<Settings>("{\"Framing\":0}")!.Framing==Framing.Portrait,"older presets keep their framing");
+}
 // Head bone data from Brio's T-pose: the bone's own axes are not forward/up, which once put the key
 // below the face and the fill behind it.
 var headBone=new Quaternion(0.70702f,-0.00001f,0.7072f,0.00015f);
@@ -667,4 +713,4 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(LightPattern.RangeFor([]) is null && LightPattern.RangeFor([float.NaN,float.PositiveInfinity]) is null && LightPattern.RangeFor([500])==LightPattern.MaxReach,"no hits leave the range alone and far hits are capped");
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures and action effects.");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects and backgrounds.");

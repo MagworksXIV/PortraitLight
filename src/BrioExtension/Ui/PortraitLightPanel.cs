@@ -57,6 +57,16 @@ public interface IPortraitLightModel
     void SettingsChanged(bool dragging);
     void EndDrag();
 
+    /// <summary>What the background section shows. Change it, then call <see cref="BackdropChanged"/>.</summary>
+    BackdropSettings Backdrop { get; }
+    bool HasBackdrop { get; }
+    string BackdropStatus { get; }
+    /// <summary>Puts the background behind the character, filling what the camera sees now.</summary>
+    /// <param name="matchLight">Also light the character in its colors.</param>
+    void PlaceBackdrop(bool matchLight);
+    void BackdropChanged();
+    void RemoveBackdrop();
+
     bool Follow { get; set; }
     bool Hidden { get; }
     bool HasRig { get; }
@@ -83,7 +93,10 @@ public interface IPortraitLightModel
 
 public sealed class PortraitLightPanel(IPortraitLightModel model)
 {
-    private static readonly string[] Framings = ["Portrait", "Half body", "Full body"];
+    // As shown, which is not the order they are stored in.
+    private static readonly Framing[] FramingOrder = [Framing.Auto, Framing.Portrait, Framing.HalfBody, Framing.FullBody];
+    private static readonly string[] Framings = ["Auto", "Portrait", "Half", "Full body"];
+    private static readonly string[] BackdropNames = [.. Backdrops.Sets.Select(x => x.Name)];
     private static readonly string[] Placements = ["Around the camera", "Around the character", "Fixed in the world"];
     private static readonly string[] ColorModes = ["Stand out from background", "Match the scene"];
 
@@ -131,7 +144,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         }
 
         _flow.Draw("", [
-            Section("subject", DrawSubject), Section("look", DrawLook), Section("adjust", DrawAdjust), Section("color", DrawColor),
+            Section("subject", DrawSubject), Section("look", DrawLook), Section("backdrop", DrawBackdrop), Section("adjust", DrawAdjust), Section("color", DrawColor),
             Section("lamps", DrawLamps), Section("presets", DrawPresets), Section("advanced", DrawAdvanced), Section("about", DrawAbout)]);
     }
 
@@ -228,13 +241,14 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         else if(settings.Alignment == Alignment.Camera && settings.Style is Style.ThreePoint or Style.LowKey or Style.Cinematic)
             Note("When the head is turned, Auto Light moves the key to the side that keeps it off the nose.");
 
-        int framing = (int)settings.Framing;
+        int framing = Array.IndexOf(FramingOrder, settings.Framing);
         ImGui.SetNextItemWidth(FullWidthPixels);
         if(Gw.Segmented(ref framing, Framings))
         {
-            settings.Framing = (Framing)framing;
+            settings.Framing = FramingOrder[framing];
             model.SettingsChanged(false);
         }
+        Gw.Tooltip("How much of the character the lights cover. Auto goes by what the picture shows when you click Auto Light or Recalculate."u8);
 
         Toggle("Focus on the character", "Narrow beams that keep light off walls and the background", settings.Focus, v => settings.Focus = v);
         if(settings.Focus)
@@ -244,8 +258,61 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         Gw.EndSection();
     }
 
+    private void DrawBackdrop()
+    {
+        var b = model.Backdrop;
+        Gw.BeginSection("Background"u8);
+
+        int set = b.Set;
+        Gw.BeginRow("Scenery"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref set, BackdropNames) && set != b.Set)
+        {
+            b.Choose(set);
+            model.BackdropChanged();
+        }
+        Gw.EndRow();
+        Note(Backdrops.Sets[b.Set].Description);
+
+        ImGui.BeginDisabled(!model.HasTarget);
+        if(Gw.Button("Place it and match the lights"u8, ButtonStyle.Tinted, width: FullWidth))
+            model.PlaceBackdrop(true);
+        Gw.Tooltip("Fills what the camera sees behind the character, then lights the character with Double rim in the background's colors"u8);
+        if(Gw.Button(model.HasBackdrop ? "Fit to the camera again"u8 : "Place only the background"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.PlaceBackdrop(false);
+        ImGui.EndDisabled();
+
+        if(model.HasBackdrop)
+        {
+            BackdropSlider("Distance", b.Distance, BackdropSettings.MinDistance, BackdropSettings.MaxDistance, "0.0", v => b.Distance = v);
+            BackdropSlider("Size", b.Size, BackdropSettings.MinSize, BackdropSettings.MaxSize, "0.00", v => b.Size = v);
+            BackdropSlider("Glow", b.Glow, 0, BackdropSettings.MaxGlow, "0.00", v => b.Glow = v);
+            if(Backdrops.Sets[b.Set].Wall is not null)
+                ColorRow("Wall color", b.Color, v => b.Color = v, _ => model.BackdropChanged(), () => { });
+            if(Gw.Button("Remove the background"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+                model.RemoveBackdrop();
+        }
+        if(model.BackdropStatus.Length > 0)
+            Note(model.BackdropStatus);
+        Note("Only you see it, and it is gone when you leave GPose. For blurred lamps, turn on depth of field in GPose.");
+        Gw.EndSection();
+    }
+
+    private void BackdropSlider(string title, float value, float min, float max, string format, Action<float> set)
+    {
+        Gw.BeginRow(title);
+        ImGui.SetNextItemWidth(_control);
+        if(KnobSlider(ref value, min, max, format))
+        {
+            set(Math.Clamp(value, min, max));
+            model.BackdropChanged();
+        }
+        Gw.EndRow();
+    }
+
     private void DrawRearLights(Settings s)
     {
+        Slider("Color on the face", s.FaceColor, 0, 1, "0.00", v => s.FaceColor = v);
         // The last entry only shows up once the colors match none of the pairs.
         int pair = RearLights.PairOf(s), choice = s.RearFromScene ? 0 : pair < 0 ? RearChoices.Length - 1 : pair + 1;
         Gw.BeginRow("Rear colors"u8);
@@ -284,7 +351,9 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         }
     }
 
-    private void RearColor(string title, uint rgb, Action<uint> set)
+    private void RearColor(string title, uint rgb, Action<uint> set) => ColorRow(title, rgb, set, model.SettingsChanged, model.EndDrag);
+
+    private void ColorRow(string title, uint rgb, Action<uint> set, Action<bool> changed, Action committed)
     {
         ImGui.PushID(title);
         Gw.BeginRow(title);
@@ -293,10 +362,10 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         if(Gw.ColorField(ref color, alpha: false))
         {
             set(RearLights.ToRgb(new(color.X, color.Y, color.Z)));
-            model.SettingsChanged(true);
+            changed(true);
         }
         if(Gw.Committed)
-            model.EndDrag();
+            committed();
         Gw.EndRow();
         ImGui.PopID();
     }

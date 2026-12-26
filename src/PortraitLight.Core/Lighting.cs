@@ -8,12 +8,13 @@ public enum Style { ThreePoint, Rembrandt, Loop, Butterfly, Clamshell, Split, Ri
 public enum ColorMode { SeparateFromBackground, MatchScene }
 public enum LightFalloff { Linear, Quadratic, Cubic }
 public enum Alignment { Camera, Subject, World }
-public enum Framing { Portrait, HalfBody, FullBody }
+// Auto follows what the picture shows; see FrameFit.
+public enum Framing { Portrait, HalfBody, FullBody, Auto }
 public sealed record Settings
 {
     public Style Style { get; set; }
     public Alignment Alignment { get; set; }
-    public Framing Framing { get; set; }
+    public Framing Framing { get; set; } = Framing.Auto;
     public float Brightness { get; set; } = 1;
     public float Fill { get; set; } = .3f;
     public float Rim { get; set; } = .65f;
@@ -33,15 +34,17 @@ public sealed record Settings
     public bool RearFromScene { get; set; } = true;
     public uint RearLeft { get; set; } = RearLights.Pairs[0].Left;
     public uint RearRight { get; set; } = RearLights.Pairs[0].Right;
+    // Double rim: how much of the rear lights' shared color the face light and the fill take on.
+    public float FaceColor { get; set; } = .7f;
     public void Validate()
     {
         if (!Enum.IsDefined(Style) || !Enum.IsDefined(Alignment) || !Enum.IsDefined(Framing) || !Enum.IsDefined(ColorMode))
             throw new ArgumentException("Invalid preset category.");
-        foreach (float f in new[] { Brightness, Fill, Rim, Distance, Elevation, Warmth, Tint, AutoColorStrength, BeamWidth })
+        foreach (float f in new[] { Brightness, Fill, Rim, Distance, Elevation, Warmth, Tint, AutoColorStrength, BeamWidth, FaceColor })
             if (!float.IsFinite(f)) throw new ArgumentException("Preset contains a non-finite value.");
         if (Brightness is < 0 or > 5 || Fill is < 0 or > 1 || Rim is < 0 or > 2 || Distance is < .25f or > 4 ||
             Elevation is < -30 or > 80 || Math.Abs(Warmth) > 1 || Math.Abs(Tint) > 1 || AutoColorStrength is < 0 or > 1 ||
-            BeamWidth is < LampBeam.MinWidth or > LampBeam.MaxWidth)
+            FaceColor is < 0 or > 1 || BeamWidth is < LampBeam.MinWidth or > LampBeam.MaxWidth)
             throw new ArgumentException("Preset values exceed supported limits.");
         if (RearLeft > 0xFFFFFF || RearRight > 0xFFFFFF) throw new ArgumentException("Preset contains an invalid color.");
     }
@@ -58,6 +61,22 @@ public sealed record Lamp(string Role, Vector3 Position, Vector3 Color, float In
     public float ShadowNear { get; init; } = .01f;
 }
 public sealed record Rig(Vector3 Target, Vector3 Front, Vector3 Up, Lamp[] Lamps);
+
+public static class FrameFit
+{
+    private const int Steps = 20;
+
+    /// <summary>Picks the framing from how far down the character the picture shows.</summary>
+    public static Framing Choose(Subject subject, Matrix4x4 viewProjection)
+    {
+        float shown = 0;
+        for(int i = 0; i <= Steps; i++)
+            if(ColorSampleMask.Project(Vector3.Lerp(subject.Head, subject.Body, i / (float)Steps), viewProjection, out var uv)
+                && uv.X is >= 0 and <= 1 && uv.Y is >= 0 and <= 1)
+                shown = i / (float)Steps;
+        return shown switch { < .3f => Framing.Portrait, < .7f => Framing.HalfBody, _ => Framing.FullBody };
+    }
+}
 
 public static class LampAim
 {
@@ -134,7 +153,7 @@ public static class Lighting
         "Warm key and cool rim create complementary color separation.",
         "Gposingway-inspired neon: left face light, lower right counterlight, high rear highlight, vivid colors and short cubic falloff.",
         "Gposingway-inspired Black & Amber: dim neutral face key, amber side/rear rim and deeper orange-red counterlight.",
-        "Dim face light and a strong light behind each shoulder, so both edges of the character glow. Works best at night or against a dark background."
+        "Soft face light and a strong light behind each shoulder, so both edges of the character glow. Works best at night or against a dark background."
     ];
     public static Vector3 Unit(Vector3 value, Vector3 fallback) => value.LengthSquared() > 1e-8f ? Vector3.Normalize(value) : fallback;
     public static Rig Calculate(Subject subject, Vector3 camera, Vector3 cameraUp, Settings s)
@@ -192,8 +211,9 @@ public static class Lighting
         }
         if(s.Style == Style.DoubleRim)
         {
-            Add("Key", 25, s.Elevation, .3f);
-            Add("Fill", -35, 0, s.Fill * .3f);
+            var (face, lift) = RearLights.Face(s);
+            Add("Key", 25, s.Elevation, .3f * lift, neutral * face);
+            Add("Fill", -35, 0, s.Fill * .3f * lift, neutral * face);
             // Left and right as the camera sees them, whatever the lights are placed around, so they match the background.
             float seen = Vector3.Dot(right, Vector3.Cross(up, camera - subject.Head)) < 0 ? -side : side;
             Vector3 left = RearLights.ToColor(s.RearLeft), other = RearLights.ToColor(s.RearRight);

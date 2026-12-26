@@ -68,7 +68,8 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
         if(_gPoseService.IsGPosing is false)
             return;
 
-        for(var i = _spawnedObjects.ActiveCount - 1; i >= 0; i--)
+        // Portrait Light: every slot, because deleting an object leaves a gap and the last ones were skipped.
+        for(var i = _spawnedObjects.NextAvailableIndex - 1; i >= 0; i--)
         {
             var obj = _spawnedObjects.Components[i];
 
@@ -225,6 +226,25 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
         });
         handle.SetIndex(_spawnedObjects.Add(handle));
         CreateAndAttachEntity(handle);
+
+        return handle;
+    }
+
+    // Portrait Light: one piece of a background. Call it on the framework thread.
+    public FurnitureObject? PlaceFurniture(string path, Transform transform, string name, FolderEntity folder)
+    {
+        if(!_gPoseService.IsGPosing || !_framework.IsInFrameworkUpdateThread || !_dataManager.FileExists(path))
+            return null;
+
+        var handle = SpawnFurnitureInternal(path);
+        if(!handle.IsValid)
+        {
+            Destroy(handle);
+            return null;
+        }
+        handle.SetTransform(transform);
+        _worldObjectEntities.Components[handle.EntityIndex].RawName = name;
+        MoveToFolder(handle, folder);
 
         return handle;
     }

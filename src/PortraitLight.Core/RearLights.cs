@@ -39,6 +39,20 @@ public static class RearLights
     public static int PairOf(Settings s) => Array.FindIndex(Pairs, p =>
         (p.Left == s.RearLeft && p.Right == s.RearRight) || (p.Left == s.RearRight && p.Right == s.RearLeft));
 
+    /// <summary>
+    /// The color of the face light, and how much brighter it has to be to make up for it. Two different rear colors mostly
+    /// cancel out, so the face stays near neutral between orange and blue and turns warm between two gold lights.
+    /// </summary>
+    public static (Vector3 Color, float Lift) Face(Settings s)
+    {
+        var both = (ToColor(s.RearLeft) + ToColor(s.RearRight)) / 2;
+        float max = MathF.Max(both.X, MathF.Max(both.Y, both.Z));
+        if(max < .01f) return (Vector3.One, 1);
+        var color = Vector3.Lerp(Vector3.One, both / max, s.FaceColor);
+        float light = Vector3.Dot(color * color, new Vector3(.2126f, .7152f, .0722f));
+        return (color, Math.Clamp(MathF.Sqrt(1 / MathF.Max(light, 1e-3f)), 1, 1.5f));
+    }
+
     /// <summary>Evens out how bright two colors look, because violet and blue carry much less light than orange or cyan.</summary>
     public static float Balance(Vector3 color)
     {

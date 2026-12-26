@@ -11,6 +11,7 @@ using Brio.Game.GPose;
 using Brio.Game.Posing;
 using Brio.Game.World;
 using Brio.Game.World.Interop;
+using Brio.Game.WorldObjects;
 using Brio.Services.Models;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Plugin;
@@ -46,6 +47,11 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private readonly Dictionary<LightEntity,LampGiven> given = [];
     private RigLayout? lastLayout;
     private bool layOut;
+    // What Auto framing chose at the last Auto Light. It stays put until the next one, so nothing jumps while the camera moves.
+    private Framing? autoFraming;
+    private readonly BackdropStage stage;
+    private BackdropView? stageView;
+    private string backdropStatus="";
     private (bool Focus,float Width)? lastBeams;
     private readonly Stack<LightState[]> history = [];
     private ActorEntity? subject;
@@ -80,11 +86,12 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
 
     public PortraitLightService(IDalamudPluginInterface pi, IFramework framework,
         EntityManager entities, LightingService lighting, CameraService cameras, GPoseService gpose,
-        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras)
+        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras,WorldObjectService objects)
     {
         this.framework=framework; this.entities=entities;
         this.lighting=lighting; this.cameras=cameras; this.gpose=gpose;
         this.virtualCameras=virtualCameras;
+        stage=new(objects,lighting,entities);
         sampler=new SceneColorSampler(textures,readback);
         presetDirectory = Path.Combine(pi.GetPluginConfigDirectory(), "presets");
         legacyPresetDirectory = PluginIdentity.LegacyPresetDirectory(pi.GetPluginConfigDirectory());
@@ -101,14 +108,15 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     private void Update(IFramework _)
     {
-        if (!gpose.IsGPosing) { owned.Clear(); given.Clear(); layOut=false; history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
+        if (!gpose.IsGPosing) { stage.Forget(); stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
+        stage.ApplyColors();
         if(group.RemoveWhere(x=>!entities.TransformableEntities.Contains(x))>0) {
             InvalidateColors();Clear();status="A group member was removed. Review group members and recalculate.";
         }
         if(!ReferenceEquals(lastReferenceCamera,virtualCameras.CurrentCamera))
         {
             lastReferenceCamera=virtualCameras.CurrentCamera;cameraSettleFrames=3;
-            palette=null;colorGeneration++;follow=false;
+            palette=null;colorGeneration++;follow=false;autoFraming=null;
             status="Reference camera changed. Click Auto Light to recalculate for this view.";
             colorStatus="Camera changed. Auto Light will sample this camera's view.";
         }
@@ -191,19 +199,21 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         if (camera == null || !Matrix4x4.Invert(camera->GetViewMatrix(),out var inverse)) throw new InvalidOperationException("Active camera is unavailable.");
         // Only on Auto Light: pick the side that shows the pattern, or keeps the key off the nose. Mirror still switches it afterwards.
         if(select && Lighting.AutoMirror(scenes[0],inverse.Translation,settings) is bool side) settings.Mirror=side;
-        var used=settings;
+        var viewProjection=camera->GetViewMatrix()*camera->GetProjectionMatrix();
+        if(select || autoFraming==null) autoFraming=FrameFit.Choose(scenes[0],viewProjection);
+        var used=settings.Framing==Framing.Auto ? settings with { Framing=autoFraming.Value } : settings;
         if(RearLights.NeedsSample(settings))
         {
             if(palette==null || !ReferenceEquals(paletteSubject,subject) || paletteManual!=manual)
-            { BeginColorSample(scenes,camera->GetViewMatrix()*camera->GetProjectionMatrix(),inverse);return; }
-            used=RearLights.WithScene(settings,palette);
+            { BeginColorSample(scenes,viewProjection,inverse);return; }
+            used=RearLights.WithScene(used,palette);
         }
         var rig=GroupLighting.Calculate(scenes,inverse.Translation,Vector3.TransformNormal(Vector3.UnitY,inverse),used);
         if(settings.AutoColor) rig=AutoColor.Apply(rig,palette!,settings.AutoColorStrength);
         if (snapshot) Snapshot();
-        ApplyRig(rig);
+        ApplyRig(rig,RigLayout.Of(used));
         lastRig=rig;
-        status=$"{(manual ? "Manual target" : groupMode?$"Group ({scenes.Length} actors)":subject!.FriendlyName)}: {settings.Style}. Adjust while viewing the actual shadows.";
+        status=$"{(manual ? "Manual target" : groupMode?$"Group ({scenes.Length} actors)":subject!.FriendlyName)}: {Lighting.StyleNames[(int)settings.Style]}. Adjust while viewing the actual shadows.";
     }
     // Without a sample there would be no lights at all, so Double rim falls back to its own two colors.
     private void UseFixedRear()
@@ -259,12 +269,11 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         colorStatus="Sampling character and background from the game frame…";
         colorTask=sampler.Sample(mainViewport,sampleMask,settings.ColorMode,colorLifetime.Token);
     }
-    private void ApplyRig(Rig rig)
+    private void ApplyRig(Rig rig,RigLayout layout)
     {
         owned.RemoveAll(x=>!entities.TransformableEntities.Contains(x));
         ReadSwitches();
         // Recalculate and the settings that place the lights replace positions set by hand; Live follow and the rest do not.
-        var layout=RigLayout.Of(settings);
         bool fresh=layOut || layout!=lastLayout;
         layOut=false; lastLayout=layout;
         bool beamsChanged=lastBeams!=(settings.Focus,settings.BeamWidth); lastBeams=(settings.Focus,settings.BeamWidth);
@@ -527,6 +536,41 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     public float ManualSize { get => manualSize; set => manualSize=value; }
 
     public void SampleColors() {palette=null;colorGeneration++;Run(()=>Apply(true,true));}
+    // ---- Background ----
+    public BackdropSettings Backdrop { get; } = new();
+    public bool HasBackdrop => stage.Exists;
+    public string BackdropStatus => backdropStatus;
+    public void PlaceBackdrop(bool matchLight) => RunBackdrop(()=>{
+        ResolveSubject();
+        if(!HasTarget) { backdropStatus="Choose a character first. The background goes behind them.";return; }
+        var camera=cameras.GetCurrentCamera();
+        if(camera==null || cameraSettleFrames>0 || !Matrix4x4.Invert(camera->GetViewMatrix(),out var inverse)) { backdropStatus="The camera is not ready. Try again in a moment.";return; }
+        var projection=camera->GetProjectionMatrix();
+        // With a group, the background goes behind whoever stands farthest back.
+        var forward=Vector3.TransformNormal(new(0,0,projection.M34<0 ? -1 : 1),inverse);
+        var feet=(manual ? [ReadManual()] : ActiveTargets().Select(ReadSubject).ToArray()).MaxBy(x=>Vector3.Dot(x.Body,forward))!.Body;
+        stageView=new(feet,inverse.Translation,forward,1/Math.Max(.05f,Math.Abs(projection.M11)),1/Math.Max(.05f,Math.Abs(projection.M22)));
+        ShowBackdrop();
+        if(!matchLight) return;
+        settings=Backdrops.Match(settings,Backdrop.Set);
+        InvalidateColors();layOut=true;Apply(true,true);
+    });
+    public void BackdropChanged() => RunBackdrop(()=>{ if(stage.Exists && stageView!=null) ShowBackdrop(); });
+    public void RemoveBackdrop() => RunBackdrop(()=>{stage.Remove();stageView=null;backdropStatus="";});
+    private Subject ReadManual() => new(manualTarget,Quaternion.Identity,manualTarget-Vector3.UnitY*manualSize*.5f,manualSize) { HasFace=false };
+    private void ShowBackdrop()
+    {
+        var plan=Backdrops.Plan(stageView!.Value,Backdrop);
+        stage.Show(plan);
+        backdropStatus=$"{plan.Pieces.Length} pieces and {plan.Glows.Length} lights, in the Background folder in Scene.";
+    }
+    // A background that fails must not stop Live follow or hide what the lights report.
+    private void RunBackdrop(Action action) => Run(()=>{
+        if(!gpose.IsGPosing) return;
+        try { action(); }
+        catch(Exception ex) { backdropStatus="Could not place the background: "+ex.Message; Brio.Log.Error(ex,"Portrait Light background failed"); }
+    });
+
     public void LoadRecipe() {settings=Lighting.Recipe(settings.Style);InvalidateColors();SettingsChanged(false);}
     void IPortraitLightModel.InvalidateColors() => InvalidateColors();
     public void SettingsChanged(bool drag)

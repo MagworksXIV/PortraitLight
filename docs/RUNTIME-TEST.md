@@ -147,3 +147,11 @@ Use a separate scene and record the Brio/Dalamud/game versions, camera and setti
 10. Repeat portraits in daylight, a dark room and strong ambient light with varied skin tones, glossy gear, hair and custom materials. Record where existing ambient, shadows or materials defeat the intended pattern.
 
 Restore by disabling Portrait Light and enabling official Brio. Mark runtime verified only after the relevant checks pass, with screenshots/recordings and exact binaries identified by SHA-256.
+
+## 0.4.0-rc20: backgrounds, face color, Auto framing
+
+1. Double rim, Rear colors Gold, framing Auto, whole character in view, Auto Light: the front of the skin is warm and the legs are lit.
+2. Background, Curtain and string lights, **Place it and match the lights**: curtain, bulbs, hat stand and frame appear behind the character and fill the view. The curtain is dark red, not white.
+3. Drag Distance, Size and Glow; change Wall color; try each set. Nothing flickers, is left behind or faces the wrong way.
+4. Move the camera, **Fit to the camera again**. Delete one piece in Scene, fit again: it comes back.
+5. **Remove the background**: every piece, glow and the folder are gone. Place it again and leave GPose: no crash, nothing left behind.

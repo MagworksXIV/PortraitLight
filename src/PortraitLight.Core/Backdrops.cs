@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Portrait Light, 2026-12-26: backgrounds built from the game's own furniture. See docs/BACKDROPS-0.4.0-rc20.md.
+using System.Numerics;
+
+namespace PortraitLight.Core;
+
+/// <summary>What the camera shows when the background is placed.</summary>
+/// <param name="Feet">Where the character stands.</param>
+/// <param name="Forward">The way the camera looks.</param>
+/// <param name="HalfWidth">Half the picture's width, one unit in front of the camera.</param>
+/// <param name="HalfHeight">Half the picture's height, one unit in front of the camera.</param>
+public readonly record struct BackdropView(Vector3 Feet, Vector3 Camera, Vector3 Forward, float HalfWidth, float HalfHeight);
+
+/// <summary>One piece of furniture. A color is only set where the game lets the piece be dyed.</summary>
+public readonly record struct BackdropPiece(string Path, string Name, Vector3 Position, Quaternion Rotation, Vector3 Scale, uint? Color);
+public readonly record struct BackdropGlow(Vector3 Position, uint Color, float Intensity, float Range);
+public sealed record BackdropPlan(BackdropPiece[] Pieces, BackdropGlow[] Glows);
+
+/// <param name="Wall">The color of the wall, or null for one that cannot be dyed or no wall at all.</param>
+/// <param name="Left">The rear light that suits it, and the glow on its left side.</param>
+public sealed record BackdropSet(string Name, string Description, uint? Wall, uint Left, uint Right);
+
+public sealed record BackdropSettings
+{
+    public const float MinDistance = 1.5f, MaxDistance = 10, MinSize = .5f, MaxSize = 2, MaxGlow = 3;
+
+    public int Set { get; set; }
+    public float Distance { get; set; } = 3.5f;
+    public float Size { get; set; } = 1;
+    public float Glow { get; set; } = 1;
+    public uint Color { get; set; } = Backdrops.Sets[0].Wall ?? 0xFFFFFF;
+
+    /// <summary>Another set brings its own wall color.</summary>
+    public void Choose(int set)
+    {
+        Set = Math.Clamp(set, 0, Backdrops.Sets.Length - 1);
+        Color = Backdrops.Sets[Set].Wall ?? 0xFFFFFF;
+    }
+}
+
+public static class Backdrops
+{
+    public const int MaximumTiles = 9;
+    private const float MaximumScale = 2.5f;
+
+    public static readonly BackdropSet[] Sets = [
+        new("Curtain and string lights", "A long curtain with two rows of light bulbs, a hat stand and a gold frame.", 0x7A4038, 0xFFB347, 0xFFB347),
+        new("String lights", "Three rows of light bulbs in front of whatever is already there.", null, 0xFFB347, 0xFFB347),
+        new("Hedge and string lights", "A tall flowering hedge with light bulbs.", null, 0xFFB347, 0xFFE2C0),
+        new("Flower wall", "A wall covered in pink and red flowers.", null, 0xFFC0D8, 0xFFF0E4),
+        new("Neon wall", "Dark stone with pink and blue neon tubes.", 0x34323E, 0xFF4FA8, 0x33D6FF),
+        new("Photo studio", "A plain studio screen in any color, which curves into the floor.", 0xE8E4E0, 0xFFF0E4, 0xFFF0E4)];
+
+    // Measured from the models: width of one piece without its overlap, height, and how far the front stands out.
+    private readonly record struct Tile(string Path, string Name, float Step, float Height, float Front, float MinimumScale, float Sink);
+    private static readonly Tile Curtain = new(Indoor(455), "Curtain", 3.6f, 2.7f, .17f, 1.5f, .3f);
+    private static readonly Tile Hedge = new(Yard(163), "Hedge", 4.3f, 4.1f, .5f, 1, .1f);
+    private static readonly Tile Flowers = new(Indoor(996), "Flower wall", 4, 6.4f, .9f, .75f, .05f);
+    private static readonly Tile Stone = new(Indoor(1202), "Stone wall", 4, 6.45f, .45f, .75f, .05f);
+    private const string Bulbs = "String lights";
+    private const float BulbPoles = 3.88f, StudioWidth = 4, StudioHeight = 6.2f, StudioBack = 1.67f, StudioLength = 3.65f, StudioFloor = .254f;
+
+    public static string Indoor(int model) => $"bgcommon/hou/indoor/general/{model:0000}/asset/fun_b0_m{model:0000}.sgb";
+    public static string Yard(int model) => $"bgcommon/hou/outdoor/general/{model:0000}/asset/gar_b0_m{model:0000}.sgb";
+
+    /// <summary>Lays the set out behind the character, square to the camera and wide and tall enough to fill the picture.</summary>
+    public static BackdropPlan Plan(BackdropView view, BackdropSettings s)
+    {
+        if(!float.IsFinite(view.Feet.LengthSquared() + view.Camera.LengthSquared() + view.Forward.LengthSquared() + view.HalfWidth + view.HalfHeight))
+            throw new ArgumentException("The camera is not ready yet.");
+        var set = Sets[Math.Clamp(s.Set, 0, Sets.Length - 1)];
+        float size = Math.Clamp(s.Size, BackdropSettings.MinSize, BackdropSettings.MaxSize);
+        float distance = Math.Clamp(s.Distance, BackdropSettings.MinDistance, BackdropSettings.MaxDistance);
+
+        // A camera looking almost straight up or down has no useful direction of its own.
+        var look = Lighting.Unit(view.Forward, -Vector3.UnitZ);
+        var away = new Vector3(look.X, 0, look.Z);
+        float level = away.Length(), pitch = MathF.Asin(Math.Clamp(look.Y, -1, 1));
+        if(level < .35f)
+        {
+            away = new(view.Feet.X - view.Camera.X, 0, view.Feet.Z - view.Camera.Z);
+            level = 1; pitch = 0;
+        }
+        away = Lighting.Unit(away, -Vector3.UnitZ);
+        var right = Vector3.Cross(away, Vector3.UnitY);
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.Atan2(-away.X, -away.Z));
+
+        float depth = MathF.Max(1, Vector3.Dot(view.Feet + away * distance - view.Camera, away));
+        var center = view.Camera + away * depth;
+        center.Y = view.Feet.Y;
+        float half = Math.Clamp(depth / level * view.HalfWidth * 1.08f, 2, 30);
+        // Centered on the spot the character covers, and wider to make up for it.
+        float near = Vector3.Dot(view.Feet - view.Camera, away);
+        float aside = near < .3f ? 0 : Math.Clamp(Vector3.Dot(view.Feet - view.Camera, right) * depth / near, -half, half);
+        center += right * aside;
+        half += MathF.Abs(aside);
+        float top = view.Camera.Y - view.Feet.Y + depth * MathF.Tan(MathF.Min(pitch + MathF.Atan(view.HalfHeight), 1.2f));
+
+        // Toward the camera from the front of the wall, to the right in the picture, and up from the ground.
+        Vector3 At(float across, float front, float up) => center + right * across - away * front + Vector3.UnitY * up;
+
+        var pieces = new List<BackdropPiece>();
+        var glows = new List<BackdropGlow>();
+
+        // An odd number keeps seams, posts and poles away from the middle, where the character stands.
+        static int Odd(float needed) => Math.Clamp((int)MathF.Ceiling(needed) | 1, 1, MaximumTiles);
+
+        float Wall(Tile tile, uint? color)
+        {
+            float scale = Math.Clamp(top / tile.Height, tile.MinimumScale, MaximumScale) * size;
+            int count = Odd(half * 2 / (tile.Step * scale));
+            // Nine pieces are plenty; a wider picture gets wider pieces.
+            float wide = MathF.Max(1, half * 2 / (tile.Step * scale * count));
+            for(int i = 0; i < count; i++)
+                // Every other one stands a little back, so overlapping pieces do not flicker.
+                pieces.Add(new(tile.Path, tile.Name, At((i - (count - 1) / 2f) * tile.Step * scale * wide, -(tile.Front + i % 2 * .06f) * scale, -tile.Sink * scale),
+                    turn, new(scale * wide, scale, scale), color));
+            return scale;
+        }
+
+        void BulbRow(float front, float scale, float shift = 0)
+        {
+            float step = BulbPoles * scale;
+            int count = Odd(half * 2 / step + MathF.Abs(shift) * 2);
+            for(int i = 0; i < count; i++)
+                pieces.Add(new(Yard(358), Bulbs, At((i - (count - 1) / 2f + shift) * step, front, 0), turn, new(scale), null));
+        }
+
+        void Glow(float front, float up, int count, float strength)
+        {
+            float reach = MathF.Min(half * .7f, 4);
+            for(int i = 0; i < count; i++)
+            {
+                float t = count == 1 ? 0 : i * 2f / (count - 1) - 1;
+                var color = Vector3.Lerp(RearLights.ToColor(set.Left), RearLights.ToColor(set.Right), (t + 1) / 2);
+                glows.Add(new(At(t * reach, front, up), RearLights.ToRgb(color), strength * Math.Clamp(s.Glow, 0, BackdropSettings.MaxGlow), 7));
+            }
+        }
+
+        // Things in front of the wall stay behind the character.
+        float room = distance - .5f;
+        switch(s.Set)
+        {
+            case 0:
+                Wall(Curtain, s.Color);
+                BulbRow(MathF.Min(1.3f, room * .6f), .95f * size);
+                BulbRow(MathF.Min(.35f, room * .3f), 1.5f * size, .12f);
+                float side = MathF.Min(half * .6f, 2.6f);
+                pieces.Add(new(Indoor(451), "Hat stand", At(-side, MathF.Min(.7f, room * .45f), 0), turn, new(size), null));
+                pieces.Add(new(Indoor(214), "Gold frame", At(side, MathF.Min(.6f, room * .4f), .79f * size), turn * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -.14f), new(.8f * size), null));
+                Glow(MathF.Min(1.4f, room * .7f), 2.3f, 3, .6f);
+                break;
+            case 1:
+                BulbRow(0, 1.7f * size);
+                BulbRow(MathF.Min(1.2f, room * .4f), 1.25f * size, -.15f);
+                BulbRow(MathF.Min(2.2f, room * .75f), .95f * size, .12f);
+                Glow(MathF.Min(1.2f, room * .5f), 2.4f, 2, .4f);
+                break;
+            case 2:
+                Wall(Hedge, null);
+                BulbRow(MathF.Min(1.1f, room * .6f), size);
+                Glow(MathF.Min(1.4f, room * .7f), 2.3f, 3, .6f);
+                break;
+            case 3:
+                Wall(Flowers, null);
+                Glow(MathF.Min(1.6f, room * .8f), 2.4f, 3, .6f);
+                break;
+            case 4:
+                Wall(Stone, s.Color);
+                // Pairs of tubes at uneven heights, pink on the left half and blue on the right.
+                int tubes = Math.Clamp((int)(half / 1.5f / size) * 2, 4, 14);
+                for(int i = 0; i < tubes; i++)
+                    pieces.Add(new(Indoor(1389), "Neon tube", At((i - (tubes - 1) / 2f) * 1.5f * size, .03f, (1.5f + i * 7 % 3 * .55f) * size),
+                        turn, new Vector3(1.6f, 1.5f, 1.6f) * size, i < tubes / 2 ? set.Left : set.Right));
+                Glow(MathF.Min(1.1f, room * .6f), 1.9f, 4, .6f);
+                break;
+            case 5:
+                // One screen, stretched: it is plain, and side by side the edges would show. Its floor runs under the character and
+                // past the camera, so the front edge stays out of the picture.
+                float studio = Math.Clamp(top / StudioHeight, .6f, MaximumScale) * size;
+                float deep = Math.Clamp((MathF.Max(depth, distance) + 1) / StudioLength, studio, 5);
+                pieces.Add(new(Indoor(945), "Studio screen", At(0, StudioBack * deep, .02f - StudioFloor * studio), turn,
+                    new(MathF.Max(1, half * 2 / StudioWidth), studio, deep), s.Color));
+                Glow(MathF.Min(1.8f, room * .8f), 2.6f, 2, .35f);
+                break;
+        }
+        return new([.. pieces], [.. glows]);
+    }
+
+    /// <summary>Double rim in the colors of the set, so the character looks lit by what is behind.</summary>
+    public static Settings Match(Settings s, int set)
+    {
+        var x = Sets[Math.Clamp(set, 0, Sets.Length - 1)];
+        return s with { Style = Style.DoubleRim, RearFromScene = false, RearLeft = x.Left, RearRight = x.Right, Focus = true, AutoColor = false };
+    }
+}
