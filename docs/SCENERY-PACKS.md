@@ -2,7 +2,7 @@
 
 Portrait Light can show backgrounds from a folder on your own computer, next to its built-in ones.
 
-Status: new in 0.4.0-rc23. Offline checks pass; **not tested in game**.
+Status: new in 0.4.0-rc23, unchanged in rc24. Offline checks pass; **not tested in game**.
 
 To add a pack: in the Background section, click **Open the scenery folder** and drag the pack's folder into it. Its backgrounds show up at the end of the Scenery list after a few seconds, while the game is running. Unzip a ZIP first. To remove a pack, delete its folder.
 

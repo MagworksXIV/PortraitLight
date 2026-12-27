@@ -120,6 +120,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private static readonly Framing[] FramingOrder = [Framing.Auto, Framing.Portrait, Framing.HalfBody, Framing.FullBody];
     private static readonly string[] Framings = ["Auto", "Portrait", "Half", "Full body"];
     private static readonly string[] BorderNames = [.. PictureBorders.Kinds.Select(x => x.Name)];
+    private static readonly string[] ShapeNames = [.. PictureBorders.Shapes.Select(x => x.Name)];
     private static readonly string[] Placements = ["Around the camera", "Around the character", "Fixed in the world"];
     private static readonly string[] ColorModes = ["Stand out from background", "Match the scene"];
 
@@ -352,6 +353,40 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         var b = model.Border;
         Gw.BeginSection("Picture and border"u8);
 
+        int shape = PictureBorders.IndexOf(b.Shape);
+        Gw.BeginRow("Picture shape"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref shape, ShapeNames))
+            b.Shape = PictureBorders.Shapes[shape].Shape;
+        Gw.Tooltip("Cuts the saved picture to this shape. While posing, the part that will be cut off is darkened."u8);
+        Gw.EndRow();
+        if(b.Shape == PictureShape.Custom)
+        {
+            float sw = b.ShapeWidth, sh = b.ShapeHeight;
+            Gw.BeginRow("Shape width"u8);
+            ImGui.SetNextItemWidth(_control);
+            if(KnobSlider(ref sw, BorderSettings.MinShapeSide, BorderSettings.MaxShapeSide, "0.0"))
+                b.ShapeWidth = Math.Clamp(sw, BorderSettings.MinShapeSide, BorderSettings.MaxShapeSide);
+            Gw.EndRow();
+            Gw.BeginRow("Shape height"u8);
+            ImGui.SetNextItemWidth(_control);
+            if(KnobSlider(ref sh, BorderSettings.MinShapeSide, BorderSettings.MaxShapeSide, "0.0"))
+                b.ShapeHeight = Math.Clamp(sh, BorderSettings.MinShapeSide, BorderSettings.MaxShapeSide);
+            Gw.EndRow();
+            if(b.ShapeWidth != b.ShapeHeight && Gw.Button("Turn it sideways"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+                (b.ShapeWidth, b.ShapeHeight) = (b.ShapeHeight, b.ShapeWidth);
+        }
+        if(b.Shape != PictureShape.Screen)
+        {
+            float at = b.Position;
+            Gw.BeginRow("Crop position"u8);
+            ImGui.SetNextItemWidth(_control);
+            if(KnobSlider(ref at, -1, 1, "0.00"))
+                b.Position = Math.Clamp(at, -1, 1);
+            Gw.Tooltip("Slides the frame along the side that is cut: left to right on a wide screen, top to bottom on a tall one. 0 is the middle."u8);
+            Gw.EndRow();
+        }
+
         int kind = PictureBorders.IndexOf(b.Style);
         Gw.BeginRow("Border"u8);
         ImGui.SetNextItemWidth(_control);
@@ -367,11 +402,15 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             if(chosen.Second is not null)
                 ColorRow("Second color", b.Second, v => b.Second = v, _ => { }, () => { });
             float width = b.Width;
-            Gw.BeginRow("Border width"u8);
+            Gw.BeginRow("Border size"u8);
             ImGui.SetNextItemWidth(_control);
             if(KnobSlider(ref width, BorderSettings.MinWidth, BorderSettings.MaxWidth, "0.00"))
                 b.Width = Math.Clamp(width, BorderSettings.MinWidth, BorderSettings.MaxWidth);
+            Gw.Tooltip("Makes the whole border bigger or smaller: its distance from the edge, its length and its lines. 1 is the usual size."u8);
             Gw.EndRow();
+        }
+        if(b.Style != BorderStyle.None || b.Shape != PictureShape.Screen)
+        {
             bool show = model.ShowBorder;
             Gw.BeginRow("Show it while posing"u8);
             if(Switch(ref show))
@@ -380,11 +419,11 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         }
 
         ImGui.BeginDisabled(model.PictureBusy);
-        if(Gw.Button(b.Style == BorderStyle.None ? "Save picture"u8 : "Save picture with this border"u8, ButtonStyle.Tinted, icon: FontAwesomeIcon.Camera.ToIconString(), width: FullWidth))
+        if(Gw.Button(b.Style != BorderStyle.None ? "Save picture with this border"u8 : b.Shape != PictureShape.Screen ? "Save picture in this shape"u8 : "Save picture"u8, ButtonStyle.Tinted, icon: FontAwesomeIcon.Camera.ToIconString(), width: FullWidth))
             model.SavePicture();
         Gw.Tooltip("Hides the game's interface and every plugin window for a moment, so only the scene is saved"u8);
-        ImGui.BeginDisabled(b.Style == BorderStyle.None);
-        if(Gw.Button("Add this border to a saved screenshot…"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+        ImGui.BeginDisabled(b.Style == BorderStyle.None && b.Shape == PictureShape.Screen);
+        if(Gw.Button(b.Style == BorderStyle.None ? "Cut a saved screenshot to this shape…"u8 : "Add this border to a saved screenshot…"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
             model.AddBorderToFile();
         Gw.Tooltip("Makes a copy with the border. Your screenshot is not changed."u8);
         ImGui.EndDisabled();

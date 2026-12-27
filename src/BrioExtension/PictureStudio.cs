@@ -53,7 +53,7 @@ public sealed class PictureStudio(IFramework framework, ITextureProvider texture
                 Brio.Log.Error(done.Exception, "Portrait Light border preview failed");
             }
         }
-        if(!inGPose || !ShowBorder || Border.Style == BorderStyle.None)
+        if(!inGPose || !ShowBorder || (Border.Style == BorderStyle.None && Border.Shape == PictureShape.Screen))
             return;
 
         var viewport = ImGui.GetMainViewport();
@@ -68,7 +68,7 @@ public sealed class PictureStudio(IFramework framework, ITextureProvider texture
             previewFailed = false;
             drawing = Task.Run(async () =>
             {
-                var pixels = PictureBorders.Render(size.Item1, size.Item2, settings);
+                var pixels = PictureBorders.RenderPreview(size.Item1, size.Item2, settings);
                 return await textures.CreateFromRawAsync(RawImageSpecification.Rgba32(size.Item1, size.Item2), pixels, "Portrait Light border", lifetime.Token);
             });
         }
@@ -139,7 +139,8 @@ public sealed class PictureStudio(IFramework framework, ITextureProvider texture
         }
         return await Task.Run(() =>
         {
-            var file = PictureBorders.ToPng(PictureBorders.Compose(data, spec.Width, spec.Height, spec.Pitch, settings), spec.Width, spec.Height);
+            var (framed, w, h) = PictureBorders.Frame(data, spec.Width, spec.Height, spec.Pitch, settings);
+            var file = PictureBorders.ToPng(framed, w, h);
             Directory.CreateDirectory(Folder);
             var name = PictureBorders.FileName(DateTime.Now, x => File.Exists(Path.Combine(Folder, x)));
             // CreateNew: a picture is never written over another one.

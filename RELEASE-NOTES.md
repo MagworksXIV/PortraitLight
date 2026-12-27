@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc23
+# Portrait Light 0.4.0-rc24
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-27. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,7 +6,13 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Scenery folder (new in rc23).** Backgrounds can come from scenery packs in Documents/Portrait Light/Scenery as well as
+- **Picture shapes and more borders (new in rc24).** **Picture shape** cuts the saved picture to square, portrait 4:5 or
+  2:3, phone 9:16, landscape 3:2, wide 16:9, ultrawide 21:9 or a custom shape, and **Crop position** chooses which part of
+  the scene is kept. While posing, the part that will be cut off is darkened. **Border size** (was Border width, now 0.4 to
+  5) makes the whole border bigger or smaller, not only its lines. Ten more borders: sparkles, crescent moons, cherry
+  blossoms, scalloped edge, stitched, torn paper, washi tape, comic dots, camera viewfinder and checkerboard. Details:
+  docs/PICTURES-0.4.0-rc24.md.
+- **Scenery folder (rc23).** Backgrounds can come from scenery packs in Documents/Portrait Light/Scenery as well as
   from the game's furniture. **Open the scenery folder** in the Background section opens it. A pack dropped in shows up at
   the end of the Scenery list after a few seconds, without restarting the game, and a deleted one leaves it. Packs need
   Penumbra, stay on your computer, and only you see them. Portrait Light comes with no packs. How to make one:
@@ -148,5 +154,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc23.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc24.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

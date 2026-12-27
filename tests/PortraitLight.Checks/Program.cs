@@ -778,8 +778,31 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         int inked=0; for(int i=3;i<img.Length;i+=4) if(img[i]>0) inked++;
         Check(k==0 ? inked==0 : inked>w*h/2000,what+": something is drawn"); 
         bool even=true; for(int y=0;y<h;y+=7) for(int x=0;x<w/2;x+=5) even&=Math.Abs(A(x,y)-A(w-1-x,y))<=2; Check(even,what+": left and right match");
-        if(s.Style is not (BorderStyle.Polaroid or BorderStyle.None)) { bool flip=true; for(int y=0;y<h/2;y+=5) for(int x=0;x<w;x+=7) flip&=(s.Style is BorderStyle.Hearts or BorderStyle.Stars) || Math.Abs(A(x,y)-A(x,h-1-y))<=2; Check(flip,what+": top and bottom match"); }
+        if(s.Style is not (BorderStyle.Polaroid or BorderStyle.None)) { bool flip=true; for(int y=0;y<h/2;y+=5) for(int x=0;x<w;x+=7) flip&=(s.Style is BorderStyle.Hearts or BorderStyle.Stars or BorderStyle.Moons or BorderStyle.Petals) || Math.Abs(A(x,y)-A(x,h-1-y))<=2; Check(flip,what+": top and bottom match"); }
     }
+    for(int k=1;k<PictureBorders.Kinds.Length;k++) { int Inked(float width){var s=new BorderSettings{Width=width}; s.Choose(k); var img=PictureBorders.Render(1600,900,s); int n=0; for(int i=3;i<img.Length;i+=16) n+=img[i]; return n;} int a=Inked(BorderSettings.MinWidth),b=Inked(1),c=Inked(BorderSettings.MaxWidth); Check(a<b && b<c,PictureBorders.Kinds[k].Name+": a bigger size draws a bigger border"); }
+    Check(PictureBorders.Kinds.Length>=24,"there are at least 24 border styles");
+    // Picture shapes: the saved picture is cut to the shape, and the preview darkens what is cut off.
+    foreach(var (w,h) in new[]{(1920,1080),(1080,1920),(3440,1440),(1000,1000),(7,3)}) foreach(var kind in PictureBorders.Shapes) foreach(float at in new[]{-1f,0f,1f})
+    {
+        var s=new BorderSettings{Shape=kind.Shape,Position=at}; var (x,y,cw,ch)=PictureBorders.Crop(w,h,s); string what=$"{kind.Name} on {w}x{h} at {at}";
+        Check(x>=0 && y>=0 && cw>=1 && ch>=1 && x+cw<=w && y+ch<=h && (cw==w || ch==h),what+": the cut lies inside the picture and keeps one whole side");
+        if(PictureBorders.Ratio(s) is float r && w>=1000) Check(Math.Abs(cw-ch*r)<=1.01f || (cw==w && ch==h && Math.Abs(w/(float)h-r)<.002f),what+": the cut has the shape");
+        if(kind.Shape is PictureShape.Screen or PictureShape.Custom && PictureBorders.Ratio(s)==null) Check((x,y,cw,ch)==(0,0,w,h),what+": the whole picture is kept");
+        if(at<0) Check(x==0 && y==0,what+": -1 starts at the left or top"); if(at>0) Check(x+cw==w && y+ch==h,what+": 1 ends at the right or bottom");
+        if(at==0) Check(Math.Abs(x-(w-x-cw))<=1 && Math.Abs(y-(h-y-ch))<=1,what+": 0 is the middle");
+    }
+    { var c=new BorderSettings{Shape=PictureShape.Custom,ShapeWidth=1,ShapeHeight=1}; Check(PictureBorders.Crop(1920,1080,c)==(420,0,1080,1080),"a custom 1 by 1 is square");
+      c.ShapeWidth=999; c.ShapeHeight=float.NaN; Check(PictureBorders.Ratio(c)==BorderSettings.MaxShapeSide,"custom sides are kept in range");
+      var d=new BorderSettings{Shape=PictureShape.Phone9x16}; var e=d.Copy(); Check(d.Same(e),"a copy is the same"); e.Position=.5f; Check(!d.Same(e),"moving the cut changes the settings"); e=d.Copy(); e.Shape=PictureShape.Square; Check(!d.Same(e),"another shape changes the settings"); }
+    { int qw=640,qh=360,qpitch=qw*4+12; var qpic=new byte[qpitch*qh]; new Random(7).NextBytes(qpic);
+      foreach(var kind in PictureBorders.Shapes) foreach(var style in new[]{BorderStyle.None,BorderStyle.Frame,BorderStyle.Petals}) { var s=new BorderSettings{Shape=kind.Shape,Position=.3f}; s.Choose(PictureBorders.IndexOf(style)); var (x,y,cw,ch)=PictureBorders.Crop(qw,qh,s);
+        var (made,mw,mh)=PictureBorders.Frame(qpic,qw,qh,qpitch,s); var cut=new byte[cw*ch*4]; for(int r=0;r<ch;r++) Array.Copy(qpic,(y+r)*qpitch+x*4,cut,r*cw*4,cw*4); var want=PictureBorders.Compose(cut,cw,ch,cw*4,s);
+        Check(mw==cw && mh==ch && made.AsSpan().SequenceEqual(want),$"{kind.Name} with {style}: the saved picture is the cut with the border");
+        var view=PictureBorders.RenderPreview(qw,qh,s); var inside=PictureBorders.Render(cw,ch,s); bool ok=true;
+        for(int yy=0;yy<qh;yy+=3) for(int xx=0;xx<qw;xx+=3) { int o=(yy*qw+xx)*4; bool inCut=xx>=x&&xx<x+cw&&yy>=y&&yy<y+ch; ok&=inCut ? view.AsSpan(o,4).SequenceEqual(inside.AsSpan(((yy-y)*cw+xx-x)*4,4)) : view[o+3]==PictureBorders.OutsideShade && view[o]==0; }
+        Check(ok,$"{kind.Name} with {style}: the preview shows the border in the cut and darkens the rest"); } }
+    Check(PictureBorders.Shapes.Select(x=>x.Shape).Distinct().Count()==Enum.GetValues<PictureShape>().Length && PictureBorders.Shapes.Select(x=>x.Name).Distinct().Count()==PictureBorders.Shapes.Length,"every picture shape is listed once");
     { var s=new BorderSettings(); s.Choose(PictureBorders.IndexOf(BorderStyle.Cinema)); var img=PictureBorders.Render(1920,1080,s); int open=0; for(int y=0;y<1080;y++) if(img[(y*1920+960)*4+3]<128) open++; Check(Math.Abs(1920f/open-2.39f)<.02f,"cinema bars leave 2.39 to 1"); }
     { var s=new BorderSettings(); s.Choose(PictureBorders.IndexOf(BorderStyle.Polaroid)); var img=PictureBorders.Render(1000,1000,s); int T(int from,int step){int n=0;while(img[((from+n*step)*1000+500)*4+3]>128)n++;return n;} Check(T(999,-1)>2*T(0,1),"an instant photo has a deep lower edge"); }
     // A padded picture, blended by hand.
@@ -797,4 +820,4 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
     var taken=new HashSet<string>(); for(int i=0;i<3;i++) Check(taken.Add(PictureBorders.FileName(new(2026,12,26,14,3,22),taken.Contains)),"a picture never replaces another"); Check(taken.Contains("PortraitLight 2026-12-26 14-03-22.png") && taken.All(n=>n.IndexOfAny(Path.GetInvalidFileNameChars())<0),"file names are plain");
     var pickB=new BorderSettings(); pickB.Choose(99); Check(pickB.Style==PictureBorders.Kinds[^1].Style && !pickB.Same(new()) && pickB.Same(pickB.Copy()),"picking a border brings its colors");
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds and picture borders.");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders and picture shapes.");

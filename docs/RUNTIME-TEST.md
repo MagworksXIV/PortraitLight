@@ -189,3 +189,12 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 5. Turn Penumbra off and place a pack set: the status asks for Penumbra; nothing crashes. Turn it on again: placing works.
 6. Delete the pack's folder: its sets leave the list. A saved scene that used them loads without them, with a log line.
 7. Leave GPose with pack scenery placed, and update or disable the plugin with it placed: no crash, and the Penumbra temporary mod "Portrait Light scenery" is gone.
+
+## 0.4.0-rc24: picture shapes and borders
+
+1. Update from `/xlplugins` with the game running; enter GPose: no crash.
+2. Choose **Portrait 4:5** under Picture shape: the sides of the screen are darkened and the border sits on the bright part. Move **Crop position** to -1 and 1: the frame reaches the left and right edges.
+3. **Save picture in this shape** with no border, then with a border: the files in Pictures/PortraitLight are 4:5, show what the bright part showed, and have no interface or plugin windows.
+4. **Custom** 3 by 1, then **Turn it sideways**: the frame becomes tall. **Add this border to a saved screenshot…** on an existing screenshot: the copy is cut the same way; the original is unchanged.
+5. **Border size** from 0.4 to 5 on Plain frame, Corner brackets and Cherry blossoms: the whole border grows, and the middle of the picture stays clear. Try each of the ten new borders once.
+6. Back to **Whole screen** with no border: nothing is drawn over the game.
