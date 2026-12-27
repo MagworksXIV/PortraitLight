@@ -43,6 +43,9 @@ public unsafe class BGOObject : WorldObject
         }
     }
 
+    // Portrait Light: a model that is still loading ignores where it is put.
+    public bool IsLoaded => IsValid && BgObject->ModelResourceHandle != null && BgObject->ModelResourceHandle->LoadState == 7;
+
     public BGOObject(string path, Transform transform)
     {
         Path = path;

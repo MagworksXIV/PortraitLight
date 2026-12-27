@@ -148,6 +148,13 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
     {
         if(string.IsNullOrWhiteSpace(path)) return null;
 
+        // Portrait Light: a saved scene can name scenery that is not on this computer.
+        if(global::PortraitLight.Core.SceneryPack.IsPackPath(path) && global::Brio.PortraitLight.SceneryPacks.Instance?.IsRegistered(path) != true)
+        {
+            Brio.Log.Warning($"Skipped {path}: that scenery is not installed, or Penumbra is off.");
+            return null;
+        }
+
         var handle = new BGOObject(path, new Transform
         {
             Position = _gameObjects.LocalPlayer!.Position,
@@ -237,6 +244,26 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
             return null;
 
         var handle = SpawnFurnitureInternal(path);
+        if(!handle.IsValid)
+        {
+            Destroy(handle);
+            return null;
+        }
+        handle.SetTransform(transform);
+        _worldObjectEntities.Components[handle.EntityIndex].RawName = name;
+        MoveToFolder(handle, folder);
+
+        return handle;
+    }
+
+    // Portrait Light: the same for a single model of a scenery pack.
+    public BGOObject? PlaceModel(string path, Transform transform, string name, FolderEntity folder)
+    {
+        if(!_gPoseService.IsGPosing || !_framework.IsInFrameworkUpdateThread)
+            return null;
+
+        var handle = SpawnBgObjectInternal(path);
+        if(handle is null) return null;
         if(!handle.IsValid)
         {
             Destroy(handle);

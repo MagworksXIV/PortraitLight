@@ -52,6 +52,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     // What Auto framing chose at the last Auto Light. It stays put until the next one, so nothing jumps while the camera moves.
     private Framing? autoFraming;
     private readonly BackdropStage stage;
+    private readonly SceneryPacks scenery;
     private BackdropView? stageView;
     private readonly CharacterOutlines outlines;
     private readonly PictureStudio pictures;
@@ -92,12 +93,13 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
 
     public PortraitLightService(IDalamudPluginInterface pi, IFramework framework,
         EntityManager entities, LightingService lighting, CameraService cameras, GPoseService gpose,
-        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras,WorldObjectService objects,IGameGui gameGui)
+        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras,WorldObjectService objects,IGameGui gameGui,SceneryPacks scenery)
     {
         this.framework=framework; this.entities=entities;
         this.lighting=lighting; this.cameras=cameras; this.gpose=gpose;
         this.virtualCameras=virtualCameras;
         stage=new(objects,lighting,entities);
+        this.scenery=scenery;scenery.Changed+=SceneryChanged;
         sampler=new SceneColorSampler(textures,readback);
         this.gameGui=gameGui;
         outlines=new(entities);
@@ -120,7 +122,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private void Update(IFramework _)
     {
         if (!gpose.IsGPosing) { outlines.Forget(gameGui.GameUiHidden); stage.Forget(); stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
-        stage.ApplyColors();
+        stage.Finish();
         outlines.Update(gameGui.GameUiHidden);
         if(group.RemoveWhere(x=>!entities.TransformableEntities.Contains(x))>0) {
             InvalidateColors();Clear();status="A group member was removed. Review group members and recalculate.";
@@ -551,7 +553,23 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     // ---- Background ----
     public BackdropSettings Backdrop { get; } = new();
     public bool HasBackdrop => stage.Exists;
-    public string BackdropStatus => backdropStatus;
+    public string BackdropStatus => stage.Stuck is > 0 and var stuck ? $"{stuck} of the models did not load. /xllog says which." : scenery.Catalog.Problem.Length>0 ? $"{backdropStatus} Some scenery was left out. {scenery.Catalog.Problem}".Trim() : backdropStatus;
+    public BackdropSet[] BackdropSets => scenery.Catalog.Sets;
+    public string[] BackdropNames => scenery.Catalog.Names;
+    public void WatchScenery() => scenery.Watch();
+    public void OpenSceneryFolder()
+    {
+        try { Directory.CreateDirectory(SceneryPacks.Folder); OpenLink(SceneryPacks.Folder); }
+        catch(Exception ex) { backdropStatus="Could not open the scenery folder: "+ex.Message; Brio.Log.Warning(ex,"Could not open the scenery folder"); }
+    }
+    // The list changed while playing: stay on the same set, wherever it is now.
+    private void SceneryChanged(SceneryCatalog before)
+    {
+        var now=scenery.Catalog;int index=Array.IndexOf(now.Names,before.Names[Math.Clamp(Backdrop.Set,0,before.Names.Length-1)]);
+        if(index>=0) Backdrop.Set=index; else Backdrop.Choose(0,now.Sets);
+        int added=now.Names.Except(before.Names).Count();
+        backdropStatus=added>0 ? $"Found {added} new backgrounds. They are at the end of the list." : "The scenery list is up to date.";
+    }
     public void PlaceBackdrop(bool matchLight) => RunBackdrop(()=>{
         ResolveSubject();
         if(!HasTarget) { backdropStatus="Choose a character first. The background goes behind them.";return; }
@@ -564,7 +582,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         stageView=new(feet,inverse.Translation,forward,1/Math.Max(.05f,Math.Abs(projection.M11)),1/Math.Max(.05f,Math.Abs(projection.M22)));
         ShowBackdrop();
         if(!matchLight) return;
-        settings=Backdrops.Match(settings,Backdrop.Set);
+        settings=Backdrops.Match(settings,Backdrop.Set,scenery.Catalog.Sets);
         InvalidateColors();layOut=true;Apply(true,true);
     });
     public void BackdropChanged() => RunBackdrop(()=>{ if(stage.Exists && stageView!=null) ShowBackdrop(); });
@@ -572,7 +590,8 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private Subject ReadManual() => new(manualTarget,Quaternion.Identity,manualTarget-Vector3.UnitY*manualSize*.5f,manualSize) { HasFace=false };
     private void ShowBackdrop()
     {
-        var plan=Backdrops.Plan(stageView!.Value,Backdrop);
+        var plan=Backdrops.Plan(stageView!.Value,Backdrop,scenery.Catalog.Sets);
+        if(!scenery.Ready(plan)) throw new InvalidOperationException("this scenery needs Penumbra, with Penumbra integration switched on in Brio's settings.");
         stage.Show(plan);
         backdropStatus=$"{plan.Pieces.Length} pieces and {plan.Glows.Length} lights, in the Background folder in Scene.";
     }
@@ -663,7 +682,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     public void Dispose()
     {
         if(disposed) return;
-        disposed=true;follow=false;colorLifetime.Cancel();colorLifetime.Dispose();framework.Update-=Update;
+        disposed=true;follow=false;colorLifetime.Cancel();colorLifetime.Dispose();framework.Update-=Update;scenery.Changed-=SceneryChanged;
         drawing.Draw-=DrawBorder;pictures.Dispose();
         if(gpose.IsGPosing) outlines.Clear(gameGui.GameUiHidden);
         Clear();

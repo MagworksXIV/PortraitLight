@@ -59,6 +59,12 @@ public interface IPortraitLightModel
 
     /// <summary>What the background section shows. Change it, then call <see cref="BackdropChanged"/>.</summary>
     BackdropSettings Backdrop { get; }
+    /// <summary>The built-in sets, then those from scenery packs on this computer.</summary>
+    BackdropSet[] BackdropSets { get; }
+    string[] BackdropNames { get; }
+    /// <summary>Keeps the list up to date with the scenery folder while the section is on screen.</summary>
+    void WatchScenery();
+    void OpenSceneryFolder();
     bool HasBackdrop { get; }
     string BackdropStatus { get; }
     /// <summary>Puts the background behind the character, filling what the camera sees now.</summary>
@@ -113,7 +119,6 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     // As shown, which is not the order they are stored in.
     private static readonly Framing[] FramingOrder = [Framing.Auto, Framing.Portrait, Framing.HalfBody, Framing.FullBody];
     private static readonly string[] Framings = ["Auto", "Portrait", "Half", "Full body"];
-    private static readonly string[] BackdropNames = [.. Backdrops.Sets.Select(x => x.Name)];
     private static readonly string[] BorderNames = [.. PictureBorders.Kinds.Select(x => x.Name)];
     private static readonly string[] Placements = ["Around the camera", "Around the character", "Fixed in the world"];
     private static readonly string[] ColorModes = ["Stand out from background", "Match the scene"];
@@ -278,19 +283,25 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
 
     private void DrawBackdrop()
     {
+        model.WatchScenery();
         var b = model.Backdrop;
+        var sets = model.BackdropSets;
         Gw.BeginSection("Background"u8);
 
         int set = b.Set;
         Gw.BeginRow("Scenery"u8);
         ImGui.SetNextItemWidth(_control);
-        if(Gw.ComboBox(ref set, BackdropNames) && set != b.Set)
+        if(Gw.ComboBox(ref set, model.BackdropNames) && set != b.Set)
         {
-            b.Choose(set);
+            b.Choose(set, sets);
             model.BackdropChanged();
         }
         Gw.EndRow();
-        Note(Backdrops.Sets[b.Set].Description);
+        var chosen = sets[Math.Clamp(b.Set, 0, sets.Length - 1)];
+        Note(chosen.Description);
+        if(Gw.Button("Open the scenery folder"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.OpenSceneryFolder();
+        Gw.Tooltip("Drop scenery packs in here to add them to the list. They show up after a few seconds, no restart needed"u8);
 
         ImGui.BeginDisabled(!model.HasTarget);
         if(Gw.Button("Place it and match the lights"u8, ButtonStyle.Tinted, width: FullWidth))
@@ -305,7 +316,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             BackdropSlider("Distance", b.Distance, BackdropSettings.MinDistance, BackdropSettings.MaxDistance, "0.0", v => b.Distance = v);
             BackdropSlider("Size", b.Size, BackdropSettings.MinSize, BackdropSettings.MaxSize, "0.00", v => b.Size = v);
             BackdropSlider("Glow", b.Glow, 0, BackdropSettings.MaxGlow, "0.00", v => b.Glow = v);
-            if(Backdrops.Sets[b.Set].Wall is not null)
+            if(chosen.Wall is not null)
                 ColorRow("Wall color", b.Color, v => b.Color = v, _ => model.BackdropChanged(), () => { });
             if(Gw.Button("Remove the background"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
                 model.RemoveBackdrop();

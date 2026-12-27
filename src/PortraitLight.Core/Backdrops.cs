@@ -18,7 +18,12 @@ public sealed record BackdropPlan(BackdropPiece[] Pieces, BackdropGlow[] Glows);
 
 /// <param name="Wall">The color of the wall, or null for one that cannot be dyed or no wall at all.</param>
 /// <param name="Left">The rear light that suits it, and the glow on its left side.</param>
-public sealed record BackdropSet(string Name, string Description, uint? Wall, uint Left, uint Right);
+public sealed record BackdropSet(string Name, string Description, uint? Wall, uint Left, uint Right)
+{
+    /// <summary>The recipe, for a set that comes from a scenery pack instead of the switch below.</summary>
+    public SceneryItem[]? Items { get; init; }
+    public SceneryGlow? Glows { get; init; }
+}
 
 public sealed record BackdropSettings
 {
@@ -31,10 +36,11 @@ public sealed record BackdropSettings
     public uint Color { get; set; } = Backdrops.Sets[0].Wall ?? 0xFFFFFF;
 
     /// <summary>Another set brings its own wall color.</summary>
-    public void Choose(int set)
+    public void Choose(int set, IReadOnlyList<BackdropSet>? sets = null)
     {
-        Set = Math.Clamp(set, 0, Backdrops.Sets.Length - 1);
-        Color = Backdrops.Sets[Set].Wall ?? 0xFFFFFF;
+        sets ??= Backdrops.Sets;
+        Set = Math.Clamp(set, 0, sets.Count - 1);
+        Color = sets[Set].Wall ?? 0xFFFFFF;
     }
 }
 
@@ -84,11 +90,12 @@ public static class Backdrops
     public static string Yard(int model) => $"bgcommon/hou/outdoor/general/{model:0000}/asset/gar_b0_m{model:0000}.sgb";
 
     /// <summary>Lays the set out behind the character, square to the camera and wide and tall enough to fill the picture.</summary>
-    public static BackdropPlan Plan(BackdropView view, BackdropSettings s)
+    public static BackdropPlan Plan(BackdropView view, BackdropSettings s, IReadOnlyList<BackdropSet>? sets = null)
     {
         if(!float.IsFinite(view.Feet.LengthSquared() + view.Camera.LengthSquared() + view.Forward.LengthSquared() + view.HalfWidth + view.HalfHeight))
             throw new ArgumentException("The camera is not ready yet.");
-        var set = Sets[Math.Clamp(s.Set, 0, Sets.Length - 1)];
+        sets ??= Sets;
+        var set = sets[Math.Clamp(s.Set, 0, sets.Count - 1)];
         float size = Math.Clamp(s.Size, BackdropSettings.MinSize, BackdropSettings.MaxSize);
         float distance = Math.Clamp(s.Distance, BackdropSettings.MinDistance, BackdropSettings.MaxDistance);
 
@@ -172,12 +179,14 @@ public static class Backdrops
 
         // One big picture. Its frame ends up outside the view. "aside" moves the picture so its subject is not hidden behind the
         // character, and "high" is 1 to keep the top of the picture and 0 to keep the bottom.
-        void Picture(int model, string name, float aside, float high)
+        void Screen(string path, string name, float width, float bottom, float high, float aside, float keep, float behind)
         {
-            float scale = MathF.Max(half * 2 * (1 + MathF.Abs(aside)) / ScreenWidth, top * 1.06f / (ScreenTop - ScreenBottom)) * size;
-            float up = -ScreenBottom * scale + MathF.Min(0, top * 1.06f - (ScreenTop - ScreenBottom) * scale) * high;
-            Add(Indoor(model), name, half * aside, 0, up, scale);
+            float need = top * 1.06f * (depth + behind) / depth, wide = HalfAt(behind);
+            float scale = MathF.Max(wide * 2 * (1 + MathF.Abs(aside)) / width, need / high) * size;
+            Add(path, name, wide * aside, -behind, -bottom * scale + MathF.Min(0, need - high * scale) * keep, scale);
         }
+        void Picture(int model, string name, float aside, float high) =>
+            Screen(Indoor(model), name, ScreenWidth, ScreenBottom, ScreenTop - ScreenBottom, aside, high, 0);
 
         void Glow(float front, float up, int count, float strength)
         {
@@ -192,6 +201,62 @@ public static class Backdrops
 
         // Things in front of the wall stay behind the character.
         float room = distance - .5f;
+        float degree = MathF.PI / 180;
+        if(set.Items is not null)
+        {
+            foreach(var x in set.Items)
+            {
+                float front = x.Front > 0 ? MathF.Min(x.Front, room * .7f) : x.Front;
+                switch(x.Do)
+                {
+                    case "wall":
+                    {
+                        float scale = Math.Clamp(top / x.Height, x.Smallest, MaximumScale) * x.Scale * size;
+                        int count = Odd(half * 2 / (x.Step * scale));
+                        float wide = MathF.Max(1, half * 2 / (x.Step * scale * count));
+                        for(int i = 0; i < count; i++)
+                        {
+                            int from = i - (count - 1) / 2;
+                            pieces.Add(new(x.Use[Math.Abs(from) % x.Use.Length], x.Name, At(from * x.Step * scale * wide, front, (x.Up - x.Bottom) * scale), turn, new(scale * wide, scale, scale), null));
+                        }
+                        break;
+                    }
+                    case "picture":
+                        Screen(x.Use[0], x.Name, x.Step, x.Bottom, x.Height, x.Aside, x.High, x.Behind);
+                        break;
+                    case "floor":
+                    {
+                        // From just behind the wall to past the camera. The surface lies a finger above the ground.
+                        float reach = MathF.Max(depth, distance) + 1 + x.Behind;
+                        float scale = MathF.Max(x.Scale * size, MathF.Max(half * 2 / (7 * x.Step), reach / (5 * x.Step)));
+                        int across = Math.Clamp((int)MathF.Ceiling(half * 2 / (x.Step * scale)) | 1, 1, 7), rows = Math.Clamp((int)MathF.Ceiling(reach / (x.Step * scale)), 1, 5);
+                        for(int r = 0; r < rows; r++)
+                            for(int i = 0; i < across; i++)
+                                Add(x.Use[Math.Abs(i - across / 2) % x.Use.Length], x.Name, (i - across / 2) * x.Step * scale, (r + .5f) * x.Step * scale - x.Behind, .012f - x.Top * scale, scale, x.Turn * degree);
+                        break;
+                    }
+                    case "plants":
+                        Plants(x.Use[0], x.Name, x.Step, x.Behind, x.Bottom, x.Scale, x.Shift);
+                        break;
+                    case "pair":
+                    {
+                        float side = MathF.Min(half * x.Aside, x.Most * size);
+                        Add(x.Use[0], x.Name, -side, front, x.Up * size, x.Scale * size, x.Turn * degree);
+                        Add(x.Use[^1], x.Name, side, front, x.Up * size, x.Scale * size, -x.Turn * degree);
+                        break;
+                    }
+                    case "one":
+                        Add(x.Use[0], x.Name, Math.Clamp(half * x.Aside, -x.Most * size, x.Most * size), front, x.Up * size, x.Scale * size, x.Turn * degree);
+                        break;
+                    case "bulbs":
+                        BulbRow(front, x.Scale * size, x.Shift);
+                        break;
+                }
+            }
+            if(set.Glows is { } light)
+                Glow(MathF.Min(light.Front, room * .7f), light.Up, light.Count, light.Strength);
+            return new([.. pieces], [.. glows]);
+        }
         switch(Math.Clamp(s.Set, 0, Sets.Length - 1))
         {
             case 0:
@@ -333,9 +398,10 @@ public static class Backdrops
     }
 
     /// <summary>Double rim in the colors of the set, so the character looks lit by what is behind.</summary>
-    public static Settings Match(Settings s, int set)
+    public static Settings Match(Settings s, int set, IReadOnlyList<BackdropSet>? sets = null)
     {
-        var x = Sets[Math.Clamp(set, 0, Sets.Length - 1)];
+        sets ??= Sets;
+        var x = sets[Math.Clamp(set, 0, sets.Count - 1)];
         return s with { Style = Style.DoubleRim, RearFromScene = false, RearLeft = x.Left, RearRight = x.Right, Focus = true, AutoColor = false };
     }
 }

@@ -20,11 +20,13 @@ namespace Brio.PortraitLight;
 /// <summary>Everything here runs on the framework thread. Brio itself clears the scene when GPose ends.</summary>
 internal sealed class BackdropStage(WorldObjectService objects, LightingService lighting, EntityManager entities)
 {
-    private sealed class Placed(FurnitureObject item)
+    private sealed class Placed(WorldObject item)
     {
-        public readonly FurnitureObject Item = item;
+        public readonly WorldObject Item = item;
+        public readonly DateTime Since = DateTime.UtcNow;
         public uint? Color;
         public bool Colored;
+        public bool Settled, Reported;
     }
 
     private readonly List<Placed> pieces = [];
@@ -55,7 +57,9 @@ internal sealed class BackdropStage(WorldObjectService objects, LightingService 
                 }
                 else
                 {
-                    if(objects.PlaceFurniture(piece.Path, transform, piece.Name, parent) is not { } item)
+                    WorldObject? made = SceneryPack.IsModel(piece.Path) ? objects.PlaceModel(piece.Path, transform, piece.Name, parent)
+                        : objects.PlaceFurniture(piece.Path, transform, piece.Name, parent);
+                    if(made is not { } item)
                         throw new InvalidOperationException($"The game could not load the {piece.Name.ToLowerInvariant()}.");
                     placed = new(item);
                     pieces.Add(placed);
@@ -76,20 +80,39 @@ internal sealed class BackdropStage(WorldObjectService objects, LightingService 
             objects.Destroy(extra.Item);
         }
         ShowGlows(plan.Glows);
-        ApplyColors();
+        Finish();
     }
 
-    /// <summary>A model has to finish loading before it can be dyed, so this is tried until it works.</summary>
-    public void ApplyColors()
+    /// <summary>A model has to finish loading before it can be put in place or dyed, so this is tried until it works.</summary>
+    public void Finish()
     {
         foreach(var x in pieces)
         {
-            if(x.Colored || x.Color is not { } rgb || !x.Item.IsValid || !x.Item.IsReady())
+            if(!x.Item.IsValid) continue;
+            if(x.Item is BGOObject { } model)
+            {
+                if(x.Settled) continue;
+                if(model.IsLoaded)
+                {
+                    model.SetTransform(model.Transform);
+                    x.Settled = true;
+                }
+                else if(!x.Reported && DateTime.UtcNow - x.Since > TimeSpan.FromSeconds(10))
+                {
+                    x.Reported = true;
+                    Brio.Log.Warning($"The scenery model {model.Path} has not loaded after 10 seconds.");
+                }
                 continue;
-            x.Item.SetCustomColor(new Vector4(RearLights.ToColor(rgb), 1));
-            x.Colored = !x.Item.VsualStateDirty;
+            }
+            if(x.Colored || x.Color is not { } rgb || x.Item is not FurnitureObject furniture || !furniture.IsReady())
+                continue;
+            furniture.SetCustomColor(new Vector4(RearLights.ToColor(rgb), 1));
+            x.Colored = !furniture.VsualStateDirty;
         }
     }
+
+    /// <summary>Models that should have loaded by now and have not.</summary>
+    public int Stuck => pieces.Count(x => x.Reported && !x.Settled && x.Item.IsValid);
 
     private void ShowGlows(BackdropGlow[] wanted)
     {

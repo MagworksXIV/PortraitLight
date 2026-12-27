@@ -274,6 +274,7 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
         serviceCollection.AddSingleton<CharacterHandlerService>();
         serviceCollection.AddSingleton<CustomLightTextureService>();
         serviceCollection.AddSingleton<LightingService>();
+        serviceCollection.AddSingleton<global::Brio.PortraitLight.SceneryPacks>();
         serviceCollection.AddSingleton<global::Brio.PortraitLight.PortraitLightService>();
         serviceCollection.AddSingleton<TimelineIdentification>();
         serviceCollection.AddSingleton<WorldObjectService>();

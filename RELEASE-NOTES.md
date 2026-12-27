@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc22
+# Portrait Light 0.4.0-rc23
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-27. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,6 +6,11 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
+- **Scenery folder (new in rc23).** Backgrounds can come from scenery packs in Documents/Portrait Light/Scenery as well as
+  from the game's furniture. **Open the scenery folder** in the Background section opens it. A pack dropped in shows up at
+  the end of the Scenery list after a few seconds, without restarting the game, and a deleted one leaves it. Packs need
+  Penumbra, stay on your computer, and only you see them. Portrait Light comes with no packs. How to make one:
+  docs/SCENERY-PACKS.md.
 - **Crash on entering GPose (fixed in rc22).** Updating plugins while the game is running can leave no room for one of the
   plugin's game hooks. Portrait Light then stopped halfway through starting, and the game crashed on entering GPose. The hook
   that failed is gone, because it was only used by a debug page. If the plugin cannot start for another reason, it now stops
@@ -143,5 +148,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc22.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc23.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

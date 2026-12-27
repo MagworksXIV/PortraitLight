@@ -70,6 +70,55 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
     var match=Backdrops.Match(new Settings{Brightness=1.7f,AutoColor=true},4); match.Validate();
     Check(match.Style==Style.DoubleRim && match.Focus && !match.AutoColor && !RearLights.NeedsSample(match) && match.RearLeft==0xFF4FA8 && match.Brightness==1.7f,"matching the lights keeps the other settings");
 
+    // Scenery from a folder on this computer.
+    const string recipe="""
+    { "name":"Test", "sets":[ { "name":"All", "about":"One of each.", "left":"#FF4FA8", "right":"#33d6ff", "glow":{"front":1,"up":2,"count":3,"strength":0.5}, "items":[
+      { "do":"picture","use":["m_sky"],"name":"Sky","step":4,"height":3,"bottom":-1.5,"behind":1.6,"aside":-0.1 },
+      { "do":"wall","use":["m_a","m_b"],"name":"Wall","step":4,"height":4 },
+      { "do":"floor","use":["m_a"],"name":"Floor","step":4,"top":0.15,"behind":0.2 },
+      { "do":"plants","use":["m_b"],"name":"Tree","step":5,"behind":2 },
+      { "do":"pair","use":["m_a"],"name":"Lamp","aside":0.5,"front":0.8,"turn":20 },
+      { "do":"one","use":["bgcommon/hou/outdoor/general/0165/asset/gar_b0_m0165.sgb"],"name":"Lantern","aside":-0.4,"front":0.5 },
+      { "do":"bulbs","front":0.4 } ] } ] }
+    """;
+    var have=new HashSet<string>{"m_sky.mdl","m_a.mdl","m_b.mdl","scenery.json"};
+    var pack=SceneryPack.Read("test_1",recipe,have); BackdropSet[] all=[..Backdrops.Sets,..pack.Sets];
+    Check(pack.Sets.Length==1 && pack.Sets[0].Left==0xFF4FA8 && pack.Sets[0].Right==0x33D6FF && pack.Sets[0].Items!.Length==7,"a recipe is read");
+    foreach(float yaw in new[]{0f,2.6f}) foreach(float back in new[]{1.2f,3f,7f}) foreach(float distance in new[]{1.5f,3.5f,8f}) foreach(float size in new[]{.5f,1f,2f}) foreach(bool tall in new[]{false,true}) foreach(float beside in new[]{0f,.35f})
+    {
+        float wide=tall?.4f:.7f,up=tall?.7f:.4f; var spin=Quaternion.CreateFromAxisAngle(Vector3.UnitY,yaw); Vector3 away=Vector3.Transform(-Vector3.UnitZ,spin),right=Vector3.Transform(Vector3.UnitX,spin);
+        var eye=feet-away*back+right*beside*back+Vector3.UnitY*1.4f; var s=new BackdropSettings{Distance=distance,Size=size}; s.Choose(all.Length-1,all); var plan=Backdrops.Plan(new(feet,eye,away,wide,up),s,all);
+        Check(plan.Pieces.Length<=90 && plan.Glows.Length==3 && plan.Pieces.All(p=>float.IsFinite(p.Position.Length()+p.Scale.Length()) && p.Color==null && (SceneryPack.IsPackPath(p.Path)?SceneryPack.IsModel(p.Path):p.Path.EndsWith(".sgb"))),"a pack is laid out");
+        Check(plan.Pieces.Where(p=>p.Name!="Floor").All(p=>Vector3.Dot(p.Position-feet,away)>.4f),"scenery stays behind the character");
+        Check(plan.Pieces.Where(p=>p.Name=="Floor").All(p=>MathF.Abs(p.Position.Y+.15f*p.Scale.Y-feet.Y-.012f)<1e-3f),"the floor is level with the feet");
+        var floor=plan.Pieces.Where(p=>p.Name=="Floor").ToArray(); Check(floor.Min(p=>Vector3.Dot(p.Position-eye,away)-2*p.Scale.Z)<=0 && floor.Max(p=>Vector3.Dot(p.Position-feet,away)+2*p.Scale.Z)>=distance,"the floor reaches from the camera to the wall");
+        float depth=Vector3.Dot(feet+away*distance-eye,away); foreach(var (name,at) in new[]{("Wall",depth),("Sky",depth+1.6f)}) { var w=plan.Pieces.Where(p=>p.Name==name).ToArray(); if(size>=1) Check(w.Min(p=>Vector3.Dot(p.Position-eye,right)-2*p.Scale.X)<=-at*wide+.01f && w.Max(p=>Vector3.Dot(p.Position-eye,right)+2*p.Scale.X)>=at*wide-.01f,"scenery fills the picture"); }
+    }
+    Check(Backdrops.Match(new Settings(),all.Length-1,all).RearRight==0x33D6FF,"the lights match a pack");
+    Check(SceneryPack.GamePath("test_1","m_a.mdl")=="bgcommon/portraitlight/scenery/test_1/m_a.mdl" && SceneryPack.GamePath("test_1","../a.mdl")==null && SceneryPack.GamePath("te/st","a.mdl")==null && SceneryPack.GamePath("test_1","a.exe")==null && SceneryPack.GamePath("test_1","A.mdl")==null,"only plain file names get a game path");
+    foreach(var (id,bad) in new[]{("Test",recipe),("a/b",recipe),("",recipe),("t",""),("t","{}"),("t","[]"),("t","{\"name\":1}"),("t",recipe.Replace("m_sky","m_none")),("t",recipe.Replace("\"wall\"","\"run\"")),("t",recipe.Replace("m_sky","../m_sky")),("t",recipe.Replace("0165.sgb","0165.exe")),("t",recipe.Replace("#33d6ff","blue")),("t",recipe.Replace("\"height\":4","\"height\":0")),("t",recipe.Replace("\"height\":4","\"height\":1e99")),("t",recipe.Replace("\"step\":5","\"step\":\"5\"")),("t",recipe.Replace("\"One of each.\"","null"))})
+    { bool no=false; try { SceneryPack.Read(id,bad,have); } catch(FormatException) { no=true; } Check(no,"a broken recipe is refused with a reason"); }
+
+    // Packs dropped into the scenery folder.
+    var drop=Path.Combine(Path.GetTempPath(),"portraitlight-checks-"+Guid.NewGuid().ToString("N"));
+    void Pack(string place,string text) { var to=Directory.CreateDirectory(Path.Combine(drop,place)).FullName; foreach(var n in have) File.WriteAllText(Path.Combine(to,n),n=="scenery.json"?text:"x"); }
+    try
+    {
+        Check(SceneryFolder.Scan(drop)==SceneryCatalog.BuiltIn && SceneryFolder.Signature(drop)=="","no folder means only the built-in sets");
+        Directory.CreateDirectory(drop); Check(SceneryFolder.Scan(drop).Sets.Length==Backdrops.Sets.Length && SceneryFolder.Signature(drop)=="","an empty folder too");
+        Pack("one",recipe); var first=SceneryFolder.Signature(drop); var found=SceneryFolder.Scan(drop);
+        Check(first!="" && first==SceneryFolder.Signature(drop) && found.Problem=="" && !found.Busy && found.Names[^1]=="Test: All" && found.Sets.Length==Backdrops.Sets.Length+1,"a dropped pack is found");
+        Check(found.Files.Count==3 && found.Files["bgcommon/portraitlight/scenery/one/m_a.mdl"]==Path.Combine(drop,"one","m_a.mdl"),"its files are mapped");
+        File.WriteAllText(Path.Combine(drop,"one","m_a.mdl"),"longer"); Check(SceneryFolder.Signature(drop)!=first,"a changed file is noticed");
+        Pack("Copy of it/My Pack (2)",recipe.Replace("\"name\":\"Test\"","\"id\":\"two\", \"name\":\"Second\"")); found=SceneryFolder.Scan(drop);
+        Check(found.Problem=="" && found.Names[^1]=="Second: All" | found.Names[^2]=="Second: All" && found.Files.ContainsKey("bgcommon/portraitlight/scenery/two/m_b.mdl"),"a pack inside another folder works, whatever the folder is called");
+        Pack("Again",recipe.Replace("\"name\":\"Test\"","\"id\":\"two\", \"name\":\"Third\"")); Pack("broken","{"); File.WriteAllText(Path.Combine(drop,"pack.zip"),"x"); found=SceneryFolder.Scan(drop);
+        Check(found.Sets.Length==Backdrops.Sets.Length+2 && found.Problem.Contains("already there") && found.Problem.Contains("broken:") && found.Problem.Contains("pack.zip: unzip it first"),"bad packs are left out with a reason, good ones stay");
+        using(new FileStream(Path.Combine(drop,"one","scenery.json"),FileMode.Open,FileAccess.ReadWrite,FileShare.None)) Check(SceneryFolder.Scan(drop).Busy,"a file that is still being copied is tried again");
+        Directory.Delete(Path.Combine(drop,"one"),true); Check(!SceneryFolder.Scan(drop).Names.Contains("Test: All"),"a removed pack leaves the list");
+    }
+    finally { if(Directory.Exists(drop)) Directory.Delete(drop,true); }
+
     // The face takes on what the two rear colors share.
     var gold=RearLights.Face(new(){RearLeft=0xFFB347,RearRight=0xFFB347}); var cross=RearLights.Face(new(){RearLeft=0xFF8A2E,RearRight=0x3D8CFF}); var none=RearLights.Face(new(){RearLeft=0xFFB347,RearRight=0xFFB347,FaceColor=0});
     Check(gold.Color.X>.99f && gold.Color.Y is >.7f and <.85f && gold.Color.Z is >.4f and <.6f && gold.Lift is >1 and <=1.5f,"gold rear lights warm the face");

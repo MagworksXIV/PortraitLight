@@ -179,3 +179,13 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 1. Update the plugin while the game is running, then enter and leave GPose a few times: no crash.
 2. The log has "Started Mediator" after "Starting BRIO". If start-up fails instead, a notification says so and entering GPose does not crash.
 3. Weather and environment settings still work.
+
+## 0.4.0-rc23: scenery folder
+
+1. Update from `/xlplugins` with the game running. Portrait Light restarts by itself; enter GPose: no crash.
+2. **Open the scenery folder** in the Background section opens Documents/Portrait Light/Scenery in File Explorer, and makes it if it is missing.
+3. Drag a pack folder in with the section on screen: after a few seconds the status says how many backgrounds were found, and they are at the end of the Scenery list. The set that was chosen stays chosen.
+4. Place one: every piece appears at the right place and size, also the first time, while its models are still loading. No Dalamud log warnings. **Fit to the camera again**, then switch between pack and built-in sets quickly.
+5. Turn Penumbra off and place a pack set: the status asks for Penumbra; nothing crashes. Turn it on again: placing works.
+6. Delete the pack's folder: its sets leave the list. A saved scene that used them loads without them, with a log line.
+7. Leave GPose with pack scenery placed, and update or disable the plugin with it placed: no crash, and the Penumbra temporary mod "Portrait Light scenery" is gone.
