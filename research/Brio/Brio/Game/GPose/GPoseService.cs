@@ -18,7 +18,10 @@ namespace Brio.Game.GPose;
 
 public unsafe class GPoseService : MediatorSubscriberBase
 {
-    public bool IsGPosing => _isInFakeGPose || _isInGPose;
+    /// <summary>Portrait Light: set when starting failed. Everything that asks then believes GPose is off, so no hook acts on half-made services.</summary>
+    internal static bool Shutdown;
+
+    public bool IsGPosing => !Shutdown && (_isInFakeGPose || _isInGPose);
 
     public delegate void OnGPoseStateDelegate(bool newState);
     public event OnGPoseStateDelegate? OnGPoseStateChange;
@@ -182,7 +185,7 @@ public unsafe class GPoseService : MediatorSubscriberBase
 
     private void HandleGPoseStateChange(bool newState)
     {
-        if(IsGPosing == newState || _isInFakeGPose)
+        if(Shutdown || IsGPosing == newState || _isInFakeGPose)
             return;
 
         _isInGPose = newState;

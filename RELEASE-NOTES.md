@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc21
+# Portrait Light 0.4.0-rc22
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-27. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,15 +6,20 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Character outlines (new in rc21).** Give a character the game's own outline in red, green, blue, yellow, orange, magenta
+- **Crash on entering GPose (fixed in rc22).** Updating plugins while the game is running can leave no room for one of the
+  plugin's game hooks. Portrait Light then stopped halfway through starting, and the game crashed on entering GPose. The hook
+  that failed is gone, because it was only used by a debug page. If the plugin cannot start for another reason, it now stops
+  completely and says so, and a game restart brings it back. **Restart the game after updating.** Details:
+  docs/GPOSE-ENTRY-CRASH-0.4.0-rc22.md.
+- **Character outlines (rc21).** Give a character the game's own outline in red, green, blue, yellow, orange, magenta
   or black, each character their own or everyone the same. It stays on when you hide the game's interface. The colors and the
   thickness are the game's.
-- **Picture borders (new in rc21).** Thirteen borders, such as instant photo, film strip, cinema bars, neon and hearts, with
+- **Picture borders (rc21).** Thirteen borders, such as instant photo, film strip, cinema bars, neon and hearts, with
   color and width, shown over the game while you pose. **Save picture with this border** saves the scene without the
   interface or plugin windows to Pictures/PortraitLight. **Add this border to a saved screenshot** makes a bordered copy of a
   picture you already have. The game's own screenshot key does not include the border, and ReShade or GShade effects may be
   missing from the saved picture. Details: docs/PICTURES-0.4.0-rc21.md.
-- **Fifteen more backgrounds (new in rc21).** Cherry blossoms, wisteria garden, autumn leaves, bamboo and lanterns, ivy wall
+- **Fifteen more backgrounds (rc21).** Cherry blossoms, wisteria garden, autumn leaves, bamboo and lanterns, ivy wall
   and string lights, full moon, northern lights, Crystal Tower at night, Kugane at night, sunny beach, red sunset, stained
   glass, library, neon bar, and hearts and balloons. Details: docs/BACKDROPS-0.4.0-rc21.md.
 - **Backgrounds (rc20).** The Portrait Light tab can place scenery made of the game's own furniture behind the
@@ -138,5 +143,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc21.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc22.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

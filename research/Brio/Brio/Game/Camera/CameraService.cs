@@ -134,7 +134,7 @@ public unsafe class CameraService : IDisposable
         if(_gPoseService.IsGPosing)
         {
             var cameraEntity = _entityManager.EntityManagerContainer;
-            if(cameraEntity.TryGetCapability<CameraContainerCapability>(out var cameraCapability))
+            if(cameraEntity is not null && cameraEntity.TryGetCapability<CameraContainerCapability>(out var cameraCapability))
             {
                 if(cameraCapability.CurrentCamera is not null && cameraCapability.IsAllowed && cameraCapability.CurrentCamera.IsFreeCamera == false)
                     if(cameraCapability.CurrentCamera.DisableCollision && cameraCapability.CurrentCamera.IsActiveCamera)

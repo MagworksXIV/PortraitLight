@@ -58,9 +58,11 @@ public sealed class BrioConflictGuard : IDisposable
         Notify("Brio was enabled while Portrait Light is running. They change the same parts of the game: leave GPose and disable one of them now.");
     }
 
-    private void Notify(string message) => notifications.AddNotification(new Notification
+    public void NotifyFailedStart() => Notify("Portrait Light could not start and has been stopped. This can happen after updating plugins while the game is running. Restart the game to use it.", "Portrait Light did not start");
+
+    private void Notify(string message, string title = "Portrait Light / Brio conflict") => notifications.AddNotification(new Notification
     {
-        Title = "Portrait Light / Brio conflict",
+        Title = title,
         Content = message,
         Type = NotificationType.Error,
         InitialDuration = TimeSpan.FromSeconds(30),

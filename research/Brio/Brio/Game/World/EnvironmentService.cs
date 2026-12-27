@@ -88,9 +88,6 @@ public class EnvironmentService : MediatorSubscriberBase
 
     private readonly UpdateEnvironmentDelegate _updateEnvironmentActivate;
 
-    private unsafe delegate void UpdateEnvironmentPartDelegate(nint a1, float long1, nint a2);
-    private readonly Hook<UpdateEnvironmentPartDelegate> _updateEnvironmentPartHook = null!;
-
     private readonly List<Weather> _territoryWeatherTable = [];
 
     private uint? _currentCachedTerritory;
@@ -119,10 +116,8 @@ public class EnvironmentService : MediatorSubscriberBase
 
         //
 
-        var envpartAddr = scanner.ScanText("48 89 5C 24 10 57 48 83 EC 30 80 B9 ?? ?? ?? ?? ?? 49 8b f8 0f ?? ?? ?? ?? 48 ?? ?? 0F 28");
-        _updateEnvironmentPartHook = hooking.HookFromAddress<UpdateEnvironmentPartDelegate>(envpartAddr, UpdateEnvDetour);
-        _updateEnvironmentPartHook.Enable();
-
+        // Portrait Light: Brio also hooked the particle update here, only to show one value on a debug page. When that hook
+        // could not be placed the whole plugin failed to start, so it is gone.
 
         UpdateWeathersForCurrentTerritory();
 
@@ -243,40 +238,6 @@ public class EnvironmentService : MediatorSubscriberBase
         return original;
     }
 
-    private unsafe void UpdateEnvDetour(nint a1, float long1, nint a2)
-    {
-        byte* p = (byte*)a1;
-
-        byte flag300 = *(byte*)(p + 0x300); // This is the flag that tells us if the particle system is enabled
-        byte flag301 = *(byte*)(p + 0x301);
-        byte flag302 = *(byte*)(p + 0x302);
-
-        isParticleSystemEnabled = flag300 != 0;
-
-        _updateEnvironmentPartHook.Original(a1, long1, a2);
-
-        // The code below crashes the game after some time. maybe I need to just reimplement the entire function?
-        // or just find out where the particle system is activated from weather changes.
-
-        //if(IsEnvironmentOverride && flag302 != 0 && a2 != 0)
-        //{
-        //    if(customParticlesEnabled)
-        //    {
-
-        //    }
-        //    else
-        //    {
-
-        //    }
-
-        //    //_updateEnvironmentActivate((EnvState*)(a1 + 0x28), (EnvState*)a1);
-        //}
-        //else
-        //{
-        //    // _updateEnvironmentPartHook.Original(a1, long1, a2);
-        //}
-    }
-
     private unsafe void UpdateTerritoryWeatherDetour(WeatherManager* a1)
     {
         // DO NOTHING
@@ -291,7 +252,6 @@ public class EnvironmentService : MediatorSubscriberBase
 
         _updateTerritoryWeatherHook.Dispose();
         _updateEnvironmentHook.Dispose();
-        _updateEnvironmentPartHook.Dispose();
 
         base.Dispose();
     }

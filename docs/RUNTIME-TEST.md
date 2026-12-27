@@ -173,3 +173,9 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 5. **Save picture with this border**: no interface or plugin window in the PNG, border matches the preview, colors match the game. The interface comes back complete, also when it was hidden before.
 6. **Add this border to a saved screenshot** with a PNG, a JPG and a gray picture: the original is unchanged.
 7. With ReShade or GShade on, note whether **Save picture** contains its effects.
+
+## 0.4.0-rc22: crash on entering GPose
+
+1. Update the plugin while the game is running, then enter and leave GPose a few times: no crash.
+2. The log has "Started Mediator" after "Starting BRIO". If start-up fails instead, a notification says so and entering GPose does not crash.
+3. Weather and environment settings still work.

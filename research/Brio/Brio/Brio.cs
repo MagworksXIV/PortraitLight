@@ -36,6 +36,7 @@ using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Reflection;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -98,51 +99,60 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
 
                     Framework.RunOnTick(() =>
                     {
-                        if(_services is null)
-                            return;
-
-                        if(_conflictGuard.BlocksStartup())
+                        // Portrait Light: a hook that cannot be placed used to end this halfway, with the camera hooks already
+                        // running on services that were never set up. The game then crashed on entering GPose.
+                        try
                         {
-                            _services.Dispose();
-                            _services = null;
-                            return;
+                            if(_services is null)
+                                return;
+
+                            if(_conflictGuard.BlocksStartup())
+                            {
+                                _services.Dispose();
+                                _services = null;
+                                return;
+                            }
+
+                            _conflictGuard.WatchForLateConflict();
+
+                            // Initialize the singletons
+                            foreach(var service in serviceCollection)
+                            {
+                                var trace = new DiagnosticTrace();
+
+                                var tick = Diagnostics.MeasureTime(ref trace, logOnDispose: false, logLabel: service.ServiceType.Name);
+                                if(service.Lifetime == ServiceLifetime.Singleton)
+                                {
+                                    Log.Debug($"Initializing {service.ServiceType}...");
+                                    _services.GetRequiredService(service.ServiceType);
+                                }
+                                tick.Record();
+
+                                try
+                                {
+                                    _perfTracker.AddTrace($"{service.ServiceType}", ref trace);
+                                }
+                                catch(Exception) { }
+                            }
+
+                            // Setup default entities
+                            Log.Debug($"Setting up default entitites...");
+                            _services.GetRequiredService<EntityManager>().SetupDefaultEntities();
+                            _services.GetRequiredService<EntityActorManager>().Initialize();
+
+                            _services.GetRequiredService<Mediator>().StartAsync(CancellationToken.None);
+                            _services.GetRequiredService<SpawnMenu>().Initialize(_services);
+
+                            // Trigger GPose events to ensure the plugin is in the correct state
+                            Log.Debug($"Triggering initial GPose state...");
+                            _services.GetRequiredService<GPoseService>().TriggerGPoseChange();
+
+                            _perfTracker.Log();
                         }
-
-                        _conflictGuard.WatchForLateConflict();
-
-                        // Initialize the singletons
-                        foreach(var service in serviceCollection)
+                        catch(Exception e)
                         {
-                            var trace = new DiagnosticTrace();
-
-                            var tick = Diagnostics.MeasureTime(ref trace, logOnDispose: false, logLabel: service.ServiceType.Name);
-                            if(service.Lifetime == ServiceLifetime.Singleton)
-                            {
-                                Log.Debug($"Initializing {service.ServiceType}...");
-                                _services.GetRequiredService(service.ServiceType);
-                            }
-                            tick.Record();
-
-                            try
-                            {
-                                _perfTracker.AddTrace($"{service.ServiceType}", ref trace);
-                            }
-                            catch(Exception) { }
+                            StopAfterFailedStart(e);
                         }
-
-                        // Setup default entities
-                        Log.Debug($"Setting up default entitites...");
-                        _services.GetRequiredService<EntityManager>().SetupDefaultEntities();
-                        _services.GetRequiredService<EntityActorManager>().Initialize();
-
-                        _services.GetRequiredService<Mediator>().StartAsync(CancellationToken.None);
-                        _services.GetRequiredService<SpawnMenu>().Initialize(_services);
-
-                        // Trigger GPose events to ensure the plugin is in the correct state
-                        Log.Debug($"Triggering initial GPose state...");
-                        _services.GetRequiredService<GPoseService>().TriggerGPoseChange();
-
-                        _perfTracker.Log();
 
                     }, delayTicks: 2); // TODO: Why do we need to wait several frames for some users?
                 }
@@ -155,6 +165,38 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
                 throw;
             }
         }, cancellationToken);
+    }
+
+    private void StopAfterFailedStart(Exception reason)
+    {
+        // First of all: every hook that stays behind now passes straight through to the game.
+        GPoseService.Shutdown = true;
+        Log.Fatal(reason, $"{Name} could not finish starting and was stopped. Restart the game to use it.");
+        if(_services is not null)
+            DisposeEach(_services, (service, e) => Log.Error(e, $"Error disposing service {service.GetType().FullName}"));
+        _services = null;
+        _conflictGuard?.NotifyFailedStart();
+    }
+
+    // The provider's own Dispose stops at the first service that throws, and half-started ones may well throw. It has no public
+    // list of what it made, so that is read from its internals; without it, its own Dispose has to do.
+    internal static int DisposeEach(ServiceProvider services, Action<object, Exception> failed)
+    {
+        const BindingFlags any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        var scope = typeof(ServiceProvider).GetProperty("Root", any)?.GetValue(services);
+        var made = (scope?.GetType().GetProperty("Disposables", any)?.GetValue(scope) as IEnumerable<object>)?.ToArray();
+        if(made is null)
+        {
+            try { services.Dispose(); }
+            catch(Exception e) { failed(services, e); }
+            return -1;
+        }
+        foreach(var service in made.Reverse())
+        {
+            try { (service as IDisposable)?.Dispose(); }
+            catch(Exception e) { failed(service, e); }
+        }
+        return made.Length;
     }
 
     public async ValueTask DisposeAsync()
