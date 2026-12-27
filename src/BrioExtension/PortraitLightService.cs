@@ -52,6 +52,10 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     // What Auto framing chose at the last Auto Light. It stays put until the next one, so nothing jumps while the camera moves.
     private Framing? autoFraming;
     private readonly BackdropStage stage;
+    private readonly WaterStage water;
+    private string waterStatus="";
+    private int waterEffect;
+    private float waterFreeze=Water.Effects[0].Freeze;
     private readonly SceneryPacks scenery;
     private BackdropView? stageView;
     private readonly CharacterOutlines outlines;
@@ -99,6 +103,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         this.lighting=lighting; this.cameras=cameras; this.gpose=gpose;
         this.virtualCameras=virtualCameras;
         stage=new(objects,lighting,entities);
+        water=new(objects,entities);
         this.scenery=scenery;scenery.Changed+=SceneryChanged;
         sampler=new SceneColorSampler(textures,readback);
         this.gameGui=gameGui;
@@ -121,8 +126,9 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     private void Update(IFramework _)
     {
-        if (!gpose.IsGPosing) { outlines.Forget(gameGui.GameUiHidden); stage.Forget(); stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
+        if (!gpose.IsGPosing) { outlines.Forget(gameGui.GameUiHidden); stage.Forget(); water.Forget(); waterStatus=""; stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
         stage.Finish();
+        water.Finish();
         outlines.Update(gameGui.GameUiHidden);
         if(group.RemoveWhere(x=>!entities.TransformableEntities.Contains(x))>0) {
             InvalidateColors();Clear();status="A group member was removed. Review group members and recalculate.";
@@ -600,6 +606,39 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         if(!gpose.IsGPosing) return;
         try { action(); }
         catch(Exception ex) { backdropStatus="Could not place the background: "+ex.Message; Brio.Log.Error(ex,"Portrait Light background failed"); }
+    });
+
+    // ---- Water ----
+    public PuddleSettings Puddle => water.Puddle;
+    public bool HasPuddle => water.HasPuddle;
+    public bool HasWater => water.Exists;
+    public bool HasWaterEffect => water.HasEffect;
+    public string WaterStatus => waterStatus;
+    public int WaterEffect
+    {
+        get => waterEffect;
+        set { int i=Math.Clamp(value,0,Water.Effects.Length-1); if(i!=waterEffect) { waterEffect=i; waterFreeze=Water.Effects[i].Freeze; } }
+    }
+    public float WaterFreeze { get => waterFreeze; set => waterFreeze=Water.ClampFreeze(value); }
+    public void AddPuddle() => RunWater(()=>{ water.AddPuddle(Feet()); waterStatus=$"{Counted()}, in the Water folder in Scene."; });
+    public void PuddleChanged() => RunWater(water.ReshapePuddle);
+    public void AddWaterEffect() => RunWater(()=>{ water.AddEffect(Water.Effects[waterEffect],Feet(),waterFreeze); waterStatus=$"{Counted()}, in the Water folder in Scene."; });
+    public void WaterFreezeChanged() => RunWater(()=>water.Freeze(waterFreeze));
+    public void PlayWaterAgain() => RunWater(water.PlayAgain);
+    public void RemoveWater() => RunWater(()=>{ water.Remove(); waterStatus=""; });
+    private string Counted() => water.Count==1 ? "1 piece of water" : $"{water.Count} pieces of water";
+    // At the feet of the chosen character, or under the manual target.
+    private Vector3 Feet()
+    {
+        ResolveSubject();
+        var target=ActiveTargets();
+        if(!manual && target.Length==0) throw new InvalidOperationException("Choose a character first. The water goes at their feet.");
+        return (manual ? ReadManual() : ReadSubject(target[0])).Body;
+    }
+    private void RunWater(Action action) => Run(()=>{
+        if(!gpose.IsGPosing) return;
+        try { action(); }
+        catch(Exception ex) { waterStatus="Could not place the water: "+ex.Message; Brio.Log.Error(ex,"Portrait Light water failed"); }
     });
 
     // ---- Outlines and pictures ----

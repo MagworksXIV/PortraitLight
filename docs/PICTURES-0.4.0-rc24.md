@@ -1,4 +1,4 @@
-# Picture shapes and more borders (0.4.0-rc24)
+# Picture shapes and more borders (0.4.0-rc24, unchanged in rc25)
 
 ## Picture shape
 

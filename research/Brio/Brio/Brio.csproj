@@ -16,9 +16,9 @@
 		<RootNamespace>Brio</RootNamespace>
 		<Product>Portrait Light (unofficial Brio build)</Product>
 		<Company>Portrait Light contributors; Brio contributors</Company>
-		<Version>0.4.0-rc.24</Version>
-		<AssemblyVersion>0.4.0.24</AssemblyVersion>
-		<FileVersion>0.4.0.24</FileVersion>
+		<Version>0.4.0-rc.25</Version>
+		<AssemblyVersion>0.4.0.25</AssemblyVersion>
+		<FileVersion>0.4.0.25</FileVersion>
 		<!-- The game process is always win-x64: ship and resolve only that native runtime. -->
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
 		<SelfContained>false</SelfContained>
@@ -59,6 +59,7 @@
 	  <ProjectReference Include="..\..\..\src\PortraitLight.Core\PortraitLight.Core.csproj" />
 	  <Compile Include="..\..\..\src\BrioExtension\PortraitLightService.cs" Link="PortraitLight\PortraitLightService.cs" />
 	  <Compile Include="..\..\..\src\BrioExtension\BackdropStage.cs" Link="PortraitLight\BackdropStage.cs" />
+	  <Compile Include="..\..\..\src\BrioExtension\WaterStage.cs" Link="PortraitLight\WaterStage.cs" />
 	  <Compile Include="..\..\..\src\BrioExtension\SceneryPacks.cs" Link="PortraitLight\SceneryPacks.cs" />
 	  <Compile Include="..\..\..\src\BrioExtension\CharacterOutlines.cs" Link="PortraitLight\CharacterOutlines.cs" />
 	  <Compile Include="..\..\..\src\BrioExtension\PictureStudio.cs" Link="PortraitLight\PictureStudio.cs" />

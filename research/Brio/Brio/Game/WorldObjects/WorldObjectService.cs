@@ -276,6 +276,26 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
         return handle;
     }
 
+    // Portrait Light: a game effect placed by the Water section. Call it on the framework thread.
+    public StaticVfxObject? PlaceEffect(string path, Transform transform, string name, FolderEntity folder)
+    {
+        if(!_gPoseService.IsGPosing || !_framework.IsInFrameworkUpdateThread || !_dataManager.FileExists(path))
+            return null;
+
+        var handle = SpawnStaticVfxInternal(path);
+        if(handle is null) return null;
+        if(!handle.IsValid)
+        {
+            Destroy(handle);
+            return null;
+        }
+        handle.SetTransform(transform);
+        _worldObjectEntities.Components[handle.EntityIndex].RawName = name;
+        MoveToFolder(handle, folder);
+
+        return handle;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void CreateAndAttachEntity(IWorldObject obj)
     {
@@ -310,7 +330,7 @@ public unsafe class WorldObjectService : MediatorSubscriberBase
                         worldObj?.VFX->Color = dto.Color.Value;
 
                     if(worldObj is not null && dto.VfxLoopSeconds is { } loopSeconds)
-                        worldObj.Playback = new(dto.VfxLooping ?? false, loopSeconds, dto.VfxSpeed ?? 1f, dto.VfxIntensity ?? Vector3.One);
+                        worldObj.Playback = new(dto.VfxLooping ?? false, loopSeconds, dto.VfxSpeed ?? 1f, dto.VfxIntensity ?? Vector3.One, dto.VfxFreezeAt ?? 0f);
 
                     MoveToFolder(worldObj, folder);
                 });

@@ -39,6 +39,7 @@ public class WorldObjectDTO
             dto.VfxLoopSeconds = playback.LoopSeconds;
             dto.VfxSpeed = playback.Speed;
             dto.VfxIntensity = playback.Intensity;
+            dto.VfxFreezeAt = playback.FreezeAt > 0 ? playback.FreezeAt : null;
         }
 
         if(gameObject is FurnitureObject fur)
@@ -71,6 +72,8 @@ public class WorldObjectDTO
     public float? VfxLoopSeconds { get; set; }
     public float? VfxSpeed { get; set; }
     public Vector3? VfxIntensity { get; set; }
+    // Portrait Light rc25: seconds at which the effect holds still.
+    public float? VfxFreezeAt { get; set; }
 }
 
 [Serializable]

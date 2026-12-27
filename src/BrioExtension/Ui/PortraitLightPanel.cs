@@ -73,6 +73,22 @@ public interface IPortraitLightModel
     void BackdropChanged();
     void RemoveBackdrop();
 
+    /// <summary>The newest puddle's shape. Change it, then call <see cref="PuddleChanged"/>.</summary>
+    PuddleSettings Puddle { get; }
+    bool HasPuddle { get; }
+    bool HasWater { get; }
+    bool HasWaterEffect { get; }
+    string WaterStatus { get; }
+    /// <summary>Which of <see cref="Water.Effects"/> is chosen. Choosing one sets <see cref="WaterFreeze"/> to its own.</summary>
+    int WaterEffect { get; set; }
+    float WaterFreeze { get; set; }
+    void AddPuddle();
+    void PuddleChanged();
+    void AddWaterEffect();
+    void WaterFreezeChanged();
+    void PlayWaterAgain();
+    void RemoveWater();
+
     /// <summary>The chosen character's outline, an index into <see cref="OutlineNames"/>.</summary>
     int Outline { get; }
     string[] OutlineNames { get; }
@@ -121,6 +137,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private static readonly string[] Framings = ["Auto", "Portrait", "Half", "Full body"];
     private static readonly string[] BorderNames = [.. PictureBorders.Kinds.Select(x => x.Name)];
     private static readonly string[] ShapeNames = [.. PictureBorders.Shapes.Select(x => x.Name)];
+    private static readonly string[] WaterNames = [.. Water.Effects.Select(x => $"{Water.KindName(x.Kind)}: {x.Name}")];
     private static readonly string[] Placements = ["Around the camera", "Around the character", "Fixed in the world"];
     private static readonly string[] ColorModes = ["Stand out from background", "Match the scene"];
 
@@ -168,7 +185,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         }
 
         _flow.Draw("", [
-            Section("subject", DrawSubject), Section("look", DrawLook), Section("backdrop", DrawBackdrop), Section("outline", DrawOutline), Section("picture", DrawPicture), Section("adjust", DrawAdjust), Section("color", DrawColor),
+            Section("subject", DrawSubject), Section("look", DrawLook), Section("backdrop", DrawBackdrop), Section("water", DrawWater), Section("outline", DrawOutline), Section("picture", DrawPicture), Section("adjust", DrawAdjust), Section("color", DrawColor),
             Section("lamps", DrawLamps), Section("presets", DrawPresets), Section("advanced", DrawAdvanced), Section("about", DrawAbout)]);
     }
 
@@ -326,6 +343,69 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             Note(model.BackdropStatus);
         Note("Only you see it, and it is gone when you leave GPose. For blurred lamps, turn on depth of field in GPose.");
         Gw.EndSection();
+    }
+
+    private void DrawWater()
+    {
+        Gw.BeginSection("Water"u8);
+        var p = model.Puddle;
+        ImGui.BeginDisabled(!model.HasTarget);
+        if(Gw.Button(model.HasPuddle ? "Add another puddle"u8 : "Place a puddle"u8, ButtonStyle.Tinted, width: FullWidth))
+            model.AddPuddle();
+        Gw.Tooltip("Lays the game's own water on the ground at the character's feet. Brio's Object Editor moves it"u8);
+        ImGui.EndDisabled();
+        if(model.HasPuddle)
+        {
+            WaterSlider("Size", p.Size, PuddleSettings.MinSize, PuddleSettings.MaxSize, "0.0 m", v => p.Size = v);
+            WaterSlider("Stretch", p.Stretch, PuddleSettings.MinStretch, PuddleSettings.MaxStretch, "0.00", v => p.Stretch = v);
+            WaterSlider("Turn", p.Turn, 0, 359, "0°", v => p.Turn = v);
+            WaterSlider("Height", p.Lift, 0, PuddleSettings.MaxLift, "0.00 m", v => p.Lift = v);
+            Note("The sliders change the newest puddle. Water shows most from a low camera and near lights; from above it is clear.");
+        }
+
+        int effect = model.WaterEffect;
+        Gw.BeginRow("Effect"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref effect, WaterNames))
+            model.WaterEffect = effect;
+        Gw.EndRow();
+        Note(Water.Effects[model.WaterEffect].Description);
+        float freeze = model.WaterFreeze;
+        Gw.BeginRow("Freeze at"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(KnobSlider(ref freeze, 0, 3, freeze > 0 ? "0.00 s" : "Off"))
+        {
+            model.WaterFreeze = freeze;
+            if(model.HasWaterEffect)
+                model.WaterFreezeChanged();
+        }
+        Gw.EndRow();
+        Gw.Tooltip("How long it plays before it holds still, so ripples stop at one size and drops hang in the air. Off keeps it playing. Changing it plays the newest effect to the new moment"u8);
+        ImGui.BeginDisabled(!model.HasTarget);
+        if(Gw.Button("Place this effect"u8, ButtonStyle.Tinted, width: FullWidth))
+            model.AddWaterEffect();
+        Gw.Tooltip("At the character's feet, on the puddle if there is one. Each effect keeps its own freeze time; Brio's Object Editor changes it later"u8);
+        ImGui.EndDisabled();
+        if(model.HasWaterEffect && Gw.Button("Play the effects again"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.PlayWaterAgain();
+        if(model.HasWater && Gw.Button("Remove the water"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.RemoveWater();
+        if(model.WaterStatus.Length > 0)
+            Note(model.WaterStatus);
+        Note("Only you see it, and it is gone when you leave GPose.");
+        Gw.EndSection();
+    }
+
+    private void WaterSlider(string title, float value, float min, float max, string format, Action<float> set)
+    {
+        Gw.BeginRow(title);
+        ImGui.SetNextItemWidth(_control);
+        if(KnobSlider(ref value, min, max, format))
+        {
+            set(Math.Clamp(value, min, max));
+            model.PuddleChanged();
+        }
+        Gw.EndRow();
     }
 
     private void DrawOutline()

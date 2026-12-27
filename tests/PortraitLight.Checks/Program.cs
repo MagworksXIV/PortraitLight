@@ -820,4 +820,50 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
     var taken=new HashSet<string>(); for(int i=0;i<3;i++) Check(taken.Add(PictureBorders.FileName(new(2026,12,26,14,3,22),taken.Contains)),"a picture never replaces another"); Check(taken.Contains("PortraitLight 2026-12-26 14-03-22.png") && taken.All(n=>n.IndexOfAny(Path.GetInvalidFileNameChars())<0),"file names are plain");
     var pickB=new BorderSettings(); pickB.Choose(99); Check(pickB.Style==PictureBorders.Kinds[^1].Style && !pickB.Same(new()) && pickB.Same(pickB.Copy()),"picking a border brings its colors");
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders and picture shapes.");
+// Water (rc25): puddles from the game's water surface, and water effects that can hold still.
+{
+    var fx=Water.Effects;
+    Check(fx.Select(x=>x.Name).Distinct().Count()==fx.Length && fx.Select(x=>x.Path.ToLowerInvariant()).Distinct().Count()==fx.Length,"every water effect is listed once");
+    foreach(var e in fx)
+    {
+        Check(e.Path==e.Path.ToLowerInvariant() && e.Path.EndsWith(".avfx") && (e.Path.StartsWith("vfx/") || e.Path.StartsWith("bg/")) && !e.Path.Contains(' ') && !e.Path.Contains('\\'),$"{e.Name}: a game effect path");
+        Check(e.Freeze>=0 && e.Freeze<=Water.MaxFreeze && e.Description.Length>5 && Water.KindName(e.Kind).Length>0,$"{e.Name}: a freeze time and a description");
+        Check(EffectGroup.Read(e.Path) is [var only] && only.Path==e.Path,$"{e.Name}: the path stands as a single effect");
+    }
+    foreach(var kind in Enum.GetValues<WaterKind>()) Check(fx.Count(x=>x.Kind==kind)>=2,$"at least two {Water.KindName(kind).ToLowerInvariant()}");
+    Check(Water.PuddleModel.StartsWith("bg/") && Water.PuddleModel.EndsWith(".mdl"),"the puddle is a game model");
+
+    var p=new PuddleSettings();
+    Check(p.Size==1.6f && p.Stretch==1.4f && p.Turn==0 && p.Lift==.02f,"a puddle starts 1.6 m wide, a little oval, just above the ground");
+    p.Size=float.NaN; p.Stretch=float.PositiveInfinity; p.Lift=float.NaN; p.Turn=float.NaN;
+    Check(p.Size==1.6f && p.Stretch==1 && p.Lift==.02f && p.Turn==0,"broken numbers fall back");
+    p.Size=99; p.Stretch=.2f; p.Lift=-1; p.Turn=-30; Check(p.Size==PuddleSettings.MaxSize && p.Stretch==1 && p.Lift==0 && Math.Abs(p.Turn-330)<1e-3f,"puddle settings stay in range and turns wrap");
+    p.Turn=720; Check(p.Turn==0,"two full turns are no turn");
+
+    foreach(var ground in new[]{ new Vector3(0,0,0), new Vector3(-167.8f,11.37f,7.95f), new Vector3(512,-80.5f,-300) })
+    foreach(var size in new[]{ PuddleSettings.MinSize, 1.6f, 4, PuddleSettings.MaxSize })
+    foreach(var stretch in new[]{ 1f, 1.4f, 4 })
+    foreach(var turn in new[]{ 0f, 37, 90, 211 })
+    foreach(var lift in new[]{ 0f, .02f, PuddleSettings.MaxLift })
+    {
+        var s=new PuddleSettings{ Size=size, Stretch=stretch, Turn=turn, Lift=lift }; var put=Water.Puddle(ground,s);
+        float surface=put.Position.Y+Water.PuddleSurface*put.Scale.Y;
+        Check(Math.Abs(surface-(ground.Y+lift))<1e-3f && put.Scale.Y==1,"the water lies the chosen height above the ground");
+        Check(Math.Abs(put.Position.X-ground.X)<1e-4f && Math.Abs(put.Position.Z-ground.Z)<1e-4f,"the puddle is centered on the feet");
+        Check(Math.Abs(put.Scale.X*Water.PuddleWidth-size)<1e-3f && Math.Abs(put.Scale.Z*Water.PuddleWidth-size*stretch)<1e-3f,"the puddle has the chosen width and length");
+        var along=Vector3.Transform(Vector3.UnitZ,put.Rotation); float angle=MathF.Atan2(along.X,along.Z)*180/MathF.PI; float miss=Math.Abs(((angle-turn)%360+540)%360-180);
+        Check(miss<.01f && Math.Abs(along.Y)<1e-5f,"the long side points the chosen way and the puddle lies flat");
+        Check(Math.Abs(Water.GroundUnder(put,lift)-ground.Y)<1e-3f,"the ground under a puddle can be read back");
+    }
+
+    Check(!Water.FreezeDue(100,0) && !Water.FreezeDue(.29f,.3f) && Water.FreezeDue(.3f,.3f) && Water.FreezeDue(5,.3f),"an effect freezes once it has played long enough, and never at Off");
+    Check(Water.ClampFreeze(float.NaN)==0 && Water.ClampFreeze(-2)==0 && Water.ClampFreeze(99)==Water.MaxFreeze && Water.ClampFreeze(.45f)==.45f,"freeze times stay in range");
+    // Frame by frame, at any speed, it stops within one frame of the chosen moment.
+    foreach(var speed in new[]{ .1f, .5f, 1, 2, 4 }) foreach(var fps in new[]{ 30f, 60, 144 }) foreach(var at in new[]{ .05f, .3f, .7f, 2.5f })
+    {
+        var cycle=new EffectCycle([0f]); cycle.Advance(0); float step=speed/fps; int frames=0;
+        while(!Water.FreezeDue(cycle.Time,at) && frames<100000) { cycle.Advance(step); frames++; }
+        Check(cycle.Time>=at && cycle.Time-at<=step+1e-5f,$"at speed {speed} and {fps} frames a second, it holds within one frame of {at} s");
+    }
+}
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders, picture shapes and water.");

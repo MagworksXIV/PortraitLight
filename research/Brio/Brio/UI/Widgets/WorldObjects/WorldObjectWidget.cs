@@ -223,6 +223,30 @@ public class WorldObjectWidget(WorldObjectTransformCapability worldcap) : Widget
                 staticVfx.SetSpeed(speed);
             }
 
+            // Portrait Light: hold the effect still at a chosen moment, every time it plays.
+            var freezeAt = staticVfx.FreezeAt;
+            if(ImBrio.SeparatorTextButton("Freeze at", FontAwesomeIcon.Undo, enabled: freezeAt > 0, tooltip: "Keep playing"))
+            {
+                staticVfx.FreezeAt = 0;
+                staticVfx.Resume();
+                staticVfx.SetSpeed(staticVfx.PlaySpeed);
+            }
+
+            ImGui.SetNextItemWidth(-1);
+            ImGui.SliderFloat("###vfx_freeze_at", ref freezeAt, 0f, 5f, freezeAt > 0 ? "%.2f seconds" : "Off", ImGuiSliderFlags.AlwaysClamp);
+            if(ImGui.IsItemEdited())
+                staticVfx.FreezeAt = freezeAt;
+            if(ImGui.IsItemDeactivatedAfterEdit())
+            {
+                // Play it from the start to the new moment.
+                staticVfx.Resume();
+                staticVfx.SetSpeed(staticVfx.PlaySpeed);
+            }
+            ImBrio.AttachToolTip("""
+                Holds the effect still this long after it starts, at normal speed, so a splash keeps its drops in the air.
+                It plays to that moment again whenever it starts over. Ctrl+click to type a time. Off keeps it playing.
+                """);
+
             if(ImBrio.SeparatorTextButton("Intensity", FontAwesomeIcon.Undo, enabled: staticVfx.Intensity != Vector3.One, tooltip: "Reset Intensity"))
                 staticVfx.SetIntensity(Vector3.One);
 

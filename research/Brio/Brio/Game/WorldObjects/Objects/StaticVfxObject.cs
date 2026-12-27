@@ -13,7 +13,7 @@ using System.Numerics;
 namespace Brio.Game.WorldObjects.Objects;
 
 /// <summary>Portrait Light: how a placed effect plays, so copies and saved scenes keep it.</summary>
-public readonly record struct VfxPlayback(bool Looping, float LoopSeconds, float Speed, Vector3 Intensity);
+public readonly record struct VfxPlayback(bool Looping, float LoopSeconds, float Speed, Vector3 Intensity, float FreezeAt = 0);
 
 public unsafe class StaticVfxObject : WorldObject
 {
@@ -46,15 +46,24 @@ public unsafe class StaticVfxObject : WorldObject
     public bool IsPaused { get; private set; }
     private Vector3? _pendingIntensity;
 
+    /// <summary>
+    /// Portrait Light: seconds after each start, at normal speed, at which the effect holds still, so a splash keeps its
+    /// drops in the air. Zero keeps it playing. Playing it again runs it to that moment again.
+    /// </summary>
+    public float FreezeAt { get; set => field = global::PortraitLight.Core.Water.ClampFreeze(value); }
+    /// <summary>Portrait Light: held still by <see cref="FreezeAt"/> since it last started.</summary>
+    public bool IsFrozen { get; private set; }
+
     public VfxPlayback Playback
     {
-        get => new(IsLooping, VfxRefreshIntervalSeconds, PlaySpeed, _pendingIntensity ?? (HasResource ? Intensity : Vector3.One));
+        get => new(IsLooping, VfxRefreshIntervalSeconds, PlaySpeed, _pendingIntensity ?? (HasResource ? Intensity : Vector3.One), FreezeAt);
         set
         {
             IsLooping = value.Looping;
             VfxRefreshIntervalSeconds = Math.Clamp(value.LoopSeconds, 0.1f, 60f);
             SetSpeed(Math.Clamp(value.Speed, 0.01f, 4f));
             SetIntensity(value.Intensity);
+            FreezeAt = value.FreezeAt;
         }
     }
 
@@ -200,6 +209,7 @@ public unsafe class StaticVfxObject : WorldObject
         if(!IsValid) return;
 
         IsPaused = false;
+        IsFrozen = false;
         _cycle.Restart();
         _lastTick = Stopwatch.GetTimestamp();
         PlayDue(0f);
@@ -242,6 +252,14 @@ public unsafe class StaticVfxObject : WorldObject
         if(IsPaused) return;
 
         PlayDue(seconds * PlaySpeed);
+        // Once a run: played on by hand, it keeps playing.
+        if(!IsFrozen && global::PortraitLight.Core.Water.FreezeDue(_cycle.Time, FreezeAt))
+        {
+            // Speed 0 holds every particle where it is. The game's own pause ends the effect instead.
+            SetSpeed(0f);
+            IsFrozen = true;
+            return;
+        }
         if(IsLooping && NeedsRefresh)
             Resume();
     }

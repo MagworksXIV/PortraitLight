@@ -198,3 +198,12 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 4. **Custom** 3 by 1, then **Turn it sideways**: the frame becomes tall. **Add this border to a saved screenshot…** on an existing screenshot: the copy is cut the same way; the original is unchanged.
 5. **Border size** from 0.4 to 5 on Plain frame, Corner brackets and Cherry blossoms: the whole border grows, and the middle of the picture stays clear. Try each of the ten new borders once.
 6. Back to **Whole screen** with no border: nothing is drawn over the game.
+
+## 0.4.0-rc25: water
+
+1. Update from `/xlplugins` with the game running; enter GPose: no crash. The Portrait Light tab has a Water section.
+2. **Place a puddle**: a Puddle appears in the Water folder in Scene. Lower the camera near a lamp: the ground under it looks wet and reflects. Try Size, Stretch, Turn and Height; move it with Brio's Object Editor, then change Size: it stays where it was moved.
+3. **Place this effect** with Ripples: Ring of ripples, Freeze at Off: it keeps rippling. Set Freeze at 0.7: the ring stops at one size and stays.
+4. Splashes: Landing splash at 0.3: the drops hang in the air. Move the frozen splash: it stays frozen. **Play the effects again**: it plays to the same moment.
+5. Brio's Object Editor for any placed effect shows **Freeze at**. Save the scene with a frozen effect, load it: it freezes again.
+6. Try every effect once and note any that do not show. **Remove the water**: the folder and its pieces are gone.
