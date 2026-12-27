@@ -1,4 +1,4 @@
-# Release privacy — 0.4.0-rc20
+# Release privacy — 0.4.0-rc21
 
 Prepared 2026-12-17. Builds before 0.3.1-rc2 contained the builder's Windows profile name in project
 assemblies and must not be shared.
@@ -28,9 +28,13 @@ All of this was already published by those projects and none of it belongs to th
 
 ## What the plugin does
 
-Portrait Light samples the current game frame in memory to choose colors. It does not save or send the
+Portrait Light samples the current game frame in memory to choose colors. It does not save or send that
 image. It adds no telemetry or network access to Brio. Dalamud logs and copied support information can
 contain folder names and character names, so review them before posting them publicly.
+
+**Save picture** (from 0.4.0-rc21) saves a picture only when you click it, to `Pictures/PortraitLight` on your
+computer. **Add this border to a saved screenshot** reads only the picture you choose and writes a copy there.
+Nothing is uploaded and no details about you or the game are written into the file.
 
 Custom light textures (from 0.4.0-rc8) read only the picture you choose, on your computer. The converted
 texture and the picture's file name, without its folder, are kept in Portrait Light's settings folder

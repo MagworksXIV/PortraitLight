@@ -67,6 +67,23 @@ public interface IPortraitLightModel
     void BackdropChanged();
     void RemoveBackdrop();
 
+    /// <summary>The chosen character's outline, an index into <see cref="OutlineNames"/>.</summary>
+    int Outline { get; }
+    string[] OutlineNames { get; }
+    bool AnyOutline { get; }
+    void SetOutline(int color);
+    void OutlineEveryone();
+    void RemoveOutlines();
+
+    BorderSettings Border { get; }
+    /// <summary>Show the border over the game while posing.</summary>
+    bool ShowBorder { get; set; }
+    bool PictureBusy { get; }
+    string PictureStatus { get; }
+    void SavePicture();
+    void AddBorderToFile();
+    void OpenPictureFolder();
+
     bool Follow { get; set; }
     bool Hidden { get; }
     bool HasRig { get; }
@@ -97,6 +114,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private static readonly Framing[] FramingOrder = [Framing.Auto, Framing.Portrait, Framing.HalfBody, Framing.FullBody];
     private static readonly string[] Framings = ["Auto", "Portrait", "Half", "Full body"];
     private static readonly string[] BackdropNames = [.. Backdrops.Sets.Select(x => x.Name)];
+    private static readonly string[] BorderNames = [.. PictureBorders.Kinds.Select(x => x.Name)];
     private static readonly string[] Placements = ["Around the camera", "Around the character", "Fixed in the world"];
     private static readonly string[] ColorModes = ["Stand out from background", "Match the scene"];
 
@@ -144,7 +162,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         }
 
         _flow.Draw("", [
-            Section("subject", DrawSubject), Section("look", DrawLook), Section("backdrop", DrawBackdrop), Section("adjust", DrawAdjust), Section("color", DrawColor),
+            Section("subject", DrawSubject), Section("look", DrawLook), Section("backdrop", DrawBackdrop), Section("outline", DrawOutline), Section("picture", DrawPicture), Section("adjust", DrawAdjust), Section("color", DrawColor),
             Section("lamps", DrawLamps), Section("presets", DrawPresets), Section("advanced", DrawAdvanced), Section("about", DrawAbout)]);
     }
 
@@ -295,6 +313,76 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         if(model.BackdropStatus.Length > 0)
             Note(model.BackdropStatus);
         Note("Only you see it, and it is gone when you leave GPose. For blurred lamps, turn on depth of field in GPose.");
+        Gw.EndSection();
+    }
+
+    private void DrawOutline()
+    {
+        Gw.BeginSection("Character outline"u8);
+        bool one = model.SubjectIndex >= 0;
+        ImGui.BeginDisabled(!one);
+        int color = model.Outline;
+        Gw.BeginRow("Color"u8, one ? model.Subjects[model.SubjectIndex] : "Choose a character first");
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref color, model.OutlineNames))
+            model.SetOutline(color);
+        Gw.EndRow();
+        if(model.Outline > 0 && model.Subjects.Length > 1 && Gw.Button("Same color for everyone"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.OutlineEveryone();
+        ImGui.EndDisabled();
+        if(model.AnyOutline && Gw.Button("Remove all outlines"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.RemoveOutlines();
+        Note("This is the game's own outline, so it has these colors and one thickness. To give someone else their own color, choose them under Subject. It stays on when you hide the game's interface.");
+        Gw.EndSection();
+    }
+
+    private void DrawPicture()
+    {
+        var b = model.Border;
+        Gw.BeginSection("Picture and border"u8);
+
+        int kind = PictureBorders.IndexOf(b.Style);
+        Gw.BeginRow("Border"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref kind, BorderNames) && PictureBorders.Kinds[kind].Style != b.Style)
+            b.Choose(kind);
+        Gw.EndRow();
+        var chosen = PictureBorders.Kinds[PictureBorders.IndexOf(b.Style)];
+        Note(chosen.Description);
+
+        if(b.Style != BorderStyle.None)
+        {
+            ColorRow(chosen.Second is null ? "Border color" : "First color", b.Color, v => b.Color = v, _ => { }, () => { });
+            if(chosen.Second is not null)
+                ColorRow("Second color", b.Second, v => b.Second = v, _ => { }, () => { });
+            float width = b.Width;
+            Gw.BeginRow("Border width"u8);
+            ImGui.SetNextItemWidth(_control);
+            if(KnobSlider(ref width, BorderSettings.MinWidth, BorderSettings.MaxWidth, "0.00"))
+                b.Width = Math.Clamp(width, BorderSettings.MinWidth, BorderSettings.MaxWidth);
+            Gw.EndRow();
+            bool show = model.ShowBorder;
+            Gw.BeginRow("Show it while posing"u8);
+            if(Switch(ref show))
+                model.ShowBorder = show;
+            Gw.EndRow();
+        }
+
+        ImGui.BeginDisabled(model.PictureBusy);
+        if(Gw.Button(b.Style == BorderStyle.None ? "Save picture"u8 : "Save picture with this border"u8, ButtonStyle.Tinted, icon: FontAwesomeIcon.Camera.ToIconString(), width: FullWidth))
+            model.SavePicture();
+        Gw.Tooltip("Hides the game's interface and every plugin window for a moment, so only the scene is saved"u8);
+        ImGui.BeginDisabled(b.Style == BorderStyle.None);
+        if(Gw.Button("Add this border to a saved screenshot…"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.AddBorderToFile();
+        Gw.Tooltip("Makes a copy with the border. Your screenshot is not changed."u8);
+        ImGui.EndDisabled();
+        ImGui.EndDisabled();
+        if(Gw.Button("Open the picture folder"u8, ButtonStyle.Plain, ButtonSize.Small))
+            model.OpenPictureFolder();
+        if(model.PictureStatus.Length > 0)
+            Note(model.PictureStatus);
+        Note("The game's own screenshot key does not include the border. If you use ReShade or GShade, take the screenshot with it and add the border to that file.");
         Gw.EndSection();
     }
 

@@ -155,3 +155,21 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 3. Drag Distance, Size and Glow; change Wall color; try each set. Nothing flickers, is left behind or faces the wrong way.
 4. Move the camera, **Fit to the camera again**. Delete one piece in Scene, fit again: it comes back.
 5. **Remove the background**: every piece, glow and the folder are gone. Place it again and leave GPose: no crash, nothing left behind.
+
+## 0.4.0-rc21: more backgrounds
+
+1. Try each new set with **Place it and match the lights**, full body and face close-up. The view is filled and nothing covers the character.
+2. Full moon, Crystal Tower, Kugane, northern lights, beach, sunset: no frame at the edges, picture bright enough. Try Glow.
+3. Cherry blossoms, wisteria, autumn leaves, bamboo: leaves behind the head, trunks not through the character, petals on uneven ground.
+4. Hearts and balloons, neon bar: balloons and bottles take their color.
+5. Switch quickly between sets: nothing is left behind.
+
+## 0.4.0-rc21: outlines and borders
+
+1. Character outline: try all seven colors, with weapon drawn. Move the mouse over the character, target someone else, change gear: the outline stays.
+2. Give a second character another color. **Same color for everyone**, then **Remove all outlines**: none left.
+3. Hide the interface with the game's key and take a normal screenshot: the outline is in it. Leave GPose with an outline on: no crash, normal target outlines still work.
+4. Try each border, color and width: the preview follows and stays behind Brio's window.
+5. **Save picture with this border**: no interface or plugin window in the PNG, border matches the preview, colors match the game. The interface comes back complete, also when it was hidden before.
+6. **Add this border to a saved screenshot** with a PNG, a JPG and a gray picture: the original is unchanged.
+7. With ReShade or GShade on, note whether **Save picture** contains its effects.

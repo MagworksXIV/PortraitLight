@@ -33,23 +33,28 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
 // Backgrounds of furniture behind the character.
 {
     Vector3 feet=new(12,3,-7);
-    var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4};
+    var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4,["Ivy wall"]=4.7f,["Bookshelf"]=4};
+    var pictures=new HashSet<string>{"Moon","Northern lights","Crystal Tower","Kugane","Beach","Sunset"};
+    var turned=new HashSet<string>{"Weeping cherry tree","Cherry tree","Petals","Wisteria","Lupins","Maple tree","Ginkgo tree","Maple leaves","Bamboo","Snow"};
     foreach(float yaw in new[]{0f,.8f,2.6f,-1.9f}) foreach(float back in new[]{1.2f,3f,7f}) foreach(float high in new[]{.4f,1.4f,2.8f}) foreach(float beside in new[]{0f,.35f,-.35f})
-    for(int set=0;set<Backdrops.Sets.Length;set++) foreach(float distance in new[]{1.5f,3.5f,8f}) foreach(float size in new[]{1f,1.6f})
+    for(int set=0;set<Backdrops.Sets.Length;set++) foreach(float distance in new[]{1.5f,3.5f,8f}) foreach(float size in new[]{1f,1.6f}) foreach(bool tall in new[]{false,true})
     {
+        float wide=tall?.4f:.7f,up=tall?.7f:.4f;
         var spin=Quaternion.CreateFromAxisAngle(Vector3.UnitY,yaw); Vector3 away=Vector3.Transform(-Vector3.UnitZ,spin),right=Vector3.Transform(Vector3.UnitX,spin);
         var eye=feet-away*back+right*beside*back+Vector3.UnitY*high; var look=Vector3.Normalize(away+Vector3.UnitY*(1.2f-high)*.3f);
-        var s=new BackdropSettings{Distance=distance,Size=size}; s.Choose(set); var view=new BackdropView(feet,eye,look,.7f,.4f); var plan=Backdrops.Plan(view,s);
+        var s=new BackdropSettings{Distance=distance,Size=size}; s.Choose(set); var view=new BackdropView(feet,eye,look,wide,up); var plan=Backdrops.Plan(view,s);
         Check(plan.Pieces.Length is >0 and <=40 && plan.Glows.Length is >0 and <=4,"background size");
-        Check(plan.Pieces.All(p=>float.IsFinite(p.Position.Length()+p.Scale.Length()) && p.Scale.X>0 && p.Scale.X<16 && MathF.Abs(p.Rotation.Length()-1)<1e-3f && p.Path.EndsWith(".sgb")),"finite background");
-        Check(plan.Pieces.All(p=>Vector3.Dot(Vector3.Transform(Vector3.UnitZ,p.Rotation),-away)>.98f),"the background faces the camera");
+        Check(plan.Pieces.All(p=>float.IsFinite(p.Position.Length()+p.Scale.Length()) && p.Scale.X>0 && p.Scale.X<(pictures.Contains(p.Name)?30:16) && MathF.Abs(p.Rotation.Length()-1)<1e-3f && p.Path.EndsWith(".sgb")),"finite background");
+        Check(plan.Pieces.Where(p=>!turned.Contains(p.Name)).All(p=>Vector3.Dot(Vector3.Transform(Vector3.UnitZ,p.Rotation),-away)>.98f),"the background faces the camera");
+        Check(plan.Pieces.All(p=>Vector3.Dot(Vector3.Transform(Vector3.UnitY,p.Rotation),Vector3.UnitY)>.98f),"the background stands upright");
+        foreach(var p in plan.Pieces.Where(p=>pictures.Contains(p.Name))) { float at=Vector3.Dot(p.Position-eye,right),far=Vector3.Dot(p.Position-eye,away); Check(at-Backdrops.ScreenWidth*p.Scale.X/2<=-far*wide && at+Backdrops.ScreenWidth*p.Scale.X/2>=far*wide,"the picture fills the view"); Check(p.Position.Y+.68f*p.Scale.Y<=feet.Y+.01f,"the frame under the picture stays in the ground"); }
         Check(plan.Pieces.Where(p=>p.Name!="Studio screen").All(p=>Vector3.Dot(p.Position-feet,away)>.45f),"nothing stands on or before the character");
         Check(plan.Glows.All(g=>Vector3.Dot(g.Position-feet,away)>.15f),"glows stay behind the character");
         var wall=plan.Pieces.Where(p=>tileWidth.ContainsKey(p.Name)).ToArray();
         if(wall.Length>0) {
             float Across(Vector3 p)=>Vector3.Dot(p-eye,right); float depth=Vector3.Dot(feet+away*distance-eye,away);
             float left=wall.Min(p=>Across(p.Position)-tileWidth[p.Name]*p.Scale.X/2),end=wall.Max(p=>Across(p.Position)+tileWidth[p.Name]*p.Scale.X/2);
-            Check(left<=-depth*.7f && end>=depth*.7f,"the wall fills the picture");
+            Check(left<=-depth*wide && end>=depth*wide,"the wall fills the picture");
             var sorted=wall.OrderBy(p=>Across(p.Position)).ToArray();
             for(int i=1;i<sorted.Length;i++) Check(Across(sorted[i].Position)-Across(sorted[i-1].Position)<=tileWidth[sorted[i].Name]*sorted[i].Scale.X+1e-3f,"no gaps in the wall");
             Check(sorted.Length%2==1,"no seam behind the character");
@@ -61,6 +66,7 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
     var down=Backdrops.Plan(new(feet,feet+new Vector3(.2f,4,.1f),-Vector3.UnitY,.7f,.4f),new()); Check(down.Pieces.All(p=>float.IsFinite(p.Position.Length())),"looking straight down still works");
     bool refused=false; try { Backdrops.Plan(new(feet,new(float.NaN,0,0),Vector3.UnitZ,.7f,.4f),new()); } catch(ArgumentException) { refused=true; } Check(refused,"a camera that is not ready is refused");
     var pick=new BackdropSettings(); pick.Choose(99); Check(pick.Set==Backdrops.Sets.Length-1 && pick.Color==Backdrops.Sets[^1].Wall,"a set brings its wall color");
+    Check(Backdrops.Sets.Select(x=>x.Name).Distinct().Count()==Backdrops.Sets.Length && Enumerable.Range(0,Backdrops.Sets.Length).Select(i=>string.Join("|",Backdrops.Plan(new(feet,feet+new Vector3(0,1.4f,3),-Vector3.UnitZ,.7f,.4f),new(){Set=i}).Pieces.Select(p=>p.Path+p.Position))).Distinct().Count()==Backdrops.Sets.Length,"every set is its own");
     var match=Backdrops.Match(new Settings{Brightness=1.7f,AutoColor=true},4); match.Validate();
     Check(match.Style==Style.DoubleRim && match.Focus && !match.AutoColor && !RearLights.NeedsSample(match) && match.RearLeft==0xFF4FA8 && match.Brightness==1.7f,"matching the lights keeps the other settings");
 
@@ -713,4 +719,33 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(LightPattern.RangeFor([]) is null && LightPattern.RangeFor([float.NaN,float.PositiveInfinity]) is null && LightPattern.RangeFor([500])==LightPattern.MaxReach,"no hits leave the range alone and far hits are capped");
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects and backgrounds.");
+{ // Borders for pictures
+    foreach(var (w,h) in new[]{(1920,1080),(1080,1920),(3440,1440),(64,48),(1,1)}) for(int k=0;k<PictureBorders.Kinds.Length;k++) foreach(float width in new[]{BorderSettings.MinWidth,1f,BorderSettings.MaxWidth})
+    {
+        var s=new BorderSettings{Width=width}; s.Choose(k); var img=PictureBorders.Render(w,h,s); int A(int x,int y)=>img[(y*w+x)*4+3]; string what=$"{PictureBorders.Kinds[k].Name} {w}x{h} width {width}";
+        Check(img.Length==w*h*4,what+": has the picture's size");
+        if(w<1000) continue;
+        Check(A(w/2,h/2)==0,what+": the middle stays clear");
+        int inked=0; for(int i=3;i<img.Length;i+=4) if(img[i]>0) inked++;
+        Check(k==0 ? inked==0 : inked>w*h/2000,what+": something is drawn"); 
+        bool even=true; for(int y=0;y<h;y+=7) for(int x=0;x<w/2;x+=5) even&=Math.Abs(A(x,y)-A(w-1-x,y))<=2; Check(even,what+": left and right match");
+        if(s.Style is not (BorderStyle.Polaroid or BorderStyle.None)) { bool flip=true; for(int y=0;y<h/2;y+=5) for(int x=0;x<w;x+=7) flip&=(s.Style is BorderStyle.Hearts or BorderStyle.Stars) || Math.Abs(A(x,y)-A(x,h-1-y))<=2; Check(flip,what+": top and bottom match"); }
+    }
+    { var s=new BorderSettings(); s.Choose(PictureBorders.IndexOf(BorderStyle.Cinema)); var img=PictureBorders.Render(1920,1080,s); int open=0; for(int y=0;y<1080;y++) if(img[(y*1920+960)*4+3]<128) open++; Check(Math.Abs(1920f/open-2.39f)<.02f,"cinema bars leave 2.39 to 1"); }
+    { var s=new BorderSettings(); s.Choose(PictureBorders.IndexOf(BorderStyle.Polaroid)); var img=PictureBorders.Render(1000,1000,s); int T(int from,int step){int n=0;while(img[((from+n*step)*1000+500)*4+3]>128)n++;return n;} Check(T(999,-1)>2*T(0,1),"an instant photo has a deep lower edge"); }
+    // A padded picture, blended by hand.
+    int pw=300,ph=200,pitch=pw*4+20; var pic=new byte[pitch*ph]; for(int y=0;y<ph;y++) for(int x=0;x<pw;x++) { int i=y*pitch+x*4; pic[i]=(byte)x; pic[i+1]=(byte)y; pic[i+2]=90; pic[i+3]=0; }
+    for(int k=0;k<PictureBorders.Kinds.Length;k++) { var s=new BorderSettings(); s.Choose(k); var over=PictureBorders.Render(pw,ph,s); var made=PictureBorders.Compose(pic,pw,ph,pitch,s); bool same=true;
+        for(int y=0;y<ph;y++) for(int x=0;x<pw;x++) { int o=(y*pw+x)*4,i=y*pitch+x*4; float a=over[o+3]/255f; for(int c=0;c<3;c++) same&=Math.Abs(made[o+c]-(over[o+c]*a+pic[i+c]*(1-a)))<=1; same&=made[o+3]==255; } Check(same,PictureBorders.Kinds[k].Name+": the saved picture is the preview over the picture");
+        var png=PictureBorders.ToPng(made,pw,ph); Check(png.Length>60 && png[1]=='P' && png[25]==2,"it becomes a PNG");
+        // Unpack it again.
+        var body=new MemoryStream(); for(int p=8;p<png.Length;) { int n=System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(p)); if(System.Text.Encoding.ASCII.GetString(png,p+4,4)=="IDAT") body.Write(png,p+8,n); p+=n+12; } body.Position=0;
+        using var z=new System.IO.Compression.ZLibStream(body,System.IO.Compression.CompressionMode.Decompress); var raw=new byte[(pw*3+1)*ph]; z.ReadExactly(raw); bool back=z.ReadByte()<0;
+        for(int y=0;y<ph;y++) { int r=y*(pw*3+1); back&=raw[r]==1; for(int j=0;j<pw*3;j++) { if(j>=3) raw[r+1+j]+=raw[r+1+j-3]; back&=raw[r+1+j]==made[(y*pw+j/3)*4+j%3]; } } Check(back,"the PNG holds the same picture"); }
+    bool Refuses(Action a) { try { a(); return false; } catch(ArgumentException) { return true; } }
+    Check(Refuses(()=>PictureBorders.Render(0,10,new())) && Refuses(()=>PictureBorders.Render(20000,10,new())) && Refuses(()=>PictureBorders.Compose(new byte[10],10,10,40,new())) && Refuses(()=>PictureBorders.ToPng(new byte[10],10,10)),"bad sizes are refused");
+    Check(PictureBorders.Kinds.Select(x=>x.Name).Distinct().Count()==PictureBorders.Kinds.Length && Enum.GetValues<BorderStyle>().All(x=>PictureBorders.Kinds[PictureBorders.IndexOf(x)].Style==x),"every border style is listed once");
+    var taken=new HashSet<string>(); for(int i=0;i<3;i++) Check(taken.Add(PictureBorders.FileName(new(2026,12,26,14,3,22),taken.Contains)),"a picture never replaces another"); Check(taken.Contains("PortraitLight 2026-12-26 14-03-22.png") && taken.All(n=>n.IndexOfAny(Path.GetInvalidFileNameChars())<0),"file names are plain");
+    var pickB=new BorderSettings(); pickB.Choose(99); Check(pickB.Style==PictureBorders.Kinds[^1].Style && !pickB.Same(new()) && pickB.Same(pickB.Copy()),"picking a border brings its colors");
+}
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds and picture borders.");

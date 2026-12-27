@@ -13,7 +13,9 @@ using Brio.Game.World;
 using Brio.Game.World.Interop;
 using Brio.Game.WorldObjects;
 using Brio.Services.Models;
+using Brio.UI;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 using PortraitLight.Core;
@@ -51,6 +53,10 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private Framing? autoFraming;
     private readonly BackdropStage stage;
     private BackdropView? stageView;
+    private readonly CharacterOutlines outlines;
+    private readonly PictureStudio pictures;
+    private readonly IGameGui gameGui;
+    private readonly IUiBuilder drawing;
     private string backdropStatus="";
     private (bool Focus,float Width)? lastBeams;
     private readonly Stack<LightState[]> history = [];
@@ -86,16 +92,21 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
 
     public PortraitLightService(IDalamudPluginInterface pi, IFramework framework,
         EntityManager entities, LightingService lighting, CameraService cameras, GPoseService gpose,
-        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras,WorldObjectService objects)
+        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras,WorldObjectService objects,IGameGui gameGui)
     {
         this.framework=framework; this.entities=entities;
         this.lighting=lighting; this.cameras=cameras; this.gpose=gpose;
         this.virtualCameras=virtualCameras;
         stage=new(objects,lighting,entities);
         sampler=new SceneColorSampler(textures,readback);
+        this.gameGui=gameGui;
+        outlines=new(entities);
+        pictures=new(framework,textures,readback);
         presetDirectory = Path.Combine(pi.GetPluginConfigDirectory(), "presets");
         legacyPresetDirectory = PluginIdentity.LegacyPresetDirectory(pi.GetPluginConfigDirectory());
         framework.Update += Update;
+        drawing=pi.UiBuilder;
+        drawing.Draw += DrawBorder;
     }
     private void Run(Action action)
     {
@@ -108,8 +119,9 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     private void Update(IFramework _)
     {
-        if (!gpose.IsGPosing) { stage.Forget(); stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
+        if (!gpose.IsGPosing) { outlines.Forget(gameGui.GameUiHidden); stage.Forget(); stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
         stage.ApplyColors();
+        outlines.Update(gameGui.GameUiHidden);
         if(group.RemoveWhere(x=>!entities.TransformableEntities.Contains(x))>0) {
             InvalidateColors();Clear();status="A group member was removed. Review group members and recalculate.";
         }
@@ -571,6 +583,33 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         catch(Exception ex) { backdropStatus="Could not place the background: "+ex.Message; Brio.Log.Error(ex,"Portrait Light background failed"); }
     });
 
+    // ---- Outlines and pictures ----
+    public int Outline => outlines.Get(subject);
+    public string[] OutlineNames => CharacterOutlines.Names;
+    public bool AnyOutline => outlines.Any;
+    public void SetOutline(int color) { if(subject is { } actor) Run(()=>outlines.Set(actor,color)); }
+    public void OutlineEveryone()
+    {
+        int color=Outline;var all=available;
+        Run(()=>{foreach(var actor in all) if(entities.TransformableEntities.Contains(actor)) outlines.Set(actor,color);});
+    }
+    public void RemoveOutlines() => Run(()=>outlines.Clear(gameGui.GameUiHidden));
+
+    public BorderSettings Border => pictures.Border;
+    public bool ShowBorder { get => pictures.ShowBorder; set => pictures.ShowBorder=value; }
+    public bool PictureBusy => pictures.Busy;
+    public string PictureStatus => pictures.Status;
+    public void SavePicture() => pictures.Save(mainViewport);
+    public void OpenPictureFolder() => pictures.OpenFolder();
+    public void AddBorderToFile() => UIManager.Instance.FileDialogManager.OpenFileDialog("Choose a picture for the border###border_picture_dialog",
+        "Pictures{.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff,.webp}",(success,paths)=>{
+            if(!success || paths.Count!=1) return;
+            pictureFolder=Path.GetDirectoryName(paths[0]);
+            pictures.AddTo(paths[0]);
+        },1,pictureFolder,true);
+    private string? pictureFolder;
+    private void DrawBorder() => pictures.DrawPreview(gpose.IsGPosing);
+
     public void LoadRecipe() {settings=Lighting.Recipe(settings.Style);InvalidateColors();SettingsChanged(false);}
     void IPortraitLightModel.InvalidateColors() => InvalidateColors();
     public void SettingsChanged(bool drag)
@@ -625,6 +664,8 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     {
         if(disposed) return;
         disposed=true;follow=false;colorLifetime.Cancel();colorLifetime.Dispose();framework.Update-=Update;
+        drawing.Draw-=DrawBorder;pictures.Dispose();
+        if(gpose.IsGPosing) outlines.Clear(gameGui.GameUiHidden);
         Clear();
     }
 }

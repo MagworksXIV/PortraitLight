@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Portrait Light, 2026-12-26: backgrounds built from the game's own furniture. See docs/BACKDROPS-0.4.0-rc20.md.
+// Portrait Light, 2026-12-26: backgrounds built from the game's own furniture. See docs/BACKDROPS-0.4.0-rc20.md and docs/BACKDROPS-0.4.0-rc21.md.
 using System.Numerics;
 
 namespace PortraitLight.Core;
@@ -49,7 +49,22 @@ public static class Backdrops
         new("Hedge and string lights", "A tall flowering hedge with light bulbs.", null, 0xFFB347, 0xFFE2C0),
         new("Flower wall", "A wall covered in pink and red flowers.", null, 0xFFC0D8, 0xFFF0E4),
         new("Neon wall", "Dark stone with pink and blue neon tubes.", 0x34323E, 0xFF4FA8, 0x33D6FF),
-        new("Photo studio", "A plain studio screen in any color, which curves into the floor.", 0xE8E4E0, 0xFFF0E4, 0xFFF0E4)];
+        new("Photo studio", "A plain studio screen in any color, which curves into the floor.", 0xE8E4E0, 0xFFF0E4, 0xFFF0E4),
+        new("Cherry blossoms", "Pink cherry trees, stone lanterns and fallen petals.", null, 0xFFB3D1, 0xFFE3EC),
+        new("Wisteria garden", "Purple wisteria over rows of lupins.", null, 0xC9A0FF, 0xFFC4EC),
+        new("Autumn leaves", "Red maples and golden ginkgo with fallen leaves.", null, 0xFF7A3D, 0xFFC45A),
+        new("Bamboo and lanterns", "A bamboo grove with glowing paper lanterns.", null, 0xFFC46B, 0xC8F0A0),
+        new("Ivy wall and string lights", "A green wall of leaves with light bulbs.", null, 0xFFC27A, 0xFFE2C0),
+        new("Full moon", "A huge moon over a sea of clouds. Best indoors or at night.", null, 0x7FA2FF, 0xD4E0FF),
+        new("Northern lights", "A green aurora with snowy trees. Best indoors or at night.", null, 0x5CFFB0, 0x7FC4FF),
+        new("Crystal Tower at night", "The glowing tower under a violet sky. Best indoors or at night.", null, 0x7FD0FF, 0xB48CFF),
+        new("Kugane at night", "The lights of Kugane, with paper lanterns. Best indoors or at night.", null, 0xFFA04A, 0xFF8A66),
+        new("Sunny beach", "Palm trees, white sand and a blue sea.", null, 0xFFE0AC, 0x9ADCFF),
+        new("Red sunset", "The sun going down behind dark mountains.", null, 0xFF7A33, 0xFFC27A),
+        new("Stained glass", "A dark stone hall with tall blue windows and candles.", 0x3C3A46, 0x6FA8FF, 0xFFC27A),
+        new("Library", "Tall shelves full of books, with candles.", null, 0xFFB45C, 0xFFD9A0),
+        new("Neon bar", "Shelves of bottles, neon tubes and a vending machine.", 0x2C2A36, 0xFF4FA8, 0x8A5CFF),
+        new("Hearts and balloons", "A pink curtain with big heart balloons.", 0xE79AB4, 0xFF8FBC, 0xFFD9E4)];
 
     // Measured from the models: width of one piece without its overlap, height, and how far the front stands out.
     private readonly record struct Tile(string Path, string Name, float Step, float Height, float Front, float MinimumScale, float Sink);
@@ -57,7 +72,12 @@ public static class Backdrops
     private static readonly Tile Hedge = new(Yard(163), "Hedge", 4.3f, 4.1f, .5f, 1, .1f);
     private static readonly Tile Flowers = new(Indoor(996), "Flower wall", 4, 6.4f, .9f, .75f, .05f);
     private static readonly Tile Stone = new(Indoor(1202), "Stone wall", 4, 6.45f, .45f, .75f, .05f);
+    private static readonly Tile Leaves = new(Indoor(742), "Ivy wall", 4.1f, 7, .9f, .7f, .2f);
+    private static readonly Tile Books = new(Indoor(468), "Bookshelf", 3.98f, 5, .4f, .75f, .02f);
     private const string Bulbs = "String lights";
+    // The picture on a phasmascape, without the frame around it and the hooks that reach in from the sides.
+    public const float ScreenWidth = 5.3f;
+    private const float ScreenBottom = .68f, ScreenTop = 3.62f;
     private const float BulbPoles = 3.88f, StudioWidth = 4, StudioHeight = 6.2f, StudioBack = 1.67f, StudioLength = 3.65f, StudioFloor = .254f;
 
     public static string Indoor(int model) => $"bgcommon/hou/indoor/general/{model:0000}/asset/fun_b0_m{model:0000}.sgb";
@@ -126,6 +146,39 @@ public static class Backdrops
                 pieces.Add(new(Yard(358), Bulbs, At((i - (count - 1) / 2f + shift) * step, front, 0), turn, new(scale), null));
         }
 
+        // Half the width to fill for something that stands farther back than the wall.
+        float HalfAt(float behind) => half * (depth + behind) / depth;
+
+        void Add(string path, string name, float across, float front, float up, float scale, float turned = 0, uint? color = null) =>
+            pieces.Add(new(path, name, At(across, front, up), turned == 0 ? turn : turn * Quaternion.CreateFromAxisAngle(Vector3.UnitY, turned), new(scale), color));
+
+        // A row of plants, each turned and sized a little differently so they do not look copied.
+        void Plants(string path, string name, float step, float behind, float sink, float scale, float shift = 0, int most = 7)
+        {
+            scale *= size;
+            int count = Math.Clamp((int)MathF.Ceiling(HalfAt(behind) * 2 / (step * scale)) + (shift == 0 ? 0 : 1), 1, most);
+            float wide = MathF.Max(1, HalfAt(behind) * 2 / (step * scale * count));
+            for(int i = 0; i < count; i++)
+                Add(path, name, (i - (count - 1) / 2f + shift) * step * scale * wide, -behind, -sink * scale, scale * (1 + (i * 5 % 3 - 1) * .07f) * MathF.Min(wide, 1.5f), i * 2.4f + behind);
+        }
+
+        // The same thing on both sides of the character.
+        void Pair(string path, string name, float share, float front, float scale, float up = 0, uint? color = null, float most = 3)
+        {
+            float side = MathF.Min(half * share, most * size);
+            Add(path, name, -side, front, up * size, scale * size, 0, color);
+            Add(path, name, side, front, up * size, scale * size, 0, color);
+        }
+
+        // One big picture. Its frame ends up outside the view. "aside" moves the picture so its subject is not hidden behind the
+        // character, and "high" is 1 to keep the top of the picture and 0 to keep the bottom.
+        void Picture(int model, string name, float aside, float high)
+        {
+            float scale = MathF.Max(half * 2 * (1 + MathF.Abs(aside)) / ScreenWidth, top * 1.06f / (ScreenTop - ScreenBottom)) * size;
+            float up = -ScreenBottom * scale + MathF.Min(0, top * 1.06f - (ScreenTop - ScreenBottom) * scale) * high;
+            Add(Indoor(model), name, half * aside, 0, up, scale);
+        }
+
         void Glow(float front, float up, int count, float strength)
         {
             float reach = MathF.Min(half * .7f, 4);
@@ -139,7 +192,7 @@ public static class Backdrops
 
         // Things in front of the wall stay behind the character.
         float room = distance - .5f;
-        switch(s.Set)
+        switch(Math.Clamp(s.Set, 0, Sets.Length - 1))
         {
             case 0:
                 Wall(Curtain, s.Color);
@@ -182,6 +235,98 @@ public static class Backdrops
                 pieces.Add(new(Indoor(945), "Studio screen", At(0, StudioBack * deep, .02f - StudioFloor * studio), turn,
                     new(MathF.Max(1, half * 2 / StudioWidth), studio, deep), s.Color));
                 Glow(MathF.Min(1.8f, room * .8f), 2.6f, 2, .35f);
+                break;
+            case 6:
+                Plants(Yard(333), "Weeping cherry tree", 4.2f, 2.6f, .9f, 1);
+                Plants(Yard(87), "Cherry tree", 5, 6, 1.2f, 1.3f, .5f);
+                Plants(Yard(112), "Petals", 5, .6f, -.02f, 1);
+                Pair(Yard(297), "Stone lantern", .6f, MathF.Min(.4f, room * .3f), .75f);
+                Glow(MathF.Min(1, room * .5f), 2.6f, 3, .7f);
+                break;
+            case 7:
+                Plants(Yard(243), "Wisteria", 8, 4.8f, .8f, 1);
+                Plants(Yard(117), "Lupins", 3.4f, 1.6f, .1f, 1);
+                Plants(Yard(117), "Lupins", 3.4f, 0, .5f, .9f, .5f);
+                Glow(MathF.Min(1, room * .5f), 2.6f, 3, .7f);
+                break;
+            case 8:
+                Plants(Yard(143), "Maple tree", 4.6f, 2.8f, 1.2f, 1.15f);
+                Plants(Yard(144), "Ginkgo tree", 5, 6.5f, 2, 1, .5f);
+                Plants(Yard(145), "Maple leaves", 5, .6f, -.02f, 1);
+                Glow(MathF.Min(1, room * .5f), 2.6f, 3, .7f);
+                break;
+            case 9:
+                Plants(Yard(168), "Bamboo", 3.2f, 3, .6f, 1);
+                Plants(Yard(168), "Bamboo", 3.2f, 5.5f, .6f, 1.1f, .5f);
+                Pair(Yard(165), "Lantern", .35f, MathF.Min(.5f, room * .4f), .8f, most: 1.5f);
+                Pair(Yard(165), "Lantern", .75f, -.4f, 1);
+                Glow(MathF.Min(1, room * .5f), 2.2f, 3, .5f);
+                break;
+            case 10:
+                Wall(Leaves, null);
+                BulbRow(MathF.Min(1.1f, room * .6f), size);
+                Glow(MathF.Min(1.4f, room * .7f), 2.3f, 3, .7f);
+                break;
+            case 11:
+                Picture(1034, "Moon", .38f, 1);
+                Glow(MathF.Min(1.6f, room * .7f), 2.4f, 2, .3f);
+                break;
+            case 12:
+                Picture(1047, "Northern lights", -.12f, 1);
+                Pair(Yard(231), "Snowy tree", .74f, MathF.Min(.3f, room * .2f), .3f, -.05f, most: 4);
+                Pair(Yard(337), "Snowy bush", .5f, MathF.Min(.9f, room * .6f), .5f, most: 2);
+                Plants(Yard(146), "Snow", 4.8f, .4f, -.02f, 1);
+                Glow(MathF.Min(1.6f, room * .7f), 2.4f, 2, .3f);
+                break;
+            case 13:
+                Picture(1241, "Crystal Tower", .42f, .4f);
+                Glow(MathF.Min(1.6f, room * .7f), 2.4f, 2, .3f);
+                break;
+            case 14:
+                Picture(1185, "Kugane", 0, .3f);
+                Pair(Yard(165), "Lantern", .66f, MathF.Min(.6f, room * .4f), .9f);
+                Glow(MathF.Min(1.6f, room * .7f), 2.2f, 2, .3f);
+                break;
+            case 15:
+                Picture(1186, "Beach", 0, .4f);
+                Pair(Yard(316), "Palm", .8f, MathF.Min(.2f, room * .2f), .6f, -.1f, most: 4);
+                Glow(MathF.Min(1.6f, room * .7f), 2.4f, 2, .6f);
+                break;
+            case 16:
+                Picture(1043, "Sunset", .16f, .5f);
+                Glow(MathF.Min(1.6f, room * .7f), 2.2f, 2, .35f);
+                break;
+            case 17:
+                Wall(Stone, s.Color);
+                int windows = Odd(half * 2 / (3.1f * size));
+                for(int i = 0; i < windows; i++)
+                    Add(Indoor(591), "Stained glass", (i - (windows - 1) / 2f) * 3.1f * size, .02f, 2.35f * size, size);
+                Pair(Indoor(82), "Candles", .5f, MathF.Min(.8f, room * .5f), .85f, most: 1.55f);
+                Glow(MathF.Min(1.3f, room * .7f), 2.2f, 2, .5f);
+                break;
+            case 18:
+                Wall(Books, null);
+                Pair(Indoor(82), "Candles", .62f, MathF.Min(.7f, room * .45f), .85f, most: 2.1f);
+                Glow(MathF.Min(1.4f, room * .7f), 2.2f, 3, .6f);
+                break;
+            case 19:
+                Wall(Stone, s.Color);
+                // Far enough out to leave the tubes between them.
+                float bar = Math.Clamp(half * .62f, 2.3f * size, 2.6f * size);
+                Add(Indoor(1057), "Bottles", -bar, MathF.Min(.5f * size, room * .5f), 0, size, 0, 0x4A3A44);
+                Add(Indoor(1385), "Vending machine", bar, MathF.Min(.7f * size, room * .5f), 0, size);
+                Add(Indoor(1201), "Neon stars", bar, .05f, 3.6f * size, .8f * size);
+                foreach(int x in (int[])[-1, 1])
+                {
+                    Add(Indoor(1389), "Neon tube", x * .75f * size, .03f, 1.7f * size, 1.6f * size, 0, x < 0 ? set.Left : 0x33D6FF);
+                    Add(Indoor(1389), "Neon tube", x * 1.05f * size, .03f, 2.1f * size, 1.6f * size, 0, x < 0 ? 0x33D6FFu : set.Left);
+                }
+                Glow(MathF.Min(1.1f, room * .6f), 1.9f, 4, .6f);
+                break;
+            case 20:
+                Wall(Curtain, s.Color);
+                Pair(Indoor(611), "Heart balloons", .66f, MathF.Min(.7f, room * .4f), .6f, .1f, 0xFF7FA6, 2.4f);
+                Glow(MathF.Min(1.6f, room * .7f), 2.3f, 3, .7f);
                 break;
         }
         return new([.. pieces], [.. glows]);

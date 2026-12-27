@@ -1,21 +1,32 @@
-# Portrait Light 0.4.0-rc20
+# Portrait Light 0.4.0-rc21
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-26. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
-game.** Placing and repeating spell effects worked in game in rc13, and Double rim with fixed colors placed its lights in rc19. If something misbehaves, 0.4.0-rc19 is on the releases page.
+Release candidate, prepared 2026-12-27. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
+game.** Placing and repeating spell effects worked in game in rc13, Double rim with fixed colors placed its lights in rc19, and backgrounds worked in rc20. If something misbehaves, 0.4.0-rc20 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Backgrounds (new in rc20).** The Portrait Light tab can place scenery made of the game's own furniture behind the
+- **Character outlines (new in rc21).** Give a character the game's own outline in red, green, blue, yellow, orange, magenta
+  or black, each character their own or everyone the same. It stays on when you hide the game's interface. The colors and the
+  thickness are the game's.
+- **Picture borders (new in rc21).** Thirteen borders, such as instant photo, film strip, cinema bars, neon and hearts, with
+  color and width, shown over the game while you pose. **Save picture with this border** saves the scene without the
+  interface or plugin windows to Pictures/PortraitLight. **Add this border to a saved screenshot** makes a bordered copy of a
+  picture you already have. The game's own screenshot key does not include the border, and ReShade or GShade effects may be
+  missing from the saved picture. Details: docs/PICTURES-0.4.0-rc21.md.
+- **Fifteen more backgrounds (new in rc21).** Cherry blossoms, wisteria garden, autumn leaves, bamboo and lanterns, ivy wall
+  and string lights, full moon, northern lights, Crystal Tower at night, Kugane at night, sunny beach, red sunset, stained
+  glass, library, neon bar, and hearts and balloons. Details: docs/BACKDROPS-0.4.0-rc21.md.
+- **Backgrounds (rc20).** The Portrait Light tab can place scenery made of the game's own furniture behind the
   character: curtain and string lights, string lights, hedge and string lights, flower wall, neon wall or photo studio. It
   fills what the camera sees, and **Place it and match the lights** also lights the character in its colors. Distance, size,
   glow and some wall colors can be changed. Only you see it, and it is gone when you leave GPose. Details:
   docs/BACKDROPS-0.4.0-rc20.md.
-- **Double rim warms the face (new in rc20).** The face light was plain white whatever the rear colors were, so Gold still
+- **Double rim warms the face (rc20).** The face light was plain white whatever the rear colors were, so Gold still
   gave pale skin. It now takes on what the two rear colors share; **Color on the face** sets how much.
-- **Auto framing (new in rc20).** Portrait framing left the legs dark in a wider picture. Auto, the new default, lights as much
+- **Auto framing (rc20).** Portrait framing left the legs dark in a wider picture. Auto, the new default, lights as much
   of the body as the picture shows when you click Auto Light or Recalculate. Saved presets keep their own framing.
-- **Objects kept up to date (new in rc20).** After an object was deleted, others could stop updating, so furniture could stay
+- **Objects kept up to date (rc20).** After an object was deleted, others could stop updating, so furniture could stay
   uncolored and a placed effect could stop repeating.
 - **Double rim style (rc19).** A dim light on the face and a strong light behind each shoulder, so both edges of the
   character glow. Each rear light takes the color that glows most on its side of the background, such as lamps or signs, or
@@ -127,5 +138,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc20.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc21.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.
