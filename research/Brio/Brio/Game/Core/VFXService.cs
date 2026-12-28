@@ -103,6 +103,9 @@ public unsafe class VFXService : MediatorSubscriberBase
                     global::PortraitLight.Core.EffectFile.Unbind(new Span<byte>(avfxData, (int)dataSize));
                 else
                     UnbindAllTimelineItems(avfxData, (int)dataSize);
+                // Portrait Light: a held splash would show its shimmering square as a pale box. See docs/WATER-0.4.0-rc26.md.
+                if(global::PortraitLight.Core.Water.HidesShimmer(path))
+                    Brio.Log.Information($"Placed effect {path}: {(global::PortraitLight.Core.EffectFile.HideShimmer(new Span<byte>(avfxData, (int)dataSize)))} shimmering squares switched off.");
             }
             catch(Exception ex)
             {

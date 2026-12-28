@@ -11,6 +11,10 @@ public static class EffectFile
     public const float FrameRate = 30;
 
     private const uint Avfx = 0x41564658, Timeline = 0x546D4C6E, Item = 0x4974656D, Binder = 0x42644E6F, TimelineBinder = 0x426E4E6F, End = 0x4564546D;
+    // Portrait Light, 2026-12-27: the parts that make the pale box of a frozen splash. See docs/WATER-0.4.0-rc26.md.
+    private const uint Particle = 0x5074636C, ParticleType = 0x50725654, Facing = 0x52424454, Distortion = 0x00005444, Enabled = 0x62456E61,
+        Emitter = 0x456D6974, ParticleItem = 0x49745072, ItemEnabled = 0x62456E62, Target = 0x54677442;
+    private const int Quad = 8, FacesScreen = 5, FacesCamera = 6;
 
     /// <summary>Effects made for characters usually play once. Scenery effects (bg/, bgcommon/) run by themselves.</summary>
     public static bool IsCharacterEffect(string path)
@@ -49,6 +53,74 @@ public static class EffectFile
             link.Fill(0xFF);
             return 1;
         }
+    }
+
+    /// <summary>
+    /// Switches off, in place, the flat squares that face the camera and only bend the picture behind them for a moment. Splashes
+    /// made for characters have one; held still, it shows as a pale box. Emitters create their parts through item blocks, and
+    /// each block repeats the items before it, so every item that creates such a square is switched off. Returns how many.
+    /// </summary>
+    public static int HideShimmer(Span<byte> data)
+    {
+        int changed = 0;
+        foreach(var root in new Blocks(data, 0, data.Length))
+        {
+            if(root.Tag != Avfx) continue;
+            var shimmer = new HashSet<int>();
+            int index = 0;
+            foreach(var part in new Blocks(data, root.Start, root.Length))
+            {
+                if(part.Tag != Particle) continue;
+                if(IsShimmer(data.Slice(part.Start, part.Length))) shimmer.Add(index);
+                index++;
+            }
+            if(shimmer.Count == 0) continue;
+            foreach(var emitter in new Blocks(data, root.Start, root.Length))
+            {
+                if(emitter.Tag != Emitter) continue;
+                foreach(var items in new Blocks(data, emitter.Start, emitter.Length))
+                {
+                    if(items.Tag != ParticleItem) continue;
+                    Block? on = null;
+                    foreach(var field in new Blocks(data, items.Start, items.Length))
+                    {
+                        if(field.Tag == ItemEnabled)
+                            on = field.Length is 1 or 4 ? field : null;
+                        else if(field.Tag == Target && field.Length == 4)
+                        {
+                            if(on is { } switchOn && shimmer.Contains(BinaryPrimitives.ReadInt32LittleEndian(data[field.Start..])))
+                            {
+                                var flag = data.Slice(switchOn.Start, switchOn.Length);
+                                if(flag.IndexOfAnyExcept((byte)0) >= 0)
+                                {
+                                    flag.Clear();
+                                    changed++;
+                                }
+                            }
+                            on = null;
+                        }
+                    }
+                }
+            }
+        }
+        return changed;
+    }
+
+    // A square facing the screen or the camera that bends the picture behind it.
+    private static bool IsShimmer(ReadOnlySpan<byte> part)
+    {
+        int type = -1, facing = -1;
+        bool bends = false;
+        foreach(var field in new Blocks(part, 0, part.Length))
+        {
+            if(field.Tag == ParticleType && field.Length == 4) type = BinaryPrimitives.ReadInt32LittleEndian(part[field.Start..]);
+            else if(field.Tag == Facing && field.Length == 4) facing = BinaryPrimitives.ReadInt32LittleEndian(part[field.Start..]);
+            else if(field.Tag == Distortion)
+                foreach(var setting in new Blocks(part, field.Start, field.Length))
+                    if(setting.Tag == Enabled && setting.Length is 1 or 4)
+                        bends = part.Slice(setting.Start, setting.Length).IndexOfAnyExcept((byte)0) >= 0;
+        }
+        return type == Quad && facing is FacesScreen or FacesCamera && bends;
     }
 
     /// <summary>Seconds until the last part of the effect ends, or 0 when it runs on by itself or cannot be read.</summary>

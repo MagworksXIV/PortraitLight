@@ -207,3 +207,10 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 4. Splashes: Landing splash at 0.3: the drops hang in the air. Move the frozen splash: it stays frozen. **Play the effects again**: it plays to the same moment.
 5. Brio's Object Editor for any placed effect shows **Freeze at**. Save the scene with a frozen effect, load it: it freezes again.
 6. Try every effect once and note any that do not show. **Remove the water**: the folder and its pieces are gone.
+
+## 0.4.0-rc26: no pale box around a held splash
+
+1. Update from `/xlplugins` with the game running; enter GPose: no crash.
+2. Place a puddle, then **Place this effect** with Splashes: Diving in at Freeze at 0.3: the drops hang in the air with no pale box around them. The Dalamud log has a line "shimmering squares switched off" for the effect.
+3. Do the same with Landing splash, Landing splash (other), Climbing out, Stepping out of water and Ring of ripples (0.7): no box, and the ring of the ripples still shows.
+4. Big splash and the Water spell look as before.

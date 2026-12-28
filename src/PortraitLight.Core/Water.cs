@@ -7,7 +7,8 @@ namespace PortraitLight.Core;
 public enum WaterKind { Ripple, Splash, Drip }
 
 /// <param name="Freeze">Seconds after it starts that make a good still picture. Zero keeps it playing.</param>
-public sealed record WaterEffect(WaterKind Kind, string Name, string Path, float Freeze, string Description);
+/// <param name="Shimmer">It has a square that shimmers for a moment and shows as a pale box when held still; it is switched off.</param>
+public sealed record WaterEffect(WaterKind Kind, string Name, string Path, float Freeze, string Description, bool Shimmer = false);
 
 public sealed class PuddleSettings
 {
@@ -37,15 +38,15 @@ public static class Water
 
     public static readonly WaterEffect[] Effects =
     [
-        new(WaterKind.Ripple, "Ring of ripples", "vfx/common/eff/foot_swim0f.avfx", .7f, "The ring that spreads around a swimmer."),
+        new(WaterKind.Ripple, "Ring of ripples", "vfx/common/eff/foot_swim0f.avfx", .7f, "The ring that spreads around a swimmer.", Shimmer: true),
         new(WaterKind.Ripple, "Wading ripples", "vfx/common/eff/foot_water_a.avfx", .5f, "The ripples of a step in shallow water."),
         new(WaterKind.Ripple, "Wading ripples, wider", "vfx/common/eff/foot_water_b.avfx", .5f, "A larger step in shallow water."),
         new(WaterKind.Ripple, "Stepping into water", "vfx/common/eff/water_in0f.avfx", .4f, "Walking into water."),
-        new(WaterKind.Ripple, "Stepping out of water", "vfx/common/eff/water_out0f.avfx", .4f, "Walking out of water."),
-        new(WaterKind.Splash, "Landing splash", "vfx/common/eff/foot_splash0f.avfx", .3f, "Jumping into water. Freeze it to hang the drops in the air."),
-        new(WaterKind.Splash, "Landing splash, other", "vfx/common/eff/foot_splash1f.avfx", .3f, "The second version of the landing splash."),
-        new(WaterKind.Splash, "Diving in", "vfx/common/eff/water_in1f.avfx", .3f, "Diving into water."),
-        new(WaterKind.Splash, "Climbing out", "vfx/common/eff/water_out1f.avfx", .3f, "Climbing out of water."),
+        new(WaterKind.Ripple, "Stepping out of water", "vfx/common/eff/water_out0f.avfx", .4f, "Walking out of water.", Shimmer: true),
+        new(WaterKind.Splash, "Landing splash", "vfx/common/eff/foot_splash0f.avfx", .3f, "Jumping into water. Freeze it to hang the drops in the air.", Shimmer: true),
+        new(WaterKind.Splash, "Landing splash, other", "vfx/common/eff/foot_splash1f.avfx", .3f, "The second version of the landing splash.", Shimmer: true),
+        new(WaterKind.Splash, "Diving in", "vfx/common/eff/water_in1f.avfx", .3f, "Diving into water.", Shimmer: true),
+        new(WaterKind.Splash, "Climbing out", "vfx/common/eff/water_out1f.avfx", .3f, "Climbing out of water.", Shimmer: true),
         new(WaterKind.Splash, "Sea spray", "bg/ffxiv/sea_s1/common/vfx/eff/s1splash01_o.avfx", .5f, "A wave breaking on rocks, from La Noscea."),
         new(WaterKind.Splash, "Small splash", "bg/ffxiv/wil_w1/common/vfx/eff/w1splash01_y.avfx", 0, "Scenery from Thanalan. It plays by itself."),
         new(WaterKind.Splash, "Big splash", "bg/ex4/06_wil_w5/common/vfx/eff/b2710spla01_f1.avfx", .4f, "Scenery from Endwalker."),
@@ -55,6 +56,9 @@ public static class Water
         new(WaterKind.Drip, "Falling drops", "bg/ex2/05_zon_z3/common/vfx/eff/z3r3drop01_u.avfx", 0, "Scenery from Heavensward. It plays by itself."),
         new(WaterKind.Drip, "Watering can", "vfx/pc_contentsaction/bkj005_watering/eff/bkj005_watering0t.avfx", 1, "Water poured from a can."),
     ];
+
+    /// <summary>The effect at this path is one of the water effects whose shimmering square is switched off.</summary>
+    public static bool HidesShimmer(string path) => Effects.Any(x => x.Shimmer && string.Equals(x.Path, path, StringComparison.OrdinalIgnoreCase));
 
     public static string KindName(WaterKind kind) => kind switch { WaterKind.Ripple => "Ripples", WaterKind.Splash => "Splashes", _ => "Drops" };
 

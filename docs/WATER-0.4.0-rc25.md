@@ -1,5 +1,7 @@
 # Water: puddles, ripples, splashes and drops (0.4.0-rc25)
 
+rc26 switches off the square that showed as a pale box around a held splash: see WATER-0.4.0-rc26.md.
+
 The **Water** section in the Portrait Light tab places water at the chosen character's feet, made from the game's own water
 and effects. Everything goes into a **Water** folder in Scene, where Brio's Object Editor can move, turn or delete each piece.
 Only you see it, and it is gone when GPose ends.

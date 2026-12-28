@@ -833,6 +833,25 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
     foreach(var kind in Enum.GetValues<WaterKind>()) Check(fx.Count(x=>x.Kind==kind)>=2,$"at least two {Water.KindName(kind).ToLowerInvariant()}");
     Check(Water.PuddleModel.StartsWith("bg/") && Water.PuddleModel.EndsWith(".mdl"),"the puddle is a game model");
 
+    // rc26: the shimmering square of a splash shows as a pale box when held still, so it is switched off.
+    Check(fx.Count(x=>x.Shimmer)==6 && Water.HidesShimmer("VFX/common/eff/water_in1f.avfx") && !Water.HidesShimmer("vfx/common/eff/foot_water_a.avfx") && !Water.HidesShimmer("vfx/action/mg_water1/eff/mgc_wter1t0t.avfx"),"the six splashes and ripples with a shimmering square are marked, and nothing else");
+    static byte[] B(string tag, params byte[][] inner) { var body=inner.SelectMany(x=>x).ToArray(); var t=System.Text.Encoding.ASCII.GetBytes(tag.PadLeft(4,'\0')); Array.Reverse(t); return [..t,..BitConverter.GetBytes(body.Length),..body,..new byte[(4-body.Length%4)%4]]; }
+    static byte[] N(string tag,int v)=>B(tag,BitConverter.GetBytes(v));
+    static byte[] Ptcl(int type,int facing,int bends)=>B("Ptcl",N("PrVT",type),N("RBDT",facing),N("CulT",0),B("TC1",N("bEna",1)),B("TD",N("bEna",bends),N("TxNo",0)));
+    static byte[] Make(int target)=>[..N("bEnb",1),..N("TgtB",target),..N("CrTm",1)];
+    // Squares facing the camera and the screen that bend the picture, a flat ripple that does too, a camera square that does not, and drops.
+    byte[] Splash()=>B("AVFX",N("Ver",1),B("Emit",N("EVT",1),B("ItPr",Make(0)),B("ItPr",Make(0),Make(4)),B("ItEm",Make(0))),B("Emit",B("ItPr",Make(1),Make(2),Make(3))),
+        Ptcl(8,6,1),Ptcl(8,5,1),Ptcl(8,2,1),Ptcl(8,6,0),Ptcl(1,10,1),B("Tex",[0x61,0]));
+    var splash=Splash(); var fresh=splash.ToArray();
+    Check(EffectFile.HideShimmer(splash)==3 && EffectFile.HideShimmer(splash)==0,"every emitter item that makes a shimmering square is switched off, in every repeated block");
+    Check(splash.Length==fresh.Length && splash.Zip(fresh).Count(z=>z.First!=z.Second)==3,"switching them off changes nothing else");
+    var after=splash.AsSpan(); bool offOnly=true;
+    for(int at=0;at+12<=after.Length;at+=4) if(after.Slice(at,4).SequenceEqual("bnEb"u8)) { int target=BitConverter.ToInt32(after[(at+20)..]); bool child=at>=16&&fresh.AsSpan(0,at).LastIndexOf("mEtI"u8)>fresh.AsSpan(0,at).LastIndexOf("rPtI"u8); offOnly&=(BitConverter.ToInt32(after[(at+8)..])==0)==(target is 0 or 1 && !child); }
+    Check(offOnly,"the ripple lying flat, a square that does not bend the picture, the drops and child emitters are left alone");
+    bool sturdy=true; for(int cut=0;cut<fresh.Length;cut++) { var part=fresh[..cut]; sturdy&=EffectFile.HideShimmer(part)>=0; }
+    var noise=new Random(9); for(int i=0;i<3000;i++) { var bad=fresh.ToArray(); for(int k=0;k<4;k++) bad[noise.Next(bad.Length)]=(byte)noise.Next(256); sturdy&=EffectFile.HideShimmer(bad)>=0; }
+    Check(sturdy && EffectFile.HideShimmer([])==0,"damaged effect files are read safely");
+
     var p=new PuddleSettings();
     Check(p.Size==1.6f && p.Stretch==1.4f && p.Turn==0 && p.Lift==.02f,"a puddle starts 1.6 m wide, a little oval, just above the ground");
     p.Size=float.NaN; p.Stretch=float.PositiveInfinity; p.Lift=float.NaN; p.Turn=float.NaN;

@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc25
+# Portrait Light 0.4.0-rc26
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-27. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,7 +6,11 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Water (new in rc25).** A Water section places puddles of the game's own water at the character's feet, with size,
+- **No pale box around a held splash (new in rc26).** Six water effects made for characters (Ring of ripples, Stepping out
+  of water, both Landing splashes, Diving in and Climbing out) have a square facing the camera that shimmers for about a
+  second. Held still with Freeze at, it showed as a pale box around the splash. It is now switched off as the game loads
+  the effect; the drops, bubbles, spray and ripple ring are unchanged. Details: docs/WATER-0.4.0-rc26.md.
+- **Water (rc25).** A Water section places puddles of the game's own water at the character's feet, with size,
   stretch, turn and height, and 17 game water effects: ripples, splashes and drops. **Freeze at** holds an effect still at
   a chosen moment, so ripples stop at one size and splash drops hang in the air; Brio's Object Editor has it for every
   placed effect, and saved scenes keep it. Details: docs/WATER-0.4.0-rc25.md.
@@ -158,5 +162,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc25.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc26.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

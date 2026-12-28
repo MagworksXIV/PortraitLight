@@ -289,6 +289,9 @@ public unsafe class StaticVfxObject : WorldObject
             Brio.Log.Warning($"Placed effect {Path}: the loaded file looks different than expected and was left alone.");
         else
             Brio.Log.Information($"Placed effect {Path}: loaded, {cleared} bone links were still set.");
+        // Portrait Light: links still set mean the game had this file loaded already, so the square was not switched off.
+        if(cleared > 0 && global::PortraitLight.Core.Water.HidesShimmer(Path))
+            Brio.Log.Warning($"Placed effect {Path}: the game had it loaded already, so its shimmering square may still show.");
         return cleared > 0;
     }
 
