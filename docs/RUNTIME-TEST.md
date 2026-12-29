@@ -214,3 +214,11 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 2. Place a puddle, then **Place this effect** with Splashes: Diving in at Freeze at 0.3: the drops hang in the air with no pale box around them. The Dalamud log has a line "shimmering squares switched off" for the effect.
 3. Do the same with Landing splash, Landing splash (other), Climbing out, Stepping out of water and Ring of ripples (0.7): no box, and the ring of the ripples still shows.
 4. Big splash and the Water spell look as before.
+
+## 0.4.0-rc27: panel order, Undo and outlines
+
+1. Update from `/xlplugins` with the game running; enter GPose: no crash.
+2. The Portrait Light tab shows Subject, Lighting, Light levels, Color from the scene, Lights, Presets, Advanced, Character outline, Picture and border, Background, Water. Widen the window to two and three columns: the order reads down each column, then the next.
+3. Auto Light, then drag Brightness, change Style and turn Focus off. Press Undo three times: Focus, Style and Brightness come back one at a time, with the lights matching. Undo once more: the lights from before Auto Light (none) come back.
+4. Before any Auto Light, move Fill, then Undo: Fill goes back.
+5. Character outline offers Red to Magenta and no Black.

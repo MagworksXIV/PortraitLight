@@ -45,6 +45,9 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private readonly List<LightEntity> owned = [];
     private readonly Dictionary<string,bool> enabledRoles = new(StringComparer.Ordinal) { ["Key"]=true,["Fill"]=true,["Rim"]=true };
     private sealed record LightState(LightDTO Dto,FalloffType Falloff,LightFlags Flags,LampGiven? Given);
+    /// <summary>One step back: the lights as they were (none, before the first Auto Light) and the settings that made them.</summary>
+    private sealed record UndoStep(LightState[] Lights,Settings Settings);
+    private const int UndoSteps = 30;
     // What the rig last gave each lamp. A lamp that differs was edited by hand.
     private readonly Dictionary<LightEntity,LampGiven> given = [];
     private RigLayout? lastLayout;
@@ -64,7 +67,11 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private readonly IUiBuilder drawing;
     private string backdropStatus="";
     private (bool Focus,float Width)? lastBeams;
-    private readonly Stack<LightState[]> history = [];
+    // Oldest first. The panel changes the settings before it reports the change, so the state from before each
+    // frame's controls is kept here and is what a step goes back to.
+    private readonly List<UndoStep> history = [];
+    private Settings beforeChange = new();
+    private Settings? sampleBefore;
     private ActorEntity? subject;
     private readonly HashSet<ActorEntity> group = [];
     private bool groupMode;
@@ -126,7 +133,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     private void Update(IFramework _)
     {
-        if (!gpose.IsGPosing) { outlines.Forget(gameGui.GameUiHidden); stage.Forget(); water.Forget(); waterStatus=""; stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
+        if (!gpose.IsGPosing) { outlines.Forget(gameGui.GameUiHidden); stage.Forget(); water.Forget(); waterStatus=""; stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); sampleBefore=null; subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
         stage.Finish();
         water.Finish();
         outlines.Update(gameGui.GameUiHidden);
@@ -144,14 +151,16 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         if(colorTask is {IsCompleted:true})
         {
             var completed=colorTask; colorTask=null;
+            var before=sampleBefore; sampleBefore=null;
             try {
                 var result=completed.GetAwaiter().GetResult();
                 if(pendingGeneration==colorGeneration && RearLights.NeedsSample(settings) && ReferenceEquals(pendingSubject,subject) && pendingManual==manual) {
                     palette=result;paletteSubject=subject;paletteManual=manual;
                     colorStatus=$"Sampled {result.CharacterSamples} character and {result.BackgroundSamples} background pixels. Palette locked until resampled.";
-                    Apply(false,true);
+                    if(before!=null) Snapshot(before);
+                    Apply(false,false);
                 }
-            } catch(Exception ex) {follow=false;colorStatus="Scene sampling failed: "+ex.Message;if(pendingGeneration==colorGeneration) UseFixedRear();}
+            } catch(Exception ex) {follow=false;colorStatus="Scene sampling failed: "+ex.Message;if(pendingGeneration==colorGeneration) { sampleBefore=before; UseFixedRear(); }}
         }
         if(palette!=null && (!ReferenceEquals(paletteSubject,subject) || paletteManual!=manual)) {palette=null;colorGeneration++;}
         // Check managed entity membership before touching an actor or light that may have been deleted.
@@ -225,7 +234,11 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         if(RearLights.NeedsSample(settings))
         {
             if(palette==null || !ReferenceEquals(paletteSubject,subject) || paletteManual!=manual)
-            { BeginColorSample(scenes,viewProjection,inverse);return; }
+            {
+                // The lights come once the sample is in; the step to go back to is from before this change.
+                if(snapshot) sampleBefore ??= beforeChange with {};
+                BeginColorSample(scenes,viewProjection,inverse);return;
+            }
             used=RearLights.WithScene(used,palette);
         }
         var rig=GroupLighting.Calculate(scenes,inverse.Translation,Vector3.TransformNormal(Vector3.UnitY,inverse),used);
@@ -238,9 +251,10 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     // Without a sample there would be no lights at all, so Double rim falls back to its own two colors.
     private void UseFixedRear()
     {
-        if(settings.AutoColor || !RearLights.FromScene(settings)) return;
+        if(settings.AutoColor || !RearLights.FromScene(settings)) { sampleBefore=null; return; }
         settings.RearFromScene=false;
-        Run(()=>{Apply(false,true);status="Could not read colors from the scene, so the rear lights use fixed colors. "+colorStatus;});
+        var before=sampleBefore ?? beforeChange with {}; sampleBefore=null;
+        Run(()=>{Snapshot(before);Apply(false,false);status="Could not read colors from the scene, so the rear lights use fixed colors. "+colorStatus;});
     }
     private void BeginColorSample(Subject[] scenes,Matrix4x4 viewProjection,Matrix4x4 inverse)
     {
@@ -366,15 +380,19 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         foreach(var x in owned)
             if(entities.TransformableEntities.Contains(x) && x.GameLight.IsValid) enabledRoles[RoleOf(x)]=x.GameLight.IsVisible;
     }
-    private void Snapshot()
+    private void Snapshot(Settings? before=null)
     {
-        if(history.Count>=20) history.Clear();
-        history.Push(owned.Where(x=>entities.TransformableEntities.Contains(x)).Select(x=>{
+        if(history.Count>=UndoSteps) history.RemoveAt(0);
+        history.Add(new(SaveLights(),(before ?? beforeChange) with {}));
+    }
+    private LightState[] SaveLights()
+    {
+        return [.. owned.Where(x=>entities.TransformableEntities.Contains(x)).Select(x=>{
             var dto=lighting.SaveLightDTO(x.GameLight,Vector3.Zero);
             if(dto != null) {dto.IsVisible=x.GameLight.IsVisible;dto.FriendlyName=x.RawName;}
             var render=x.GameLight.IsValid?x.GameLight.GameLight->RenderLight:null;
             return dto!=null && render!=null?new LightState(dto,render->FalloffType,render->LightFlags,Given(x,RoleOf(x))):null;
-        }).OfType<LightState>().ToArray());
+        }).OfType<LightState>()];
     }
     private void Clear()
     {
@@ -386,7 +404,10 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     {
         follow=false;
         if(history.Count==0) return;
-        var old=history.Pop(); Clear();
+        var step=history[^1]; history.RemoveAt(history.Count-1); Clear();
+        if(step.Settings.AutoColor!=settings.AutoColor || step.Settings.ColorMode!=settings.ColorMode) InvalidateColors();
+        settings=step.Settings with {}; beforeChange=settings with {}; dragging=false;
+        var old=step.Lights;
         for(int i=0;i<old.Length;i++) {
             var state=old[i];var entity=lighting.SpawnPortraitLight(state.Dto);owned.Add(entity);enabledRoles[RoleOf(entity)]=state.Dto.IsVisible;
             if(state.Given is { } was) given[entity]=was;
@@ -397,7 +418,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             }
         }
         hidden=false;
-        status="Restored previous Portrait Light rig. Follow paused.";
+        status=old.Length>0 ? "Went back one step: the lights and their settings. Live follow is paused." : "Went back one step.";
     }
     private void RefreshPresets()
     {
@@ -454,6 +475,8 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     public void Refresh()
     {
         if(!presetsRead) { presetsRead=true; Run(RefreshPresets); }
+        // Before the panel's controls run this frame, so a change can be taken back to it.
+        beforeChange=settings with {};
         if(!gpose.IsGPosing)
         {
             available=[];cameraChoices=[];lampEntities=[];Subjects=[];Group=[];Cameras=[];Lamps=[];SubjectIndex=CameraIndex=-1;
@@ -674,7 +697,10 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     {
         bool snapshot=!(drag && dragging);
         dragging=drag;
-        if(owned.Count>0) Run(()=>Apply(false,snapshot));
+        var before=beforeChange with {};
+        // Without lights there is nothing to place again, but the step is still kept so Undo puts the setting back.
+        if(owned.Count>0) Run(()=>{ if(snapshot) Snapshot(before); Apply(false,false); });
+        else if(snapshot && before!=settings) Run(()=>Snapshot(before));
     }
     public void EndDrag() => dragging=false;
 
@@ -711,7 +737,8 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         string name=presets[index];
         Run(()=>{
             var loaded=JsonSerializer.Deserialize<Settings>(File.ReadAllText(Path.Combine(presetDirectory,name+".json"))) ?? throw new ArgumentException("Empty preset.");
-            loaded.Validate(); settings=loaded;InvalidateColors();status=$"Loaded preset {name}."; if(owned.Count>0) Apply(false,true);
+            loaded.Validate(); var before=beforeChange; settings=loaded;InvalidateColors();status=$"Loaded preset {name}.";
+            if(owned.Count>0) Apply(false,true); else Snapshot(before);
         });
     }
     public void ImportOlderPresets() => Run(ImportLegacyPresets);

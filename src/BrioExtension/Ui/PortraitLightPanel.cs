@@ -147,7 +147,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private int _preset;
     private float _footerHeight;
     private float _control;
-    private readonly SectionFlow _flow = new();
+    private readonly SectionFlow _flow = new(inOrder: true);
 
     /// <summary>Raised after a lamp was selected for editing in Brio's own light editor.</summary>
     public event Action? SceneRequested;
@@ -185,8 +185,11 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         }
 
         _flow.Draw("", [
-            Section("subject", DrawSubject), Section("look", DrawLook), Section("backdrop", DrawBackdrop), Section("water", DrawWater), Section("outline", DrawOutline), Section("picture", DrawPicture), Section("adjust", DrawAdjust), Section("color", DrawColor),
-            Section("lamps", DrawLamps), Section("presets", DrawPresets), Section("advanced", DrawAdvanced), Section("about", DrawAbout)]);
+            // The lighting first and together, then the character and the picture, then what is placed in the scene.
+            Section("subject", DrawSubject), Section("look", DrawLook), Section("adjust", DrawAdjust), Section("color", DrawColor), Section("lamps", DrawLamps),
+            Section("presets", DrawPresets), Section("advanced", DrawAdvanced),
+            Section("outline", DrawOutline), Section("picture", DrawPicture),
+            Section("backdrop", DrawBackdrop), Section("water", DrawWater), Section("about", DrawAbout)]);
     }
 
     // Controls take a share of the column they are in.
@@ -591,7 +594,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private void DrawAdjust()
     {
         var s = model.Settings;
-        Gw.BeginSection("Adjust"u8);
+        Gw.BeginSection("Light levels"u8);
         Slider("Brightness", s.Brightness, 0, 5, "0.00", v => s.Brightness = v);
         Slider("Fill", s.Fill, 0, 1, "0.00", v => s.Fill = v);
         Slider("Rim", s.Rim, 0, 2, "0.00", v => s.Rim = v);
@@ -823,6 +826,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         if(Gw.Button("Undo"u8, size: ButtonSize.Small, width: third))
             model.Undo();
         ImGui.EndDisabled();
+        Gw.Tooltip("Goes back one change to the lights or the lighting settings, up to 30 times: Auto Light, a slider, a style, a preset, Remove. Moving a light by hand in Scene is undone with Brio's own undo"u8);
         ImGui.SameLine();
         ImGui.BeginDisabled(!model.HasRig);
         if(Gw.Button("Remove"u8, size: ButtonSize.Small, width: third))

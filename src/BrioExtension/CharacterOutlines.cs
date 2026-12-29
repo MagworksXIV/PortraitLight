@@ -9,11 +9,14 @@ using System.Linq;
 
 namespace Brio.PortraitLight;
 
-// The game draws these around targets, weapons and mounts included. It has seven fixed colors and one thickness.
+// The game draws these around targets, weapons and mounts included. It has six usable colors and one thickness.
 public sealed unsafe class CharacterOutlines(EntityManager entities)
 {
-    /// <summary>In the order of the game's ObjectHighlightColor.</summary>
-    public static readonly string[] Names = ["No outline", "Red", "Green", "Blue", "Yellow", "Orange", "Magenta", "Black"];
+    /// <summary>
+    /// In the order of the game's ObjectHighlightColor. Its last value, 7, is named Black but the game draws it as a
+    /// magenta glow with green patches over the body (seen in game, 2026-12-28), so it is left out.
+    /// </summary>
+    public static readonly string[] Names = ["No outline", "Red", "Green", "Blue", "Yellow", "Orange", "Magenta"];
 
     private readonly Dictionary<ActorEntity, ObjectHighlightColor> chosen = [];
     // The game switches every outline off while its interface is hidden, which is when most pictures are taken.

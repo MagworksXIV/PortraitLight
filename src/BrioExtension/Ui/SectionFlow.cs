@@ -17,7 +17,8 @@ public readonly record struct FlowSection(string Key, Action Draw);
 /// One column draws exactly like plain ImGui. With more, sections stay in the column they were given until the
 /// column count or the set of sections changes, so opening or closing one never moves another to a different column.
 /// </summary>
-public sealed class SectionFlow(float minimumWidth = 320)
+/// <param name="inOrder">Keep the sections in their order, down one column and then the next, instead of giving each the shortest column.</param>
+public sealed class SectionFlow(float minimumWidth = 320, bool inOrder = false)
 {
     private const int MaximumColumns = 6;
 
@@ -124,6 +125,11 @@ public sealed class SectionFlow(float minimumWidth = 320)
         _layoutKey = layout;
         _settled = sections.All(s => _heights.ContainsKey(s.Key)) && (!hasLead || _heights.ContainsKey(LeadKey));
         float guess = 120 * ImGuiHelpers.GlobalScale;
+        if(inOrder && !hasLead)
+        {
+            _columns = ColumnFlow.InOrder([.. sections.Select(s => _heights.GetValueOrDefault(s.Key, guess))], columns);
+            return;
+        }
         _columns = ColumnFlow.Place(hasLead ? _heights.GetValueOrDefault(LeadKey, guess * 3) : 0,
             [.. sections.Select(s => _heights.GetValueOrDefault(s.Key, guess))], columns);
     }

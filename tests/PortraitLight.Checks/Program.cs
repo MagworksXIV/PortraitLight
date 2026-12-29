@@ -685,6 +685,13 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(ColumnFlow.Place(400,[190,25,230,60],2).SequenceEqual([1,1,1,0]),"sections fill the space beside the list, then below it");
         Check(ColumnFlow.Place(400,[190,25,230,60],3).SequenceEqual([1,2,2,1]),"each section takes the shortest column");
         Check(ColumnFlow.Place(0,[0,0,0],3).SequenceEqual([0,1,2]) && ColumnFlow.Place(0,[],3).Length==0,"sections of unknown height still spread out");
+        Check(ColumnFlow.InOrder([100,100,100,100],2).SequenceEqual([0,0,1,1]) && ColumnFlow.InOrder([300,50,50,50,50,50,50],2).SequenceEqual([0,1,1,1,1,1,1]),"in order, sections split where the tallest column is shortest");
+        Check(ColumnFlow.InOrder([10,20,30],1).SequenceEqual([0,0,0]) && ColumnFlow.InOrder([10,20],5).SequenceEqual([0,1]) && ColumnFlow.InOrder([],3).Length==0,"in order, the column count stays in its limits");
+        Check(ColumnFlow.InOrder([0,0,0],2).SequenceEqual([0,0,1]) && ColumnFlow.InOrder([50,50,50,50,50,50],3).SequenceEqual([0,0,1,1,2,2]),"in order, a tie keeps more in the earlier columns");
+        {
+            var order=ColumnFlow.InOrder([120,260,240,300,200,110,90,150,330,420,280,40],3);
+            Check(order.Zip(order.Skip(1)).All(p=>p.Second==p.First||p.Second==p.First+1) && order[0]==0 && order[^1]==2,"in order, each column follows the one before");
+        }
 
         // Effects of spells: length, detaching from bones, and which files an action uses.
         static byte[] Blk(string tag, params byte[][] inner) { var body=inner.SelectMany(x=>x).ToArray(); var t=System.Text.Encoding.ASCII.GetBytes(tag); Array.Reverse(t); return [..t,..BitConverter.GetBytes(body.Length),..body,..new byte[(4-body.Length%4)%4]]; }
