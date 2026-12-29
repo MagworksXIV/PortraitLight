@@ -154,18 +154,18 @@ foreach(var tilt in new[]{0f,.35f,-.35f})
         var rig=Lighting.Calculate(actor,actor.Head+faceFront*4,faceUp,new Settings{Style=style,Alignment=alignment,Elevation=Lighting.DefaultElevation(style)});
         Vector3 Offset(string role)=>Vector3.Normalize(rig.Lamps.Single(l=>l.Role==role).Position-rig.Target);
         var fill=Offset("Fill");
-        if(style is Style.NeonCyberpunk or Style.BlackAndAmber or Style.DoubleRim) continue; // Checked on its own. Authored recipes use a side counterlight.
+        if(style is Style.NeonCyberpunk or Style.BlackAndAmber or Style.DoubleRim or Style.Badger or Style.HairLight) continue; // Checked on its own. Authored recipes use a side counterlight.
         Check(Vector3.Dot(fill,faceFront)>.6f,"fill is in front of the face");
         Check(Vector3.Dot(Offset("Rim"),faceFront)<-.5f&&Vector3.Dot(Offset("Rim"),faceUp)>.2f,"rim is behind and above");
         if(style==Style.Rim) continue;
         var key=Offset("Key");
-        Check(Vector3.Dot(key,faceUp)>(style==Style.Split?.1f:.35f),"key is above the face");
+        Check(Vector3.Dot(key,faceUp)>(style is Style.Split or Style.SplitWithFill?.1f:.35f),"key is above the face");
         if(style is not (Style.Butterfly or Style.Clamshell)) Check(Vector3.Dot(key,faceLeft)*Vector3.Dot(fill,faceLeft)<0,"fill is across from the key");
         if(style is Style.ThreePoint or Style.Rembrandt or Style.LowKey) Check(Vector3.Dot(key,faceLeft)*Vector3.Dot(Offset("Rim"),faceLeft)>0,"key-side rim is diagonal to the fill");
     }
 }
 // Face patterns: the key must hold its angle to the face whatever the camera, framing or head direction.
-var patterns=new Dictionary<Style,(float Azimuth,float Elevation)>{[Style.Rembrandt]=(50,35),[Style.Loop]=(30,25),[Style.Butterfly]=(0,35),[Style.Clamshell]=(0,35),[Style.Split]=(90,10)};
+var patterns=new Dictionary<Style,(float Azimuth,float Elevation)>{[Style.Rembrandt]=(50,35),[Style.Loop]=(30,25),[Style.Butterfly]=(0,35),[Style.Clamshell]=(0,35),[Style.Split]=(90,10),[Style.SplitWithFill]=(90,10)};
 Check(Enum.GetValues<Style>().Where(Lighting.IsFacePattern).Order().SequenceEqual(patterns.Keys.Order()),"face pattern list");
 foreach(var (style,(azimuth,elevation)) in patterns) Check(Lighting.Recipe(style).Elevation==elevation,"face pattern default key height");
 foreach(var style in Enum.GetValues<Style>().Where(x=>!Lighting.IsFacePattern(x)&&x is not (Style.NeonCyberpunk or Style.BlackAndAmber))) Check(Lighting.Recipe(style).Elevation==25,"other styles keep their key height");
@@ -448,6 +448,50 @@ if(args.Length==1) {
     var supplied=AutoColor.Analyze(File.ReadAllBytes(args[0]),3834,2080,3834*4,suppliedMask);
     Check(supplied.CharacterSamples>=24&&supplied.BackgroundSamples>=48,"supplied screenshot accepts an approximate visible body mask");
     Console.WriteLine($"Screenshot diagnostic: character={supplied.CharacterSamples}, background={supplied.BackgroundSamples}. Manually annotated segments, not a runtime skeleton capture.");
+}
+// The styles from the 24-setup chart (rc28): split with fill, flat, badger, hair light, broad lighting and a background light.
+{
+    var front=Vector3.Normalize(camera-subject.Head); var seenRight=Vector3.Normalize(Vector3.Cross(Vector3.UnitY,camera-subject.Head));
+    Check((int)Style.SplitWithFill==13 && (int)Style.HairLight==16,"new styles go after the old ones");
+    foreach(bool mirror in new[]{false,true}) {
+        var rig=Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.SplitWithFill,Mirror=mirror});
+        Lamp L(string role)=>rig.Lamps.Single(l=>l.Role==role);
+        Check(MathF.Abs(L("Fill").Intensity-.3f)<1e-4f && L("Fill").Intensity>Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.Split}).Lamps.Single(l=>l.Role=="Fill").Intensity*5,"split with fill gives the dark side a real fill");
+        Check(Vector3.Dot(L("Key").Position-subject.Head,seenRight)*Vector3.Dot(L("Fill").Position-subject.Head,seenRight)<0 && L("Rim").Intensity==0,"the fill is on the dark side and there is no rim");
+        var flat=Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.Flat,Mirror=mirror});
+        Lamp F(string role)=>flat.Lamps.Single(l=>l.Role==role);
+        Check(MathF.Abs(F("Key").Intensity-F("Fill").Intensity)<1e-4f && F("Rim").Intensity==0,"flat light has two equal lights");
+        Near((F("Key").Position-subject.Head)*new Vector3(-1,1,1),F("Fill").Position-subject.Head,"flat light is the same on both sides");
+        var badger=Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.Badger,Mirror=mirror});
+        Lamp B(string role)=>badger.Lamps.Single(l=>l.Role==role);
+        Check(B("Left side").Intensity==B("Right side").Intensity && new[]{B("Left side"),B("Right side")}.All(l=>Vector3.Dot(l.Position-subject.Head,front)<0),"badger has two equal lights a little behind");
+        Check(Vector3.Dot(B("Left side").Position-B("Right side").Position,seenRight)<0 && Vector3.Dot(B("Fill").Position-subject.Head,front)>0,"badger sides are named as the camera sees them, with a front fill");
+        var hair=Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.HairLight,Mirror=mirror});
+        var top=hair.Lamps.Single(l=>l.Role=="Hair"); var to=Vector3.Normalize(top.Position-subject.Head);
+        Check(hair.Lamps.All(l=>l.Role!="Rim") && Vector3.Dot(to,front)<-.5f && to.Y>.8f && MathF.Abs(top.Intensity-.65f)<1e-4f,"the hair light is above and behind the head, set by Rim");
+    }
+    var turned=subject with {Rotation=Quaternion.CreateFromAxisAngle(Vector3.UnitY,.6f)};
+    foreach(var style in new[]{Style.Rembrandt,Style.Loop,Style.Split,Style.SplitWithFill}) {
+        var shortSide=Lighting.AutoMirror(turned,camera,new Settings{Style=style}); var broadSide=Lighting.AutoMirror(turned,camera,new Settings{Style=style,Broad=true});
+        Check(shortSide!=null && broadSide==!shortSide,"broad lighting picks the other cheek");
+    }
+    Check(Lighting.AutoMirror(subject,camera,new Settings{Style=Style.Split,Broad=true})==null,"a face toward the camera keeps its side, short or broad");
+    foreach(var style in Enum.GetValues<Style>()) foreach(var alignment in Enum.GetValues<Alignment>()) {
+        var set=new Settings{Style=style,Alignment=alignment,Background=1.5f}; var rig=Lighting.Calculate(turned,camera,Vector3.UnitY,set);
+        var plain=Lighting.Calculate(turned,camera,Vector3.UnitY,set with {Background=0});
+        var back=rig.Lamps[^1];
+        Check(rig.Lamps.Length==plain.Lamps.Length+1 && back.Role=="Background" && plain.Lamps.All(l=>l.Aim==null),"the background light is one more lamp");
+        Check(Vector3.Dot(back.Position-turned.Head,front)<0 && Vector3.Distance(back.Aim!.Value,camera)>Vector3.Distance(back.Position,camera)+3,"it stands behind the character and points further away");
+        Check(MathF.Abs(back.Intensity-1.5f)<1e-4f && LampBeam.For(rig,back,set) is {Type:LampBeam.Spot} b && b.Cone>=LampBeam.MaxWidth-.01f && LampBeam.For(rig,back,set with {Focus=true}).Cone>=LampBeam.MaxWidth-.01f,"it is a wide beam, with Focus or without");
+        if(style!=Style.DoubleRim) Near(AutoColor.Apply(rig,new ScenePalette(Vector3.One,Vector3.One,Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ,10,10),1).Lamps[^1].Color,back.Color,"Auto Color leaves the background light alone");
+        var shift=new Vector3(5,-2,9); var moved=Lighting.Calculate(turned with {Head=turned.Head+shift,Body=turned.Body+shift},camera+shift,Vector3.UnitY,set);
+        Near(moved.Lamps[^1].Position,back.Position+shift,"the background light moves with the scene"); Near(moved.Lamps[^1].Aim!.Value,back.Aim.Value+shift,"and so does where it points");
+    }
+    Check(Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Background=1,Brightness=0}).Lamps.All(l=>l.Intensity==0),"brightness zero also dims the background light");
+    bool tooBright=false; try { new Settings{Background=Settings.MaxBackground+.1f}.Validate(); } catch(ArgumentException) { tooBright=true; }
+    var old=JsonSerializer.Deserialize<Settings>("{\"Style\":1}")!;
+    Check(tooBright && old.Background==0 && !old.Broad,"older presets have no background light and stay short");
+    var both=new Settings{Style=Style.Badger,Broad=true,Background=2}; Check(JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(both))==both,"broad and background light are saved in presets");
 }
 Check((int)Style.Cinematic==9 && (int)Style.NeonCyberpunk==10 && (int)Style.BlackAndAmber==11,"appended recipe IDs preserve older JSON presets");
 foreach(var recipeStyle in new[]{Style.NeonCyberpunk,Style.BlackAndAmber}) {

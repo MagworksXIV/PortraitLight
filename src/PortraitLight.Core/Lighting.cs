@@ -4,7 +4,9 @@ using System.Numerics;
 
 namespace PortraitLight.Core;
 
-public enum Style { ThreePoint, Rembrandt, Loop, Butterfly, Clamshell, Split, Rim, HighKey, LowKey, Cinematic, NeonCyberpunk, BlackAndAmber, DoubleRim }
+// New styles go at the end: presets store the number.
+public enum Style { ThreePoint, Rembrandt, Loop, Butterfly, Clamshell, Split, Rim, HighKey, LowKey, Cinematic, NeonCyberpunk, BlackAndAmber, DoubleRim,
+    SplitWithFill, Flat, Badger, HairLight }
 public enum ColorMode { SeparateFromBackground, MatchScene }
 public enum LightFalloff { Linear, Quadratic, Cubic }
 public enum Alignment { Camera, Subject, World }
@@ -36,15 +38,20 @@ public sealed record Settings
     public uint RearRight { get; set; } = RearLights.Pairs[0].Right;
     // Double rim: how much of the rear lights' shared color the face light and the fill take on.
     public float FaceColor { get; set; } = .7f;
+    // Rembrandt, Loop and Split: Auto Light lights the cheek turned toward the camera (broad) instead of the far one (short).
+    public bool Broad { get; set; }
+    // A light behind the character that points away from them, at the background. 0 is off.
+    public float Background { get; set; }
+    public const float MaxBackground = 3;
     public void Validate()
     {
         if (!Enum.IsDefined(Style) || !Enum.IsDefined(Alignment) || !Enum.IsDefined(Framing) || !Enum.IsDefined(ColorMode))
             throw new ArgumentException("Invalid preset category.");
-        foreach (float f in new[] { Brightness, Fill, Rim, Distance, Elevation, Warmth, Tint, AutoColorStrength, BeamWidth, FaceColor })
+        foreach (float f in new[] { Brightness, Fill, Rim, Distance, Elevation, Warmth, Tint, AutoColorStrength, BeamWidth, FaceColor, Background })
             if (!float.IsFinite(f)) throw new ArgumentException("Preset contains a non-finite value.");
         if (Brightness is < 0 or > 5 || Fill is < 0 or > 1 || Rim is < 0 or > 2 || Distance is < .25f or > 4 ||
             Elevation is < -30 or > 80 || Math.Abs(Warmth) > 1 || Math.Abs(Tint) > 1 || AutoColorStrength is < 0 or > 1 ||
-            FaceColor is < 0 or > 1 || BeamWidth is < LampBeam.MinWidth or > LampBeam.MaxWidth)
+            FaceColor is < 0 or > 1 || Background is < 0 or > MaxBackground || BeamWidth is < LampBeam.MinWidth or > LampBeam.MaxWidth)
             throw new ArgumentException("Preset values exceed supported limits.");
         if (RearLeft > 0xFFFFFF || RearRight > 0xFFFFFF) throw new ArgumentException("Preset contains an invalid color.");
     }
@@ -56,6 +63,8 @@ public sealed record Subject(Vector3 Head, Quaternion Rotation, Vector3 Body, fl
 }
 public sealed record Lamp(string Role, Vector3 Position, Vector3 Color, float Intensity, float Range)
 {
+    // Where the lamp points, when not at the character: the background light faces away from them.
+    public Vector3? Aim { get; init; }
     public LightFalloff Falloff { get; init; } = LightFalloff.Quadratic;
     public bool CastsShadow { get; init; }
     public float ShadowNear { get; init; } = .01f;
@@ -115,15 +124,16 @@ public static class HeadAxes
 public static class Lighting
 {
     public static float DefaultElevation(Style style) => style switch {
-        Style.Rembrandt => 35, Style.Butterfly or Style.Clamshell => 35, Style.Split => 10, _ => 25 };
+        Style.Rembrandt => 35, Style.Butterfly or Style.Clamshell => 35, Style.Split or Style.SplitWithFill => 10, _ => 25 };
     // These styles are named after the shadow the nose casts on the face, so their key needs a character
     // shadow and is placed around the face rather than the camera.
-    public static bool IsFacePattern(Style style) => style is Style.Rembrandt or Style.Loop or Style.Butterfly or Style.Clamshell or Style.Split;
-    // Styles whose pattern sits on the cheek away from the key; Auto Light turns that cheek toward the camera.
-    public static bool PicksSide(Style style) => style is Style.Rembrandt or Style.Loop;
+    public static bool IsFacePattern(Style style) => style is Style.Rembrandt or Style.Loop or Style.Butterfly or Style.Clamshell or Style.Split or Style.SplitWithFill;
+    // Styles whose pattern sits on one side of the face. Auto Light turns the shadowed cheek toward the camera (short
+    // lighting), or the lit one with Broad.
+    public static bool PicksSide(Style style) => style is Style.Rembrandt or Style.Loop or Style.Split or Style.SplitWithFill;
     // Camera-placed styles whose key sits 40° from the camera. With the head turned toward that side the key ends up
     // almost in front of the nose and the face goes flat, so Auto Light moves it to the other side.
-    private static bool AvoidsFlatKey(Style style) => style is Style.ThreePoint or Style.LowKey or Style.Cinematic;
+    private static bool AvoidsFlatKey(Style style) => style is Style.ThreePoint or Style.LowKey or Style.Cinematic or Style.HairLight;
     // Fixed world placement and manual targets have no face to follow.
     private static bool FollowsFace(Subject subject, Settings s) =>
         IsFacePattern(s.Style) && s.Alignment != Alignment.World && subject.HasFace;
@@ -136,10 +146,10 @@ public static class Lighting
         var toCamera = Vector3.Transform(camera - subject.Head, Quaternion.Inverse(Quaternion.Normalize(subject.Rotation)));
         float yaw = MathF.Atan2(toCamera.X, toCamera.Z) * 180 / MathF.PI;
         // Face patterns turn the shadowed cheek toward the camera; the others keep the key away from the nose.
-        return MathF.Abs(yaw) < 10 ? null : pattern ? yaw > 0 : yaw < 0;
+        return MathF.Abs(yaw) < 10 ? null : pattern ? yaw > 0 != s.Broad : yaw < 0;
     }
     // One readable name per Style, in enum order.
-    public static readonly string[] StyleNames = ["Three-point", "Rembrandt", "Loop", "Butterfly", "Clamshell", "Split", "Rim light", "High key", "Low key", "Cinematic", "Neon cyberpunk", "Black & amber", "Double rim"];
+    public static readonly string[] StyleNames = ["Three-point", "Rembrandt", "Loop", "Butterfly", "Clamshell", "Split", "Rim light", "High key", "Low key", "Cinematic", "Neon cyberpunk", "Black & amber", "Double rim", "Split with fill", "Flat", "Badger", "Key, fill and hair light"];
     public static readonly string[] Descriptions = [
         "Key lights the face; fill sits in front on the other side and colors the key's shadows; rim behind the key side separates the silhouette.",
         "Side key that follows the face, so the nose shadow leaves a triangle of light on the far cheek. Strong ambient light can hide it.",
@@ -148,15 +158,36 @@ public static class Lighting
         "Butterfly key with a fill from below that softens the shadows under the chin and eyes.",
         "Key at 90° to the face lights one half and leaves the other in shadow.",
         "Backlighting emphasizes silhouette; existing ambient affects the result.",
-        "Stronger fill reduces contrast; the background and ambient still matter.",
+        "Stronger fill reduces contrast, and a background light behind the character brightens what is behind them (Background light under Light levels).",
         "Restrained fill preserves shadow contrast; ambient may need manual adjustment.",
         "Warm key and cool rim create complementary color separation.",
         "Gposingway-inspired neon: left face light, lower right counterlight, high rear highlight, vivid colors and short cubic falloff.",
         "Gposingway-inspired Black & Amber: dim neutral face key, amber side/rear rim and deeper orange-red counterlight.",
-        "Soft face light and a strong light behind each shoulder, so both edges of the character glow. Works best at night or against a dark background."
+        "Soft face light and a strong light behind each shoulder, so both edges of the character glow. Works best at night or against a dark background.",
+        "Split, with a fill on the dark side that keeps it from going black. Fill sets how much shows there.",
+        "Two equal lights 45° to each side at head height: an even face with almost no shadows. Fill below 0.3 makes one side weaker.",
+        "Two equal lights to each side, a little behind the character, so the light wraps both cheeks and the middle of the face stays darker. Fill adds a soft front light.",
+        "Key and fill as in Three-point, with a light above and behind the head instead of the rim, so the hair shines. Rim sets the hair light."
     ];
     public static Vector3 Unit(Vector3 value, Vector3 fallback) => value.LengthSquared() > 1e-8f ? Vector3.Normalize(value) : fallback;
     public static Rig Calculate(Subject subject, Vector3 camera, Vector3 cameraUp, Settings s)
+    {
+        var rig = Place(subject, camera, cameraUp, s);
+        return s.Background > 0 ? rig with { Lamps = [.. rig.Lamps, BackgroundLight(subject, camera, rig, s)] } : rig;
+    }
+    // Behind the character as the camera sees them, at chest height, pointing further back and a little up, so it
+    // lights the wall or scenery behind them and not the character.
+    private static Lamp BackgroundLight(Subject subject, Vector3 camera, Rig rig, Settings s)
+    {
+        var away = subject.Head - camera;
+        away -= rig.Up * Vector3.Dot(away, rig.Up);
+        away = Unit(away, -rig.Front);
+        var at = Vector3.Lerp(subject.Head, subject.Body, .5f) + away * Math.Max(.6f, subject.Size * .4f);
+        var neutral = new Vector3(1 + .25f*s.Warmth, 1 - .2f*s.Tint, 1 - .25f*s.Warmth);
+        return new("Background", at, neutral, s.Background * s.Brightness, Math.Max(8, subject.Size * s.Distance * 5))
+            { Aim = at + away * 4 + rig.Up * .8f };
+    }
+    private static Rig Place(Subject subject, Vector3 camera, Vector3 cameraUp, Settings s)
     {
         s.Validate();
         if (!float.IsFinite(subject.Size) || subject.Size <= 0) throw new ArgumentException("Invalid subject size.");
@@ -221,7 +252,16 @@ public static class Lighting
             Add(RearLights.RightRole, 122 * seen, 20, s.Rim * 3.5f * RearLights.Balance(other), other);
             return new(target, front, up, lamps.ToArray());
         }
-        var keyAngle = s.Style switch { Style.Rembrandt => 50f, Style.Loop => 30f, Style.Split => 90f,
+        if(s.Style == Style.Badger)
+        {
+            // Named as the camera sees them, whatever Mirror says, as with Double rim.
+            float seen = Vector3.Dot(right, Vector3.Cross(up, camera - subject.Head)) < 0 ? -side : side;
+            Add("Left side", -110 * seen, 15, 1);
+            Add("Right side", 110 * seen, 15, 1);
+            Add("Fill", 0, 5, s.Fill * .5f);
+            return new(target, front, up, lamps.ToArray());
+        }
+        var keyAngle = s.Style switch { Style.Rembrandt => 50f, Style.Loop => 30f, Style.Split or Style.SplitWithFill => 90f, Style.Flat => 45f,
             Style.Butterfly or Style.Clamshell => 0f, Style.LowKey => 60f, _ => 40f };
         if (s.Style != Style.Rim) Add("Key", keyAngle, s.Elevation, 1,
             s.Style == Style.Cinematic ? neutral * new Vector3(1,.65f,.4f) : null);
@@ -233,14 +273,22 @@ public static class Lighting
             // A shadow plane very close to the light leaves little depth precision for something as small as a nose.
             ShadowNear = Math.Clamp(distance * .15f, .05f, .5f) };
         float fill = s.Style switch { Style.LowKey or Style.Split or Style.Rim => s.Fill * .15f,
-            Style.HighKey => .65f + s.Fill*.35f, Style.Rembrandt or Style.Cinematic => s.Fill * .5f, _ => s.Fill };
+            Style.HighKey => .65f + s.Fill*.35f, Style.Rembrandt or Style.Cinematic => s.Fill * .5f,
+            // Equal to the key at the usual Fill.
+            Style.Flat => MathF.Min(1, s.Fill / .3f), _ => s.Fill };
         // Fill stays in front, across from the key, so it lands on the shadows the key casts.
-        float fillAngle = s.Style switch { Style.Clamshell => 0f, Style.Butterfly => -25f, _ => -45f };
-        Add("Fill", fillAngle, s.Style == Style.Clamshell ? -25 : 5, fill);
+        float fillAngle = s.Style switch { Style.Clamshell => 0f, Style.Butterfly => -25f, Style.SplitWithFill => -50f, _ => -45f };
+        float fillHeight = s.Style switch { Style.Clamshell => -25, Style.Flat => s.Elevation, Style.SplitWithFill => 0, _ => 5 };
+        Add("Fill", fillAngle, fillHeight, fill);
+        if(s.Style == Style.HairLight)
+        {
+            Add("Hair", 180, 55, s.Rim);
+            return new(target, front, up, lamps.ToArray());
+        }
         // These place the rim behind the key side, diagonal to the fill. Rembrandt also needs it there
         // to keep the shadowed side of the head dark.
         bool keySideRim = s.Style is Style.ThreePoint or Style.Rembrandt or Style.LowKey;
-        Add("Rim", keySideRim ? 145 : -145, keySideRim ? 35 : 20, s.Style == Style.Butterfly || s.Style == Style.Split ? 0 : s.Rim,
+        Add("Rim", keySideRim ? 145 : -145, keySideRim ? 35 : 20, s.Style is Style.Butterfly or Style.Split or Style.SplitWithFill or Style.Flat ? 0 : s.Rim,
             s.Style == Style.Cinematic ? new Vector3(.35f,.65f,1) : null);
         return new(target, front, up, lamps.ToArray());
     }

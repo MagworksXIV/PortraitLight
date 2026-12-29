@@ -222,3 +222,11 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 3. Auto Light, then drag Brightness, change Style and turn Focus off. Press Undo three times: Focus, Style and Brightness come back one at a time, with the lights matching. Undo once more: the lights from before Auto Light (none) come back.
 4. Before any Auto Light, move Fill, then Undo: Fill goes back.
 5. Character outline offers Red to Magenta and no Black.
+
+## 0.4.0-rc28: more lighting styles
+
+1. Update from `/xlplugins` with the game running; enter GPose: no crash. Rembrandt looks as in rc27.
+2. Turn the head about 30° from the camera, choose Loop and click Auto Light: the far cheek is lit. Turn on **Broad lighting**: the key moves to the cheek facing the camera. Do the same with Split.
+3. **Split with fill**: the dark half shows detail; Fill changes how much. **Flat**: an even face from both sides. **Badger**: light on both cheeks from slightly behind, the Lights list shows Left side and Right side on those sides of the picture. **Key, fill and hair light**: the top of the hair shines; Rim changes it.
+4. Raise **Background light** with a background placed: the wall behind gets brighter, the character barely changes, also with Focus on. Choose High key: Background light goes to 1.
+5. Load a preset saved in rc27: it looks the same.

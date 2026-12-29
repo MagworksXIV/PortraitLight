@@ -101,6 +101,6 @@ public static class AutoColor
         if(!float.IsFinite(strength) || strength is <0 or >1) throw new ArgumentException("Auto Color strength must be between zero and one.");
         return rig with {Lamps=rig.Lamps.Select(l=>l with {Color=Vector3.Lerp(l.Color,l.Role switch {"Key"=>palette.Key,"Fill"=>palette.Fill,
             // These have their own colors.
-            RearLights.LeftRole or RearLights.RightRole=>l.Color,_=>palette.Rim},strength)}).ToArray()};
+            RearLights.LeftRole or RearLights.RightRole or "Background"=>l.Color,_=>palette.Rim},strength)}).ToArray()};
     }
 }

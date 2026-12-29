@@ -257,6 +257,9 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             // Follow the new style's usual key height unless it was adjusted by hand.
             if(settings.Elevation == Lighting.DefaultElevation(settings.Style))
                 settings.Elevation = Lighting.DefaultElevation((Style)style);
+            // High key also lights the background, unless that was set by hand.
+            if(settings.Background == UsualBackground(settings.Style))
+                settings.Background = UsualBackground((Style)style);
             settings.Style = (Style)style;
             // Two lights behind the character would flood the background without it.
             if(settings.Style == Style.DoubleRim)
@@ -298,6 +301,9 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         if(settings.Focus)
             Slider("Beam width", settings.BeamWidth, LampBeam.MinWidth, LampBeam.MaxWidth, "0°", v => settings.BeamWidth = v);
         Toggle("Mirror left and right", settings.Style == Style.DoubleRim ? "Moves the face light; the rear colors stay on their side" : null, settings.Mirror, v => settings.Mirror = v);
+        // Short lights the cheek away from the camera; broad, the one turned toward it. Switching moves the key across.
+        if(Lighting.PicksSide(settings.Style))
+            Toggle("Broad lighting", settings.Broad ? "Lights the cheek turned toward the camera" : "Off: lights the far cheek (short lighting), which slims the face", settings.Broad, v => { settings.Broad = v; settings.Mirror = !settings.Mirror; });
         Toggle("Character shadows", "Experimental; depends on the game's renderer", settings.CharacterShadows, v => settings.CharacterShadows = v);
         Gw.EndSection();
     }
@@ -602,6 +608,8 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         Slider("Key height", s.Elevation, -30, 80, "0°", v => s.Elevation = v);
         Slider("Warmth", s.Warmth, -1, 1, "0.00", v => s.Warmth = v);
         Slider("Tint", s.Tint, -1, 1, "0.00", v => s.Tint = v);
+        Slider("Background light", s.Background, 0, Settings.MaxBackground, s.Background > 0 ? "0.00" : "Off", v => s.Background = v);
+        Gw.Tooltip("A light behind the character that points away from them, at the wall or scenery behind. High key turns it on"u8);
         Gw.EndSection();
     }
 
@@ -872,6 +880,8 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             look.OnAccent = look.Label.WithAlpha(1f);
         return (look, ink);
     }
+
+    private static float UsualBackground(Style style) => style == Style.HighKey ? 1 : 0;
 
     private void Toggle(string title, string? detail, bool value, Action<bool> set)
     {

@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc27
+# Portrait Light 0.4.0-rc28
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-28. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,7 +6,11 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Panel order, Undo and outlines (new in rc27).** The Portrait Light tab keeps the lighting together at the top:
+- **More lighting styles (new in rc28).** Four new styles: Split with fill, Flat, Badger, and Key, fill and hair
+  light. **Broad lighting** (for Rembrandt, Loop and Split) lights the cheek turned toward the camera instead of the far
+  one. A **Background light** under Light levels lights what is behind the character; High key turns it on. Rembrandt
+  and older presets are unchanged. Details: docs/STYLES-0.4.0-rc28.md.
+- **Panel order, Undo and outlines (rc27).** The Portrait Light tab keeps the lighting together at the top:
   Subject, Lighting, Light levels (was Adjust, with Brightness), Color from the scene, Lights, Presets and Advanced, then
   Character outline and Picture and border, then Background and Water last. Wide windows keep that order, one column
   after the other. Undo now puts the settings back along with the lights (before, the sliders stayed on their new
@@ -168,5 +172,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc27.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc28.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

@@ -324,7 +324,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             var look=new LampLook(LightColorEncoding.ToEngine(lamp.Color),lamp.Intensity);
             // A shadowed fill would draw a second nose shadow, so fill never casts one unless it is switched on by hand.
             var finish=new LampFinish(lamp.Falloff,1,110,lamp.CastsShadow || (settings.CharacterShadows && lamp.Role!="Fill"));
-            LampPlace Place(float reach)=>new(lamp.Position,LampAim.Toward(lamp.Position,rig.Target,rig.Up),reach,lamp.ShadowNear,Math.Max(17,reach));
+            LampPlace Place(float reach)=>new(lamp.Position,LampAim.Toward(lamp.Position,lamp.Aim ?? rig.Target,rig.Up),reach,lamp.ShadowNear,Math.Max(17,reach));
             var place=Place(range); var gives=new LampGiven(lamp.Role,look,place,finish,beam);
             if(i<owned.Count && owned[i].GameLight.IsValid && owned[i].GameLight.GameLight->RenderLight!=null) {
                 var current=owned[i].GameLight.GameLight->RenderLight;

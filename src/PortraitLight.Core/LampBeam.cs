@@ -19,10 +19,13 @@ public readonly record struct LampBeam(uint Type, float Angle, float Smoothing)
     /// </summary>
     public static LampBeam For(Rig rig, Lamp lamp, Settings settings)
     {
+        // The background light lights a wall, so it is always a wide beam pointing away from the character.
+        if(lamp.Aim is not null)
+            return new(Spot, MaxWidth * (1 - SoftPart), MaxWidth * SoftPart);
         if(!settings.Focus)
             return new(Point, 90, 1);
         float width = Math.Clamp(settings.BeamWidth, MinWidth, MaxWidth);
-        float far = rig.Lamps.Max(x => Vector3.Distance(x.Position, rig.Target)), near = Vector3.Distance(lamp.Position, rig.Target);
+        float far = rig.Lamps.Where(x => x.Aim is null).Max(x => Vector3.Distance(x.Position, rig.Target)), near = Vector3.Distance(lamp.Position, rig.Target);
         float cone = near > 1e-4f
             ? Math.Clamp(2 * MathF.Atan(MathF.Tan(width * MathF.PI / 360) * far / near) * 180 / MathF.PI, MinWidth, MaxWidth)
             : MaxWidth;
