@@ -33,9 +33,8 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
 // Backgrounds of furniture behind the character.
 {
     Vector3 feet=new(12,3,-7);
-    var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4,["Ivy wall"]=4.7f,["Bookshelf"]=4,["Log wall"]=4,["Wooden wall"]=4,["Hingan wall"]=4,["Marble wall"]=4};
-    var pictures=new HashSet<string>{"Moon","Northern lights","Crystal Tower","Kugane","Beach","Sunset","Azim Steppe","Royal Menagerie","Sea of Clouds","Urth's Fount","The Goblet","Lavender Beds","Mist","Shirogane","Empyreum"};
-    var turned=new HashSet<string>{"Weeping cherry tree","Cherry tree","Petals","Wisteria","Lupins","Maple tree","Ginkgo tree","Maple leaves","Bamboo","Snow","Snowman","Haunted pumpkins","Serving barrel"};
+    var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4,["Ivy wall"]=4.7f,["Bookshelf"]=4,["Log wall"]=4,["Wooden wall"]=4,["Hingan wall"]=4,["Marble wall"]=4,["Riviera wall"]=4,["Oasis wall"]=4,["Ice wall"]=4,["Oriental screen"]=4.6f,["Lattice planters"]=3.08f,["Bookshelf wall"]=4.2f,["Factory wall"]=4,["Dark wall"]=4,["Back wall"]=4,["Window wall"]=6,["Round window wall"]=6,["Allagan wall"]=4};
+    var turned=new HashSet<string>{"Weeping cherry tree","Cherry tree","Petals","Wisteria","Lupins","Maple tree","Ginkgo tree","Maple leaves","Bamboo","Snow","Snowman","Haunted pumpkins","Serving barrel","Beach chair"};
     foreach(float yaw in new[]{0f,.8f,2.6f,-1.9f}) foreach(float back in new[]{1.2f,3f,7f}) foreach(float high in new[]{.4f,1.4f,2.8f}) foreach(float beside in new[]{0f,.35f,-.35f})
     for(int set=0;set<Backdrops.Sets.Length;set++) foreach(float distance in new[]{1.5f,3.5f,8f}) foreach(float size in new[]{1f,1.6f}) foreach(bool tall in new[]{false,true})
     {
@@ -44,14 +43,13 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
         var eye=feet-away*back+right*beside*back+Vector3.UnitY*high; var look=Vector3.Normalize(away+Vector3.UnitY*(1.2f-high)*.3f);
         var s=new BackdropSettings{Distance=distance,Size=size}; s.Choose(set); var view=new BackdropView(feet,eye,look,wide,up); var plan=Backdrops.Plan(view,s);
         Check(plan.Pieces.Length is >0 and <=40 && plan.Glows.Length is >0 and <=4,"background size");
-        Check(plan.Pieces.All(p=>float.IsFinite(p.Position.Length()+p.Scale.Length()) && p.Scale.X>0 && p.Scale.X<(pictures.Contains(p.Name)?30:16) && MathF.Abs(p.Rotation.Length()-1)<1e-3f && p.Path.EndsWith(".sgb")),"finite background");
+        Check(plan.Pieces.All(p=>float.IsFinite(p.Position.Length()+p.Scale.Length()) && p.Scale.X>0 && p.Scale.X<16 && MathF.Abs(p.Rotation.Length()-1)<1e-3f && p.Path.EndsWith(".sgb")),"finite background");
         Check(plan.Pieces.Where(p=>!turned.Contains(p.Name)).All(p=>Vector3.Dot(Vector3.Transform(Vector3.UnitZ,p.Rotation),-away)>.98f),"the background faces the camera");
         Check(plan.Pieces.All(p=>Vector3.Dot(Vector3.Transform(Vector3.UnitY,p.Rotation),Vector3.UnitY)>.98f),"the background stands upright");
-        foreach(var p in plan.Pieces.Where(p=>pictures.Contains(p.Name))) { float at=Vector3.Dot(p.Position-eye,right),far=Vector3.Dot(p.Position-eye,away); Check(at-Backdrops.ScreenWidth*p.Scale.X/2<=-far*wide && at+Backdrops.ScreenWidth*p.Scale.X/2>=far*wide,"the picture fills the view"); Check(p.Position.Y+.68f*p.Scale.Y<=feet.Y+.01f,"the frame under the picture stays in the ground"); }
         Check(plan.Pieces.Where(p=>p.Name!="Studio screen").All(p=>Vector3.Dot(p.Position-feet,away)>.45f),"nothing stands on or before the character");
         Check(plan.Glows.All(g=>Vector3.Dot(g.Position-feet,away)>.15f),"glows stay behind the character");
-        var wall=plan.Pieces.Where(p=>tileWidth.ContainsKey(p.Name)).ToArray();
-        if(wall.Length>0) {
+        // A set may stand a solid wall behind one that can be seen through; each layer is checked on its own.
+        foreach(var wall in plan.Pieces.Where(p=>tileWidth.ContainsKey(p.Name)).GroupBy(p=>p.Name).Select(g=>g.ToArray())) {
             float Across(Vector3 p)=>Vector3.Dot(p-eye,right); float depth=Vector3.Dot(feet+away*distance-eye,away);
             float left=wall.Min(p=>Across(p.Position)-tileWidth[p.Name]*p.Scale.X/2),end=wall.Max(p=>Across(p.Position)+tileWidth[p.Name]*p.Scale.X/2);
             Check(left<=-depth*wide && end>=depth*wide,"the wall fills the picture");

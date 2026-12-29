@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Portrait Light, 2026-12-26: backgrounds built from the game's own furniture. See docs/BACKDROPS-0.4.0-rc20.md, docs/BACKDROPS-0.4.0-rc21.md and docs/BACKDROPS-0.4.0-rc29.md.
+// Portrait Light, 2026-12-26: backgrounds built from the game's own furniture. See docs/BACKDROPS-0.4.0-rc20.md, docs/BACKDROPS-0.4.0-rc21.md, docs/BACKDROPS-0.4.0-rc29.md and docs/BACKDROPS-0.4.0-rc31.md.
 using System.Numerics;
 
 namespace PortraitLight.Core;
@@ -61,72 +61,155 @@ public static class Backdrops
         new("Autumn leaves", "Red maples and golden ginkgo with fallen leaves.", null, 0xFF7A3D, 0xFFC45A),
         new("Bamboo and lanterns", "A bamboo grove with glowing paper lanterns.", null, 0xFFC46B, 0xC8F0A0),
         new("Ivy wall and string lights", "A green wall of leaves with light bulbs.", null, 0xFFC27A, 0xFFE2C0),
-        new("Full moon", "A huge moon over a sea of clouds. Best indoors or at night.", null, 0x7FA2FF, 0xD4E0FF),
-        new("Northern lights", "A green aurora with snowy trees. Best indoors or at night.", null, 0x5CFFB0, 0x7FC4FF),
-        new("Crystal Tower at night", "The glowing tower under a violet sky. Best indoors or at night.", null, 0x7FD0FF, 0xB48CFF),
-        new("Kugane at night", "The lights of Kugane, with paper lanterns. Best indoors or at night.", null, 0xFFA04A, 0xFF8A66),
-        new("Sunny beach", "Palm trees, white sand and a blue sea.", null, 0xFFE0AC, 0x9ADCFF),
-        new("Red sunset", "The sun going down behind dark mountains.", null, 0xFF7A33, 0xFFC27A),
+        // rc31: these six were phasmascape pictures until rc30; now they are furniture rooms (docs/BACKDROPS-0.4.0-rc31.md).
+        new("Toy room", "A sunny room full of stuffed moogles, chocobos and carbuncles.", null, 0xFFC0E0, 0xA0D8FF)
+        {
+            Items = [
+                new("wall", [Indoor(996)], "Flower wall") { Step = 4f, Height = 6.5f, Front = -1.7f, Smallest = .75f },
+                new("wall", [Indoor(1041)], "Window wall") { Step = 6f, Height = 6.5f, Front = -.4f, Smallest = .6f },
+                new("one", [Indoor(426)], "Big moogle") { Aside = -.55f, Front = 1f, Most = 2.2f, Scale = .9f },
+                new("one", [Indoor(998)], "Carbuncle") { Aside = .55f, Front = 1f, Most = 2.2f, Scale = 1.3f },
+                new("pair", [Indoor(110), Indoor(321)], "Stuffed toy") { Aside = .3f, Front = .7f, Most = 1.3f, Scale = 1.5f },
+                new("one", [Indoor(1169)], "Moogle balloon") { Aside = .78f, Front = .6f, Most = 3f, Scale = .7f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Crystarium hall", "Marble walls with stained crystal panes, flower lamps and purple trees.", null, 0x7FC8FF, 0xC8A0FF)
+        {
+            Items = [
+                new("wall", [Indoor(807)], "Back wall") { Step = 4f, Height = 6.5f, Front = -1.3f, Smallest = .6f },
+                new("wall", [Indoor(807), Indoor(799)], "Marble wall") { Step = 4f, Height = 6.5f, Front = -.46f, Smallest = .6f },
+                new("pair", [Indoor(806)], "Stained crystal") { Aside = .42f, Front = .05f, Most = 1.8f, Up = 2f },
+                new("pair", [Indoor(900)], "Flower lamp") { Aside = .28f, Front = .6f, Most = 1.2f },
+                new("pair", [Indoor(873)], "Lakeland tree") { Aside = .75f, Front = .8f, Most = 3f, Scale = .8f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Allagan laboratory", "Allagan machinery with terminals, crystals and a Crystal Tower model.", null, 0xFF5A4A, 0x7FD8FF)
+        {
+            Items = [
+                new("wall", [Indoor(1178)], "Allagan wall") { Step = 4f, Height = 6.5f, Front = -.6f, Smallest = .6f },
+                new("one", [Indoor(647)], "Crystal Tower model") { Aside = 0f, Front = .9f, Most = .5f, Scale = .55f },
+                new("pair", [Indoor(1219), Indoor(1220)], "Terminal") { Aside = .5f, Front = .05f, Most = 2f, Up = 1.6f },
+                new("pair", [Indoor(757)], "Crystals") { Aside = .75f, Front = .9f, Most = 2.8f, Scale = 1.4f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Kugane tea house", "A white Hingan wall with a round window, lanterns, wind chimes and a bonsai.", null, 0xFFB45C, 0xFF8A66)
+        {
+            Items = [
+                new("wall", [Indoor(656)], "Hingan wall") { Step = 4f, Height = 6.5f, Front = -1.1f, Smallest = .8f },
+                new("wall", [Indoor(1042)], "Round window wall") { Step = 6f, Height = 6.5f, Front = -.2f, Smallest = .6f },
+                new("pair", [Indoor(571)], "Paper lantern") { Aside = .3f, Front = .05f, Most = 1.2f, Up = 2.9f },
+                new("pair", [Indoor(368)], "Wind chime") { Aside = .62f, Front = .05f, Most = 2.4f, Up = 2.5f },
+                new("pair", [Yard(165)], "Stone lantern") { Aside = .55f, Front = .6f, Most = 2.2f, Scale = .85f },
+                new("one", [Indoor(323)], "Bonsai") { Aside = -.3f, Front = .9f, Most = 1.2f, Scale = 1.2f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Beach hut", "A wooden hut wall with palms, red roselle bushes, rattan lamps and a beach chair.", null, 0xFFE0AC, 0x9ADCFF)
+        {
+            Items = [
+                new("wall", [Indoor(57)], "Wooden wall") { Step = 4f, Height = 6.5f, Front = -.44f, Smallest = .6f },
+                new("pair", [Yard(316)], "Palm") { Aside = .85f, Front = .3f, Most = 4f, Scale = .55f },
+                new("pair", [Yard(317)], "Roselle bush") { Aside = .45f, Front = .35f, Most = 2f, Scale = .7f },
+                new("pair", [Indoor(1352)], "Rattan lamp") { Aside = .3f, Front = .05f, Most = 1.2f, Up = 2.6f },
+                new("one", [Yard(136)], "Beach chair") { Aside = -.6f, Front = 1.1f, Most = 2.4f, Scale = .6f, Turn = 20f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Gold Saucer arcade", "Gold Saucer game machines in a dark hall.", null, 0xFFD27A, 0xFF5AA8)
+        {
+            Items = [
+                new("wall", [Indoor(1595)], "Dark wall") { Step = 4f, Height = 6.5f, Front = -.3f, Smallest = .6f },
+                new("one", [Indoor(704)], "Moogle's Paw") { Aside = 0f, Front = .9f, Most = .5f, Scale = .45f },
+                new("pair", [Indoor(706), Indoor(707)], "Arcade machine") { Aside = .65f, Front = 1f, Most = 3f, Scale = .5f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
         new("Stained glass", "A dark stone hall with tall blue windows and candles.", 0x3C3A46, 0x6FA8FF, 0xFFC27A),
         new("Library", "Tall shelves full of books, with candles.", null, 0xFFB45C, 0xFFD9A0),
         new("Neon bar", "Shelves of bottles, neon tubes and a vending machine.", 0x2C2A36, 0xFF4FA8, 0x8A5CFF),
         new("Hearts and balloons", "A pink curtain with big heart balloons.", 0xE79AB4, 0xFF8FBC, 0xFFD9E4),
-        // More places and seasons, as recipes like a scenery pack's but only with the game's own furniture (docs/BACKDROPS-0.4.0-rc29.md).
-        new("Azim Steppe", "The green steppe under a wide sky, as a big picture.", null, 0x9FD4FF, 0xFFE6B0)
+        // More places and seasons, built only from the game's own furniture, as recipes like a scenery pack's (docs/BACKDROPS-0.4.0-rc29.md).
+        // rc31 replaced the nine phasmascape pictures with furniture rooms (docs/BACKDROPS-0.4.0-rc31.md).
+        new("Lominsan harbor", "A harbor-side wall with a ship's wheel, a mounted marlin and lamps.", null, 0x6FC8FF, 0xFFD8A0)
         {
             Items = [
-                new("picture", [Indoor(1035)], "Azim Steppe") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .5f }],
-            Glows = new(1.6f, 2.4f, 2, .3f),
+                new("wall", [Indoor(29)], "Riviera wall") { Step = 4f, Height = 6.5f, Front = -.42f, Smallest = .6f },
+                new("one", [Indoor(32)], "Ship's wheel") { Aside = -.4f, Front = .05f, Most = 2f, Up = 2.3f },
+                new("one", [Indoor(294)], "Marlin") { Aside = .45f, Front = .05f, Most = 2.3f, Up = 2.35f },
+                new("pair", [Indoor(146)], "Floor lamp") { Aside = .3f, Front = .5f, Most = 1.3f, Scale = 1.1f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         },
-        new("Royal Menagerie", "The royal palace in golden evening light, as a big picture.", null, 0xFFC27A, 0xFFE0A8)
+        new("Ul'dahn courtyard", "Sandstone arches with tall plants and brass lamps.", null, 0xFFB070, 0xFFE6B0)
         {
             Items = [
-                new("picture", [Indoor(1164)], "Royal Menagerie") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .5f }],
-            Glows = new(1.6f, 2.4f, 2, .35f),
+                new("wall", [Indoor(55)], "Oasis wall") { Step = 4f, Height = 6.5f, Front = -.47f, Smallest = .6f },
+                new("pair", [Indoor(17)], "Maguey") { Aside = .7f, Front = .9f, Most = 2.6f },
+                new("pair", [Indoor(147)], "Floor lamp") { Aside = .32f, Front = .5f, Most = 1.4f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         },
-        new("Sea of Clouds", "Floating islands over the clouds, as a big picture.", null, 0xA8D8FF, 0xE0F0FF)
+        new("Ice palace", "Walls of ice with crystal clusters and crystal lanterns.", null, 0x7FD8FF, 0xC8B0FF)
         {
             Items = [
-                new("picture", [Indoor(1165)], "Sea of Clouds") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .5f }],
-            Glows = new(1.6f, 2.4f, 2, .3f),
+                new("wall", [Indoor(989)], "Ice wall") { Step = 4f, Height = 6.5f, Front = -.2f, Smallest = .6f },
+                new("pair", [Indoor(757)], "Crystals") { Aside = .55f, Front = .8f, Most = 2.2f, Scale = 1.8f },
+                new("pair", [Indoor(108)], "Crystal lantern") { Aside = .32f, Front = .05f, Most = 1.4f, Up = 2.3f },
+                new("one", [Indoor(1109)], "Crystal garland") { Aside = 0f, Front = .05f, Most = .5f, Up = 3.1f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         },
-        new("Urth's Fount", "A misty green forest, as a big picture.", null, 0x7FE0B0, 0xC8F0A0)
+        new("Doman garden", "A wooden screen with an indoor waterfall, a dogwood and a stone lantern.", null, 0x7FE0B0, 0xFFC27A)
         {
             Items = [
-                new("picture", [Indoor(1242)], "Urth's Fount") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .5f }],
-            Glows = new(1.6f, 2.4f, 2, .3f),
+                new("wall", [Indoor(656)], "Hingan wall") { Step = 4f, Height = 6.5f, Front = -1.4f, Smallest = .8f },
+                new("wall", [Indoor(350)], "Oriental screen") { Step = 4.6f, Height = 6.5f, Front = -.3f, Smallest = .6f },
+                new("one", [Indoor(1078)], "Waterfall") { Aside = -.42f, Front = 1.1f, Most = 1.9f, Scale = .9f },
+                new("one", [Indoor(714)], "Dogwood") { Aside = .75f, Front = .6f, Most = 2.8f, Scale = .7f },
+                new("one", [Yard(165)], "Stone lantern") { Aside = .35f, Front = .5f, Most = 1.4f, Scale = .8f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         },
-        new("The Goblet", "The Goblet housing district, as a big picture.", null, 0xFFB070, 0x9CC8FF)
+        new("Greenhouse", "Lattice planters with potted orange trees and figs.", null, 0x9FE07A, 0xFFE2A0)
         {
             Items = [
-                new("picture", [Indoor(1373)], "The Goblet") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f }],
-            Glows = new(1.6f, 2.4f, 2, .3f),
+                new("wall", [Indoor(742)], "Ivy wall") { Step = 4.1f, Height = 7f, Front = -1.8f, Smallest = .7f, Bottom = -.2f },
+                new("wall", [Indoor(1517)], "Lattice planters") { Step = 3.08f, Height = 6.5f, Front = -.43f, Smallest = .6f },
+                new("pair", [Indoor(813)], "Orange tree") { Aside = .42f, Front = .7f, Most = 1.6f },
+                new("one", [Indoor(264)], "Umbrella fig") { Aside = -.75f, Front = 1f, Most = 2.8f },
+                new("one", [Indoor(265)], "Dragon tree") { Aside = .78f, Front = 1f, Most = 2.8f, Scale = .8f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         },
-        new("Lavender Beds", "The Lavender Beds under its great tree, as a big picture, with lupins.", null, 0xB8E07A, 0xFFE2A0)
+        new("Sharlayan study", "Gilded bookshelves with globes and pendant lights.", null, 0xFFD27A, 0x9CC8FF)
         {
             Items = [
-                new("picture", [Indoor(1374)], "Lavender Beds") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f },
-                new("plants", [Yard(117)], "Lupins") { Step = 3.4f, Behind = -.6f, Bottom = .1f, Scale = .9f }],
-            Glows = new(1.6f, 2.4f, 2, .3f),
+                new("wall", [Indoor(1234)], "Bookshelf wall") { Step = 4.2f, Height = 6.5f, Front = -.5f, Smallest = .6f },
+                new("one", [Indoor(266)], "Star globe") { Aside = -.5f, Front = .9f, Most = 2f },
+                new("one", [Indoor(1103)], "Globe") { Aside = .5f, Front = .9f, Most = 2f, Scale = 1.3f },
+                new("pair", [Indoor(1228)], "Pendant light") { Aside = .28f, Front = .05f, Most = 1.2f, Up = 3.2f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         },
-        new("Mist", "White towers by the sea in Mist, as a big picture.", null, 0x7FC8FF, 0xFFF0C8)
+        new("Ishgardian hearth", "A stone hall with a manor fireplace, tall shelves and candelabra.", null, 0xFF9A4A, 0xA8C8FF)
         {
             Items = [
-                new("picture", [Indoor(1375)], "Mist") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f }],
-            Glows = new(1.6f, 2.4f, 2, .3f),
+                new("wall", [Indoor(1202)], "Stone wall") { Step = 4f, Height = 6.5f, Front = -.45f, Smallest = .75f },
+                new("one", [Indoor(72)], "Fireplace") { Aside = 0f, Front = .5f, Most = .5f },
+                new("pair", [Indoor(852)], "Tall shelf") { Aside = .8f, Front = .45f, Most = 3f, Scale = .8f },
+                new("pair", [Indoor(82)], "Candelabra") { Aside = .48f, Front = .6f, Most = 1.9f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         },
-        new("Shirogane", "The roofs of Shirogane, as a big picture, with stone lanterns.", null, 0x7FE0D0, 0xFFC27A)
+        new("Garlean workshop", "A metal wall with pipes, a stove, tools and work lamps.", null, 0xFF6A3A, 0x7FD0FF)
         {
             Items = [
-                new("picture", [Indoor(1376)], "Shirogane") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f },
-                new("pair", [Yard(165)], "Lantern") { Aside = .66f, Front = .6f, Most = 3f, Scale = .9f }],
-            Glows = new(1.6f, 2.4f, 2, .3f),
+                new("wall", [Indoor(1202)], "Stone wall") { Step = 4f, Height = 6.5f, Front = -1f, Smallest = .75f },
+                new("wall", [Indoor(975)], "Factory wall") { Step = 4f, Height = 6.1f, Front = -.05f, Smallest = .6f, Bottom = -.1f },
+                new("pair", [Indoor(929)], "Pipes") { Aside = .65f, Front = .02f, Most = 2.6f, Up = 1.4f },
+                new("one", [Indoor(1191)], "Stove") { Aside = -.5f, Front = .9f, Most = 2f, Scale = 1.2f },
+                new("one", [Indoor(1129)], "Tool board") { Aside = .4f, Front = .02f, Most = 1.6f, Up = 1.9f },
+                new("pair", [Indoor(976)], "Work lamp") { Aside = .25f, Front = .02f, Most = 1f, Up = 2.9f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         },
-        new("Empyreum", "The spires of the Empyreum, as a big picture.", null, 0xB0C8FF, 0xE8E8FF)
+        new("Moonlit room", "Moonlit windows and a great clock in a dark wall, with candles.", null, 0x7FA8FF, 0xFFE2C0)
         {
             Items = [
-                new("picture", [Indoor(1377)], "Empyreum") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f }],
-            Glows = new(1.6f, 2.4f, 2, .3f),
+                new("wall", [Indoor(1595)], "Dark wall") { Step = 4f, Height = 6.5f, Front = -.3f, Smallest = .6f },
+                new("pair", [Indoor(1253)], "Moonlit window") { Aside = .45f, Front = .05f, Most = 1.8f, Up = 1f },
+                new("one", [Indoor(1327)], "Clock window") { Aside = 0f, Front = .05f, Most = .5f, Up = 3.05f, Scale = .75f },
+                new("pair", [Indoor(82)], "Candles") { Aside = .78f, Front = .6f, Most = 2.9f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         },
         new("Starlight Celebration", "A log cabin wall with a Starlight tree, string lights, a wreath and a snowman.", null, 0xFF5A4A, 0xFFE2A0)
         {
@@ -170,6 +253,7 @@ public static class Backdrops
         new("Throne room", "A marble hall with a throne, banners and candles.", null, 0xFFD27A, 0xFF5A4A)
         {
             Items = [
+                new("wall", [Indoor(807)], "Back wall") { Step = 4f, Height = 6.5f, Front = -1.3f, Smallest = .6f },
                 new("wall", [Indoor(807), Indoor(799)], "Marble wall") { Step = 4f, Height = 6.5f, Front = -.46f, Smallest = .6f },
                 new("one", [Indoor(1316)], "Throne") { Aside = 0f, Front = .75f, Most = .5f },
                 new("pair", [Indoor(21)], "Banner") { Aside = .5f, Front = .05f, Most = 2.4f, Up = 2.4f },
@@ -186,9 +270,6 @@ public static class Backdrops
     private static readonly Tile Leaves = new(Indoor(742), "Ivy wall", 4.1f, 7, .9f, .7f, .2f);
     private static readonly Tile Books = new(Indoor(468), "Bookshelf", 3.98f, 5, .4f, .75f, .02f);
     private const string Bulbs = "String lights";
-    // The picture on a phasmascape, without the frame around it and the hooks that reach in from the sides.
-    public const float ScreenWidth = 5.3f;
-    private const float ScreenBottom = .68f, ScreenTop = 3.62f;
     private const float BulbPoles = 3.88f, StudioWidth = 4, StudioHeight = 6.2f, StudioBack = 1.67f, StudioLength = 3.65f, StudioFloor = .254f;
 
     public static string Indoor(int model) => $"bgcommon/hou/indoor/general/{model:0000}/asset/fun_b0_m{model:0000}.sgb";
@@ -290,8 +371,6 @@ public static class Backdrops
             float scale = MathF.Max(wide * 2 * (1 + MathF.Abs(aside)) / width, need / high) * size;
             Add(path, name, wide * aside, -behind, -bottom * scale + MathF.Min(0, need - high * scale) * keep, scale);
         }
-        void Picture(int model, string name, float aside, float high) =>
-            Screen(Indoor(model), name, ScreenWidth, ScreenBottom, ScreenTop - ScreenBottom, aside, high, 0);
 
         void Glow(float front, float up, int count, float strength)
         {
@@ -436,35 +515,6 @@ public static class Backdrops
                 Wall(Leaves, null);
                 BulbRow(MathF.Min(1.1f, room * .6f), size);
                 Glow(MathF.Min(1.4f, room * .7f), 2.3f, 3, .7f);
-                break;
-            case 11:
-                Picture(1034, "Moon", .38f, 1);
-                Glow(MathF.Min(1.6f, room * .7f), 2.4f, 2, .3f);
-                break;
-            case 12:
-                Picture(1047, "Northern lights", -.12f, 1);
-                Pair(Yard(231), "Snowy tree", .74f, MathF.Min(.3f, room * .2f), .3f, -.05f, most: 4);
-                Pair(Yard(337), "Snowy bush", .5f, MathF.Min(.9f, room * .6f), .5f, most: 2);
-                Plants(Yard(146), "Snow", 4.8f, .4f, -.02f, 1);
-                Glow(MathF.Min(1.6f, room * .7f), 2.4f, 2, .3f);
-                break;
-            case 13:
-                Picture(1241, "Crystal Tower", .42f, .4f);
-                Glow(MathF.Min(1.6f, room * .7f), 2.4f, 2, .3f);
-                break;
-            case 14:
-                Picture(1185, "Kugane", 0, .3f);
-                Pair(Yard(165), "Lantern", .66f, MathF.Min(.6f, room * .4f), .9f);
-                Glow(MathF.Min(1.6f, room * .7f), 2.2f, 2, .3f);
-                break;
-            case 15:
-                Picture(1186, "Beach", 0, .4f);
-                Pair(Yard(316), "Palm", .8f, MathF.Min(.2f, room * .2f), .6f, -.1f, most: 4);
-                Glow(MathF.Min(1.6f, room * .7f), 2.4f, 2, .6f);
-                break;
-            case 16:
-                Picture(1043, "Sunset", .16f, .5f);
-                Glow(MathF.Min(1.6f, room * .7f), 2.2f, 2, .35f);
                 break;
             case 17:
                 Wall(Stone, s.Color);

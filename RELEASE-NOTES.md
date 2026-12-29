@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc30
+# Portrait Light 0.4.0-rc31
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-28. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,12 +6,18 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Dimmer Auto Light and quick brightness steps (new in rc30).** Auto Light now starts at brightness 0.6 instead of 1.
+- **Furniture rooms instead of picture backgrounds (new in rc31).** The fifteen backgrounds that were one big
+  phasmascape picture are now rooms built from the game's own furniture: Lominsan harbor, Ul'dahn courtyard, Ice palace,
+  Doman garden, Greenhouse, Sharlayan study, Ishgardian hearth, Garlean workshop, Moonlit room, Toy room, Crystarium
+  hall, Allagan laboratory, Kugane tea house, Beach hut and Gold Saucer arcade. Walls that can be seen through have a
+  solid wall behind them, and the Throne room's open arches now have marble behind them. Scenery packs can still use
+  pictures. Details: docs/BACKDROPS-0.4.0-rc31.md.
+- **Dimmer Auto Light and quick brightness steps (rc30).** Auto Light now starts at brightness 0.6 instead of 1.
   A row of quick steps (10% to 100%, closer together at the dim end) sits above the Brightness slider, which still
   goes to 5. Saved presets keep their brightness. Details: docs/BRIGHTNESS-0.4.0-rc30.md.
 - **More backgrounds and folding sections (rc29).** Fourteen more built-in backgrounds made from the game's own
   housing furniture: the Azim Steppe, Royal Menagerie, Sea of Clouds, Urth's Fount, Goblet, Lavender Beds, Mist,
-  Shirogane and Empyreum phasmascapes, and Starlight Celebration, All Saints' Wake, Tavern, Hingan room and Throne room
+  Shirogane and Empyreum phasmascapes (replaced in rc31 by furniture rooms), and Starlight Celebration, All Saints' Wake, Tavern, Hingan room and Throne room
   sets. Every section of the Portrait Light tab can now be folded away under its title, like Advanced. Details:
   docs/BACKDROPS-0.4.0-rc29.md.
 - **More lighting styles (rc28).** Four new styles: Split with fill, Flat, Badger, and Key, fill and hair
@@ -57,7 +63,8 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
   picture you already have. The game's own screenshot key does not include the border, and ReShade or GShade effects may be
   missing from the saved picture. Details: docs/PICTURES-0.4.0-rc21.md.
 - **Fifteen more backgrounds (rc21).** Cherry blossoms, wisteria garden, autumn leaves, bamboo and lanterns, ivy wall
-  and string lights, full moon, northern lights, Crystal Tower at night, Kugane at night, sunny beach, red sunset, stained
+  and string lights, full moon, northern lights, Crystal Tower at night, Kugane at night, sunny beach, red sunset (these six
+  pictures became furniture rooms in rc31), stained
   glass, library, neon bar, and hearts and balloons. Details: docs/BACKDROPS-0.4.0-rc21.md.
 - **Backgrounds (rc20).** The Portrait Light tab can place scenery made of the game's own furniture behind the
   character: curtain and string lights, string lights, hedge and string lights, flower wall, neon wall or photo studio. It
@@ -180,5 +187,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc30.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc31.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

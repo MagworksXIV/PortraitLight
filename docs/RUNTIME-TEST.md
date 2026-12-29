@@ -244,3 +244,10 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 2. Choose a style and click Auto Light: the lights are dimmer than in rc29, and the 60% step is lit under Light levels.
 3. Click each step from 10% to 100%: the lights change at once and the Brightness slider follows. Move the slider between two steps: the nearest step lights up. Undo goes back one step.
 4. Load a preset saved in rc29: its brightness is unchanged.
+
+## 0.4.0-rc31: furniture rooms instead of picture backgrounds
+
+1. Update from `/xlplugins` and restart the game before testing (updating in a running game can stop plugins from setting up their hooks).
+2. Under Background, choose each of the fifteen new rooms and click "Place it and match the lights": every piece loads, nothing stands in front of the character, nothing floats or sinks into the floor.
+3. Look through the see-through walls (Greenhouse lattice, Garlean workshop grate, Doman garden screen, Toy room windows, Kugane round windows, Crystarium and Throne room arches): only the wall behind shows, never the place you stand in.
+4. Check how pieces that can be dyed look undyed: the Allagan machinery wall, the beach chair, the Greenhouse lattice.
