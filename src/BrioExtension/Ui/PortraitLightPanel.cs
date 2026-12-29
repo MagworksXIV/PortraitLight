@@ -135,6 +135,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     // As shown, which is not the order they are stored in.
     private static readonly Framing[] FramingOrder = [Framing.Auto, Framing.Portrait, Framing.HalfBody, Framing.FullBody];
     private static readonly string[] Framings = ["Auto", "Portrait", "Half", "Full body"];
+    private static readonly string[] BrightnessSteps = [.. Settings.BrightnessLevels.Select(x => $"{x * 100:0}%")];
     private static readonly string[] BorderNames = [.. PictureBorders.Kinds.Select(x => x.Name)];
     private static readonly string[] ShapeNames = [.. PictureBorders.Shapes.Select(x => x.Name)];
     private static readonly string[] WaterNames = [.. Water.Effects.Select(x => $"{Water.KindName(x.Kind)}: {x.Name}")];
@@ -606,6 +607,14 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     {
         var s = model.Settings;
         Gw.BeginSection();
+        int level = Settings.NearestLevel(s.Brightness);
+        ImGui.SetNextItemWidth(FullWidthPixels);
+        if(Gw.Segmented(ref level, BrightnessSteps))
+        {
+            s.Brightness = Settings.BrightnessLevels[level];
+            model.SettingsChanged(false);
+        }
+        Gw.Tooltip("Quick brightness steps, closer together at the dim end. The slider below goes in between and up to 5."u8);
         Slider("Brightness", s.Brightness, 0, 5, "0.00", v => s.Brightness = v);
         Slider("Fill", s.Fill, 0, 1, "0.00", v => s.Fill = v);
         Slider("Rim", s.Rim, 0, 2, "0.00", v => s.Rim = v);

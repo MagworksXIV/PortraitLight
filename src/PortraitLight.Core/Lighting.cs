@@ -17,7 +17,21 @@ public sealed record Settings
     public Style Style { get; set; }
     public Alignment Alignment { get; set; }
     public Framing Framing { get; set; } = Framing.Auto;
-    public float Brightness { get; set; } = 1;
+    /// <summary>Auto Light starts at 0.6: GPose lights at 1 looked too strong on most characters.</summary>
+    public const float DefaultBrightness = .6f;
+    /// <summary>The quick steps above the Brightness slider, as shares of full strength. Closer together at the low end.</summary>
+    public static readonly float[] BrightnessLevels = [.1f, .2f, .3f, .45f, .6f, .8f, 1];
+    public float Brightness { get; set; } = DefaultBrightness;
+    /// <summary>The quick step nearest to the brightness, judged by ratio so the low steps are not swallowed.</summary>
+    public static int NearestLevel(float brightness)
+    {
+        float b = MathF.Log(MathF.Max(brightness, .01f));
+        int best = 0;
+        for(int i = 1; i < BrightnessLevels.Length; i++)
+            if(MathF.Abs(MathF.Log(BrightnessLevels[i]) - b) < MathF.Abs(MathF.Log(BrightnessLevels[best]) - b))
+                best = i;
+        return best;
+    }
     public float Fill { get; set; } = .3f;
     public float Rim { get; set; } = .65f;
     public float Distance { get; set; } = 1;
@@ -293,8 +307,8 @@ public static class Lighting
         return new(target, front, up, lamps.ToArray());
     }
     public static Settings Recipe(Style style) => style switch {
-        Style.NeonCyberpunk => new Settings {Style=style,Brightness=.65f,Fill=.65f,Rim=.9f,Distance=.75f,Elevation=15,AutoColor=false},
-        Style.BlackAndAmber => new Settings {Style=style,Brightness=.7f,Fill=.35f,Rim=.8f,Distance=.8f,Elevation=15,AutoColor=false},
+        Style.NeonCyberpunk => new Settings {Style=style,Brightness=.39f,Fill=.65f,Rim=.9f,Distance=.75f,Elevation=15,AutoColor=false},
+        Style.BlackAndAmber => new Settings {Style=style,Brightness=.42f,Fill=.35f,Rim=.8f,Distance=.8f,Elevation=15,AutoColor=false},
         _=>new Settings{Style=style,Elevation=DefaultElevation(style)}
     };
 }

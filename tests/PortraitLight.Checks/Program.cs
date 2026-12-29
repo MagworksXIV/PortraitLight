@@ -456,7 +456,7 @@ if(args.Length==1) {
     foreach(bool mirror in new[]{false,true}) {
         var rig=Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.SplitWithFill,Mirror=mirror});
         Lamp L(string role)=>rig.Lamps.Single(l=>l.Role==role);
-        Check(MathF.Abs(L("Fill").Intensity-.3f)<1e-4f && L("Fill").Intensity>Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.Split}).Lamps.Single(l=>l.Role=="Fill").Intensity*5,"split with fill gives the dark side a real fill");
+        Check(MathF.Abs(L("Fill").Intensity-.3f*Settings.DefaultBrightness)<1e-4f && L("Fill").Intensity>Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.Split}).Lamps.Single(l=>l.Role=="Fill").Intensity*5,"split with fill gives the dark side a real fill");
         Check(Vector3.Dot(L("Key").Position-subject.Head,seenRight)*Vector3.Dot(L("Fill").Position-subject.Head,seenRight)<0 && L("Rim").Intensity==0,"the fill is on the dark side and there is no rim");
         var flat=Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.Flat,Mirror=mirror});
         Lamp F(string role)=>flat.Lamps.Single(l=>l.Role==role);
@@ -468,7 +468,7 @@ if(args.Length==1) {
         Check(Vector3.Dot(B("Left side").Position-B("Right side").Position,seenRight)<0 && Vector3.Dot(B("Fill").Position-subject.Head,front)>0,"badger sides are named as the camera sees them, with a front fill");
         var hair=Lighting.Calculate(subject,camera,Vector3.UnitY,new Settings{Style=Style.HairLight,Mirror=mirror});
         var top=hair.Lamps.Single(l=>l.Role=="Hair"); var to=Vector3.Normalize(top.Position-subject.Head);
-        Check(hair.Lamps.All(l=>l.Role!="Rim") && Vector3.Dot(to,front)<-.5f && to.Y>.8f && MathF.Abs(top.Intensity-.65f)<1e-4f,"the hair light is above and behind the head, set by Rim");
+        Check(hair.Lamps.All(l=>l.Role!="Rim") && Vector3.Dot(to,front)<-.5f && to.Y>.8f && MathF.Abs(top.Intensity-.65f*Settings.DefaultBrightness)<1e-4f,"the hair light is above and behind the head, set by Rim");
     }
     var turned=subject with {Rotation=Quaternion.CreateFromAxisAngle(Vector3.UnitY,.6f)};
     foreach(var style in new[]{Style.Rembrandt,Style.Loop,Style.Split,Style.SplitWithFill}) {
@@ -482,7 +482,7 @@ if(args.Length==1) {
         var back=rig.Lamps[^1];
         Check(rig.Lamps.Length==plain.Lamps.Length+1 && back.Role=="Background" && plain.Lamps.All(l=>l.Aim==null),"the background light is one more lamp");
         Check(Vector3.Dot(back.Position-turned.Head,front)<0 && Vector3.Distance(back.Aim!.Value,camera)>Vector3.Distance(back.Position,camera)+3,"it stands behind the character and points further away");
-        Check(MathF.Abs(back.Intensity-1.5f)<1e-4f && LampBeam.For(rig,back,set) is {Type:LampBeam.Spot} b && b.Cone>=LampBeam.MaxWidth-.01f && LampBeam.For(rig,back,set with {Focus=true}).Cone>=LampBeam.MaxWidth-.01f,"it is a wide beam, with Focus or without");
+        Check(MathF.Abs(back.Intensity-1.5f*Settings.DefaultBrightness)<1e-4f && LampBeam.For(rig,back,set) is {Type:LampBeam.Spot} b && b.Cone>=LampBeam.MaxWidth-.01f && LampBeam.For(rig,back,set with {Focus=true}).Cone>=LampBeam.MaxWidth-.01f,"it is a wide beam, with Focus or without");
         if(style!=Style.DoubleRim) Near(AutoColor.Apply(rig,new ScenePalette(Vector3.One,Vector3.One,Vector3.UnitX,Vector3.UnitY,Vector3.UnitZ,10,10),1).Lamps[^1].Color,back.Color,"Auto Color leaves the background light alone");
         var shift=new Vector3(5,-2,9); var moved=Lighting.Calculate(turned with {Head=turned.Head+shift,Body=turned.Body+shift},camera+shift,Vector3.UnitY,set);
         Near(moved.Lamps[^1].Position,back.Position+shift,"the background light moves with the scene"); Near(moved.Lamps[^1].Aim!.Value,back.Aim.Value+shift,"and so does where it points");
@@ -493,6 +493,11 @@ if(args.Length==1) {
     Check(tooBright && old.Background==0 && !old.Broad,"older presets have no background light and stay short");
     var both=new Settings{Style=Style.Badger,Broad=true,Background=2}; Check(JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(both))==both,"broad and background light are saved in presets");
 }
+// Quick brightness steps (rc30).
+Check(Settings.BrightnessLevels.Zip(Settings.BrightnessLevels.Skip(1)).All(z=>z.First<z.Second) && Settings.BrightnessLevels.Select((x,k)=>Settings.NearestLevel(x)==k).All(x=>x),"each quick step is its own, in order");
+Check(Settings.BrightnessLevels.Contains(Settings.DefaultBrightness) && new Settings().Brightness==Settings.DefaultBrightness && Settings.DefaultBrightness<1,"Auto Light starts dimmer, on one of the steps");
+Check(Settings.NearestLevel(0)==0 && Settings.NearestLevel(5)==Settings.BrightnessLevels.Length-1 && Settings.NearestLevel(.12f)==0 && Settings.NearestLevel(.7f)==Settings.BrightnessLevels.Length-2,"a brightness between steps shows the nearest one");
+Check(MathF.Abs(Lighting.Recipe(Style.NeonCyberpunk).Brightness/Settings.DefaultBrightness-.65f)<.01f && MathF.Abs(Lighting.Recipe(Style.BlackAndAmber).Brightness/Settings.DefaultBrightness-.7f)<.01f && Lighting.Recipe(Style.Rembrandt).Brightness==Settings.DefaultBrightness,"style recipes keep their brightness next to the default");
 Check((int)Style.Cinematic==9 && (int)Style.NeonCyberpunk==10 && (int)Style.BlackAndAmber==11,"appended recipe IDs preserve older JSON presets");
 foreach(var recipeStyle in new[]{Style.NeonCyberpunk,Style.BlackAndAmber}) {
     var recipe=Lighting.Recipe(recipeStyle);recipe.Validate();

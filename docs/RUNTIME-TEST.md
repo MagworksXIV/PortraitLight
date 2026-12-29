@@ -237,3 +237,10 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 2. Fold and unfold Subject, Lighting and Water: the sections below move up and back; with a wide window the columns rearrange. Advanced and License start folded, the others open.
 3. Under Background choose each new set and click "Place it and match the lights": Azim Steppe, Royal Menagerie, Sea of Clouds, Urth's Fount, The Goblet, Lavender Beds, Mist, Shirogane, Empyreum (the picture fills the view), Starlight Celebration, All Saints' Wake, Tavern, Hingan room, Throne room. Nothing stands in front of the character; the wreath, wall scrolls, hanging lanterns and banners hang on the wall; the Hingan wall scrolls look clean.
 4. Change Distance and Size on one furniture set: it refits. Remove the background: every piece goes.
+
+## 0.4.0-rc30: dimmer Auto Light, quick brightness steps
+
+1. Update from `/xlplugins` with the game running; enter GPose: no crash.
+2. Choose a style and click Auto Light: the lights are dimmer than in rc29, and the 60% step is lit under Light levels.
+3. Click each step from 10% to 100%: the lights change at once and the Brightness slider follows. Move the slider between two steps: the nearest step lights up. Undo goes back one step.
+4. Load a preset saved in rc29: its brightness is unchanged.

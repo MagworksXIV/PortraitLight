@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc29
+# Portrait Light 0.4.0-rc30
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-28. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,7 +6,10 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **More backgrounds and folding sections (new in rc29).** Fourteen more built-in backgrounds made from the game's own
+- **Dimmer Auto Light and quick brightness steps (new in rc30).** Auto Light now starts at brightness 0.6 instead of 1.
+  A row of quick steps (10% to 100%, closer together at the dim end) sits above the Brightness slider, which still
+  goes to 5. Saved presets keep their brightness. Details: docs/BRIGHTNESS-0.4.0-rc30.md.
+- **More backgrounds and folding sections (rc29).** Fourteen more built-in backgrounds made from the game's own
   housing furniture: the Azim Steppe, Royal Menagerie, Sea of Clouds, Urth's Fount, Goblet, Lavender Beds, Mist,
   Shirogane and Empyreum phasmascapes, and Starlight Celebration, All Saints' Wake, Tavern, Hingan room and Throne room
   sets. Every section of the Portrait Light tab can now be folded away under its title, like Advanced. Details:
@@ -177,5 +180,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc29.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc30.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.
