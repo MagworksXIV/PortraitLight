@@ -33,9 +33,9 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
 // Backgrounds of furniture behind the character.
 {
     Vector3 feet=new(12,3,-7);
-    var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4,["Ivy wall"]=4.7f,["Bookshelf"]=4};
-    var pictures=new HashSet<string>{"Moon","Northern lights","Crystal Tower","Kugane","Beach","Sunset"};
-    var turned=new HashSet<string>{"Weeping cherry tree","Cherry tree","Petals","Wisteria","Lupins","Maple tree","Ginkgo tree","Maple leaves","Bamboo","Snow"};
+    var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4,["Ivy wall"]=4.7f,["Bookshelf"]=4,["Log wall"]=4,["Wooden wall"]=4,["Hingan wall"]=4,["Marble wall"]=4};
+    var pictures=new HashSet<string>{"Moon","Northern lights","Crystal Tower","Kugane","Beach","Sunset","Azim Steppe","Royal Menagerie","Sea of Clouds","Urth's Fount","The Goblet","Lavender Beds","Mist","Shirogane","Empyreum"};
+    var turned=new HashSet<string>{"Weeping cherry tree","Cherry tree","Petals","Wisteria","Lupins","Maple tree","Ginkgo tree","Maple leaves","Bamboo","Snow","Snowman","Haunted pumpkins","Serving barrel"};
     foreach(float yaw in new[]{0f,.8f,2.6f,-1.9f}) foreach(float back in new[]{1.2f,3f,7f}) foreach(float high in new[]{.4f,1.4f,2.8f}) foreach(float beside in new[]{0f,.35f,-.35f})
     for(int set=0;set<Backdrops.Sets.Length;set++) foreach(float distance in new[]{1.5f,3.5f,8f}) foreach(float size in new[]{1f,1.6f}) foreach(bool tall in new[]{false,true})
     {
@@ -65,7 +65,7 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
     }
     var down=Backdrops.Plan(new(feet,feet+new Vector3(.2f,4,.1f),-Vector3.UnitY,.7f,.4f),new()); Check(down.Pieces.All(p=>float.IsFinite(p.Position.Length())),"looking straight down still works");
     bool refused=false; try { Backdrops.Plan(new(feet,new(float.NaN,0,0),Vector3.UnitZ,.7f,.4f),new()); } catch(ArgumentException) { refused=true; } Check(refused,"a camera that is not ready is refused");
-    var pick=new BackdropSettings(); pick.Choose(99); Check(pick.Set==Backdrops.Sets.Length-1 && pick.Color==Backdrops.Sets[^1].Wall,"a set brings its wall color");
+    var pick=new BackdropSettings(); pick.Choose(99); Check(pick.Set==Backdrops.Sets.Length-1 && pick.Color==(Backdrops.Sets[^1].Wall??0xFFFFFF),"a set brings its wall color"); pick.Choose(4); Check(pick.Color==Backdrops.Sets[4].Wall,"a set brings its wall color");
     Check(Backdrops.Sets.Select(x=>x.Name).Distinct().Count()==Backdrops.Sets.Length && Enumerable.Range(0,Backdrops.Sets.Length).Select(i=>string.Join("|",Backdrops.Plan(new(feet,feet+new Vector3(0,1.4f,3),-Vector3.UnitZ,.7f,.4f),new(){Set=i}).Pieces.Select(p=>p.Path+p.Position))).Distinct().Count()==Backdrops.Sets.Length,"every set is its own");
     var match=Backdrops.Match(new Settings{Brightness=1.7f,AutoColor=true},4); match.Validate();
     Check(match.Style==Style.DoubleRim && match.Focus && !match.AutoColor && !RearLights.NeedsSample(match) && match.RearLeft==0xFF4FA8 && match.Brightness==1.7f,"matching the lights keeps the other settings");

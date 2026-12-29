@@ -186,22 +186,27 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
 
         _flow.Draw("", [
             // The lighting first and together, then the character and the picture, then what is placed in the scene.
-            Section("subject", DrawSubject), Section("look", DrawLook), Section("adjust", DrawAdjust), Section("color", DrawColor), Section("lamps", DrawLamps),
-            Section("presets", DrawPresets), Section("advanced", DrawAdvanced),
-            Section("outline", DrawOutline), Section("picture", DrawPicture),
-            Section("backdrop", DrawBackdrop), Section("water", DrawWater), Section("about", DrawAbout)]);
+            Section("subject", DrawSubject, "Subject"), Section("look", DrawLook, "Lighting"), Section("adjust", DrawAdjust, "Light levels"), Section("color", DrawColor, "Color from the scene"), Section("lamps", DrawLamps, "Lights"),
+            Section("presets", DrawPresets, "Presets"), Section("advanced", DrawAdvanced),
+            Section("outline", DrawOutline, "Character outline"), Section("picture", DrawPicture, "Picture and border"),
+            Section("backdrop", DrawBackdrop, "Background"), Section("water", DrawWater, "Water"), Section("about", DrawAbout)]);
     }
 
-    // Controls take a share of the column they are in.
-    private FlowSection Section(string key, Action draw) => new(key, () =>
+    // Controls take a share of the column they are in. A section with a title folds away under it, like Advanced and the
+    // license; it starts open, and ImGui keeps whether it is open for as long as the game runs.
+    private FlowSection Section(string key, Action draw, string? title = null) => new(key, () =>
     {
+        if(title is not null && !Gw.TreeNode(title + "##section_" + key, defaultOpen: true))
+            return;
         _control = MathF.Floor(MathF.Max(140 * Frame.Scale, ImGui.GetContentRegionAvail().X * .56f));
         draw();
+        if(title is not null)
+            Gw.TreePop();
     });
 
     private void DrawSubject()
     {
-        Gw.BeginSection("Subject"u8);
+        Gw.BeginSection();
         ImGui.BeginDisabled(model.Manual);
 
         int subject = model.SubjectIndex;
@@ -247,7 +252,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private void DrawLook()
     {
         var settings = model.Settings;
-        Gw.BeginSection("Lighting"u8);
+        Gw.BeginSection();
 
         int style = (int)settings.Style;
         Gw.BeginRow("Style"u8);
@@ -313,7 +318,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         model.WatchScenery();
         var b = model.Backdrop;
         var sets = model.BackdropSets;
-        Gw.BeginSection("Background"u8);
+        Gw.BeginSection();
 
         int set = b.Set;
         Gw.BeginRow("Scenery"u8);
@@ -356,7 +361,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
 
     private void DrawWater()
     {
-        Gw.BeginSection("Water"u8);
+        Gw.BeginSection();
         var p = model.Puddle;
         ImGui.BeginDisabled(!model.HasTarget);
         if(Gw.Button(model.HasPuddle ? "Add another puddle"u8 : "Place a puddle"u8, ButtonStyle.Tinted, width: FullWidth))
@@ -419,7 +424,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
 
     private void DrawOutline()
     {
-        Gw.BeginSection("Character outline"u8);
+        Gw.BeginSection();
         bool one = model.SubjectIndex >= 0;
         ImGui.BeginDisabled(!one);
         int color = model.Outline;
@@ -440,7 +445,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private void DrawPicture()
     {
         var b = model.Border;
-        Gw.BeginSection("Picture and border"u8);
+        Gw.BeginSection();
 
         int shape = PictureBorders.IndexOf(b.Shape);
         Gw.BeginRow("Picture shape"u8);
@@ -600,7 +605,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private void DrawAdjust()
     {
         var s = model.Settings;
-        Gw.BeginSection("Light levels"u8);
+        Gw.BeginSection();
         Slider("Brightness", s.Brightness, 0, 5, "0.00", v => s.Brightness = v);
         Slider("Fill", s.Fill, 0, 1, "0.00", v => s.Fill = v);
         Slider("Rim", s.Rim, 0, 2, "0.00", v => s.Rim = v);
@@ -616,7 +621,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private void DrawColor()
     {
         var s = model.Settings;
-        Gw.BeginSection("Color from the scene"u8);
+        Gw.BeginSection();
         bool auto = s.AutoColor;
         Gw.BeginRow("Auto Color"u8, "Picks light colors from the character and background"u8);
         if(Switch(ref auto))
@@ -675,7 +680,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         if(lamps.Length == 0)
             return;
 
-        Gw.BeginSection("Lights"u8);
+        Gw.BeginSection();
         for(int i = 0; i < lamps.Length; i++)
         {
             ImGui.PushID(i);
@@ -713,7 +718,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private void DrawPresets()
     {
         var presets = model.Presets;
-        Gw.BeginSection("Presets"u8);
+        Gw.BeginSection();
 
         float button = 64 * Frame.Scale, gap = ImGui.GetStyle().ItemSpacing.X;
         if(presets.Length > 0)

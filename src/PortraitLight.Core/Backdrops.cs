@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Portrait Light, 2026-12-26: backgrounds built from the game's own furniture. See docs/BACKDROPS-0.4.0-rc20.md and docs/BACKDROPS-0.4.0-rc21.md.
+// Portrait Light, 2026-12-26: backgrounds built from the game's own furniture. See docs/BACKDROPS-0.4.0-rc20.md, docs/BACKDROPS-0.4.0-rc21.md and docs/BACKDROPS-0.4.0-rc29.md.
 using System.Numerics;
 
 namespace PortraitLight.Core;
@@ -70,7 +70,112 @@ public static class Backdrops
         new("Stained glass", "A dark stone hall with tall blue windows and candles.", 0x3C3A46, 0x6FA8FF, 0xFFC27A),
         new("Library", "Tall shelves full of books, with candles.", null, 0xFFB45C, 0xFFD9A0),
         new("Neon bar", "Shelves of bottles, neon tubes and a vending machine.", 0x2C2A36, 0xFF4FA8, 0x8A5CFF),
-        new("Hearts and balloons", "A pink curtain with big heart balloons.", 0xE79AB4, 0xFF8FBC, 0xFFD9E4)];
+        new("Hearts and balloons", "A pink curtain with big heart balloons.", 0xE79AB4, 0xFF8FBC, 0xFFD9E4),
+        // More places and seasons, as recipes like a scenery pack's but only with the game's own furniture (docs/BACKDROPS-0.4.0-rc29.md).
+        new("Azim Steppe", "The green steppe under a wide sky, as a big picture.", null, 0x9FD4FF, 0xFFE6B0)
+        {
+            Items = [
+                new("picture", [Indoor(1035)], "Azim Steppe") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .5f }],
+            Glows = new(1.6f, 2.4f, 2, .3f),
+        },
+        new("Royal Menagerie", "The royal palace in golden evening light, as a big picture.", null, 0xFFC27A, 0xFFE0A8)
+        {
+            Items = [
+                new("picture", [Indoor(1164)], "Royal Menagerie") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .5f }],
+            Glows = new(1.6f, 2.4f, 2, .35f),
+        },
+        new("Sea of Clouds", "Floating islands over the clouds, as a big picture.", null, 0xA8D8FF, 0xE0F0FF)
+        {
+            Items = [
+                new("picture", [Indoor(1165)], "Sea of Clouds") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .5f }],
+            Glows = new(1.6f, 2.4f, 2, .3f),
+        },
+        new("Urth's Fount", "A misty green forest, as a big picture.", null, 0x7FE0B0, 0xC8F0A0)
+        {
+            Items = [
+                new("picture", [Indoor(1242)], "Urth's Fount") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .5f }],
+            Glows = new(1.6f, 2.4f, 2, .3f),
+        },
+        new("The Goblet", "The Goblet housing district, as a big picture.", null, 0xFFB070, 0x9CC8FF)
+        {
+            Items = [
+                new("picture", [Indoor(1373)], "The Goblet") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f }],
+            Glows = new(1.6f, 2.4f, 2, .3f),
+        },
+        new("Lavender Beds", "The Lavender Beds under its great tree, as a big picture, with lupins.", null, 0xB8E07A, 0xFFE2A0)
+        {
+            Items = [
+                new("picture", [Indoor(1374)], "Lavender Beds") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f },
+                new("plants", [Yard(117)], "Lupins") { Step = 3.4f, Behind = -.6f, Bottom = .1f, Scale = .9f }],
+            Glows = new(1.6f, 2.4f, 2, .3f),
+        },
+        new("Mist", "White towers by the sea in Mist, as a big picture.", null, 0x7FC8FF, 0xFFF0C8)
+        {
+            Items = [
+                new("picture", [Indoor(1375)], "Mist") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f }],
+            Glows = new(1.6f, 2.4f, 2, .3f),
+        },
+        new("Shirogane", "The roofs of Shirogane, as a big picture, with stone lanterns.", null, 0x7FE0D0, 0xFFC27A)
+        {
+            Items = [
+                new("picture", [Indoor(1376)], "Shirogane") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f },
+                new("pair", [Yard(165)], "Lantern") { Aside = .66f, Front = .6f, Most = 3f, Scale = .9f }],
+            Glows = new(1.6f, 2.4f, 2, .3f),
+        },
+        new("Empyreum", "The spires of the Empyreum, as a big picture.", null, 0xB0C8FF, 0xE8E8FF)
+        {
+            Items = [
+                new("picture", [Indoor(1377)], "Empyreum") { Step = 5.3f, Height = 2.94f, Bottom = .68f, Aside = 0f, High = .3f }],
+            Glows = new(1.6f, 2.4f, 2, .3f),
+        },
+        new("Starlight Celebration", "A log cabin wall with a Starlight tree, string lights, a wreath and a snowman.", null, 0xFF5A4A, 0xFFE2A0)
+        {
+            Items = [
+                new("wall", [Indoor(867)], "Log wall") { Step = 4f, Height = 6.5f, Front = -.3f, Smallest = .6f },
+                new("one", [Indoor(390)], "Starlight tree") { Aside = -.48f, Front = 1.5f, Most = 2.4f, Scale = .8f },
+                new("one", [Indoor(297)], "Wreath") { Aside = .22f, Front = .05f, Most = 1.2f, Up = 3.2f },
+                new("one", [Indoor(722)], "Snowman") { Aside = .5f, Front = 1.3f, Most = 1.5f, Scale = 1.4f, Turn = -20f },
+                new("bulbs", [Yard(358)], "String lights") { Front = .4f, Scale = 1f }],
+            Glows = new(1.4f, 2.3f, 3, .6f),
+        },
+        new("All Saints' Wake", "A stone wall with pumpkins, candles and pennants.", null, 0xFF8A2A, 0x9A5CFF)
+        {
+            Items = [
+                new("wall", [Indoor(1202)], "Stone wall") { Step = 4f, Height = 6.5f, Front = -.45f, Smallest = .75f },
+                new("one", [Indoor(581)], "Pumpkin tower") { Aside = -.55f, Front = 1f, Most = 2.3f },
+                new("one", [Yard(239)], "Haunted pumpkins") { Aside = .6f, Front = 1.3f, Most = 2.6f, Scale = .8f, Turn = -20f },
+                new("pair", [Yard(72)], "Pumpkin candles") { Aside = .3f, Front = .6f, Most = 1.3f },
+                new("one", [Indoor(717)], "Pumpkin pennants") { Aside = 0f, Front = .05f, Most = .5f, Up = 2.9f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Tavern", "A wooden wall with a back bar, barrels and candles.", null, 0xFFB45C, 0xFF8A4A)
+        {
+            Items = [
+                new("wall", [Indoor(57)], "Wooden wall") { Step = 4f, Height = 6.5f, Front = -.44f, Smallest = .6f },
+                new("one", [Indoor(1057)], "Back bar") { Aside = -.5f, Front = .5f, Most = 2.3f },
+                new("pair", [Indoor(309)], "Wine barrel") { Aside = .75f, Front = .8f, Most = 2.9f },
+                new("one", [Indoor(1279)], "Serving barrel") { Aside = .45f, Front = 1.2f, Most = 1.7f, Turn = -25f },
+                new("pair", [Indoor(82)], "Candles") { Aside = .3f, Front = .5f, Most = 1.3f, Scale = .85f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Hingan room", "Paper walls with scrolls, paper lanterns and lamps.", null, 0xFFB45C, 0xFFE2C0)
+        {
+            Items = [
+                new("wall", [Indoor(656)], "Hingan wall") { Step = 4f, Height = 6.5f, Front = -.7f, Smallest = .6f },
+                new("pair", [Indoor(565)], "Wall scroll") { Aside = .5f, Front = .05f, Most = 2.3f, Up = 2.4f },
+                new("pair", [Indoor(571)], "Paper lantern") { Aside = .3f, Front = .3f, Most = 1.2f, Up = 2.9f },
+                new("pair", [Indoor(567)], "Floor lamp") { Aside = .42f, Front = .9f, Most = 1.6f, Scale = 1.1f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Throne room", "A marble hall with a throne, banners and candles.", null, 0xFFD27A, 0xFF5A4A)
+        {
+            Items = [
+                new("wall", [Indoor(807), Indoor(799)], "Marble wall") { Step = 4f, Height = 6.5f, Front = -.46f, Smallest = .6f },
+                new("one", [Indoor(1316)], "Throne") { Aside = 0f, Front = .75f, Most = .5f },
+                new("pair", [Indoor(21)], "Banner") { Aside = .5f, Front = .05f, Most = 2.4f, Up = 2.4f },
+                new("pair", [Indoor(82)], "Candles") { Aside = .32f, Front = .6f, Most = 1.7f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        }];
 
     // Measured from the models: width of one piece without its overlap, height, and how far the front stands out.
     private readonly record struct Tile(string Path, string Name, float Step, float Height, float Front, float MinimumScale, float Sink);

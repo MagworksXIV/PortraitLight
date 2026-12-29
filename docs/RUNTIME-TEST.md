@@ -230,3 +230,10 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 3. **Split with fill**: the dark half shows detail; Fill changes how much. **Flat**: an even face from both sides. **Badger**: light on both cheeks from slightly behind, the Lights list shows Left side and Right side on those sides of the picture. **Key, fill and hair light**: the top of the hair shines; Rim changes it.
 4. Raise **Background light** with a background placed: the wall behind gets brighter, the character barely changes, also with Focus on. Choose High key: Background light goes to 1.
 5. Load a preset saved in rc27: it looks the same.
+
+## 0.4.0-rc29: more backgrounds, folding sections
+
+1. Update from `/xlplugins` with the game running; enter GPose: no crash.
+2. Fold and unfold Subject, Lighting and Water: the sections below move up and back; with a wide window the columns rearrange. Advanced and License start folded, the others open.
+3. Under Background choose each new set and click "Place it and match the lights": Azim Steppe, Royal Menagerie, Sea of Clouds, Urth's Fount, The Goblet, Lavender Beds, Mist, Shirogane, Empyreum (the picture fills the view), Starlight Celebration, All Saints' Wake, Tavern, Hingan room, Throne room. Nothing stands in front of the character; the wreath, wall scrolls, hanging lanterns and banners hang on the wall; the Hingan wall scrolls look clean.
+4. Change Distance and Size on one furniture set: it refits. Remove the background: every piece goes.
