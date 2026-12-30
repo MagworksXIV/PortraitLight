@@ -91,12 +91,19 @@ public interface IPortraitLightModel
     void PlayWaterAgain();
     void RemoveWater();
 
-    /// <summary>The chosen character's outline, an index into <see cref="OutlineNames"/>.</summary>
-    int Outline { get; }
+    /// <summary>The camera angle, the picture to match and its marks.</summary>
+    CameraStudio Camera { get; }
+    void PlaceCamera();
+    void MatchCamera();
+    void UndoCamera();
+    void ChooseCameraPicture();
+    void CutToCameraPicture();
+    /// <summary>A character's outline (by its place in <see cref="Subjects"/>), an index into <see cref="OutlineNames"/>.</summary>
+    int OutlineOf(int character);
     string[] OutlineNames { get; }
     bool AnyOutline { get; }
-    void SetOutline(int color);
-    void OutlineEveryone();
+    void SetOutline(int character, int color);
+    void OutlineEveryone(int color);
     void RemoveOutlines();
 
     BorderSettings Border { get; }
@@ -172,11 +179,18 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     {
         model.Refresh();
 
-        // The buttons stay in reach below the scrolling settings.
+        // The buttons stay in reach below the scrolling settings, and the pages above them.
         float gap = ImGui.GetStyle().ItemSpacing.Y;
-        var region = ImGui.GetContentRegionAvail();
         ImGui.PushStyleColor(ImGuiCol.ChildBg, 0u);
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(6, 6) * Frame.Scale);
+        if(model.InGPose)
+        {
+            int page = (int)_page;
+            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
+            if(Gw.Segmented(ref page, PageNames))
+                _page = (Page)page;
+        }
+        var region = ImGui.GetContentRegionAvail();
         if(ImGui.BeginChild("###portrait_light_body"u8, new Vector2(0, MathF.Max(80 * Frame.Scale, region.Y - _footerHeight - gap))))
             DrawBody();
         ImGui.EndChild();
@@ -200,13 +214,21 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             return;
         }
 
-        _flow.Draw("", [
-            // The lighting first and together, then the character and the picture, then what is placed in the scene.
-            Section("subject", DrawSubject, "Subject"), Section("look", DrawLook, "Lighting"), Section("adjust", DrawAdjust, "Light levels"), Section("color", DrawColor, "Color from the scene"), Section("lamps", DrawLamps, "Lights"),
-            Section("presets", DrawPresets, "Presets"), Section("advanced", DrawAdvanced),
-            Section("outline", DrawOutline, "Character outline"), Section("picture", DrawPicture, "Picture, border and effects"),
-            Section("backdrop", DrawBackdrop, "Background"), Section("water", DrawWater, "Water"), Section("about", DrawAbout)]);
+        // Scene: the camera and what is placed around the character. Light: the lights, together. Extras: the outline, the picture and the license.
+        _flow.Draw(_page.ToString(), _page switch
+        {
+            Page.Scene => [Section("camera", DrawCamera, "Camera"), Section("backdrop", DrawBackdrop, "Background"), Section("water", DrawWater, "Water")],
+            Page.Extras => [Section("outline", DrawOutline, "Character outline"), Section("picture", DrawPicture, "Picture, border and effects"), Section("about", DrawAbout)],
+            _ => [Section("subject", DrawSubject, "Subject"), Section("look", DrawLook, "Lighting"), Section("adjust", DrawAdjust, "Light levels"), Section("color", DrawColor, "Color from the scene"), Section("lamps", DrawLamps, "Lights"),
+                Section("presets", DrawPresets, "Presets"), Section("advanced", DrawAdvanced)],
+        });
     }
+
+    private enum Page { Scene, Light, Extras }
+    private static readonly string[] PageNames = ["Scene", "Light", "Extras"];
+
+    // Opens on the lights, the reason for the tab; the page stays as chosen for as long as the game runs.
+    private Page _page = Page.Light;
 
     // Controls take a share of the column they are in. A section with a title folds away under it, like Advanced and the
     // license; it starts open, and ImGui keeps whether it is open for as long as the game runs.
@@ -438,23 +460,222 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         Gw.EndRow();
     }
 
+    private static readonly string[] CameraAngleNames = CameraShots.Kinds.Select(x => x.Name).ToArray();
+    private static readonly string[] MarkTools = ["Head", "Waist", "Knees", "Feet", "Horizon"];
+    private static readonly string[] CameraSides = ["Where it is now", "In front"];
+    // Which mark a click on the picture places: the body marks in order, then the horizon.
+    private int _markTool;
+
+    private void DrawCamera()
+    {
+        var c = model.Camera;
+        Gw.BeginSection();
+        int angle = Math.Clamp(c.Angle, 0, CameraShots.Kinds.Length - 1);
+        Gw.BeginRow("Angle"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref angle, CameraAngleNames))
+            c.Angle = angle;
+        Gw.EndRow();
+        Note(CameraShots.Kinds[angle].Description);
+        if(CameraShots.Kinds[angle].Turn != 0)
+        {
+            bool other = c.OtherSide;
+            Gw.BeginRow("From the other side"u8);
+            if(Switch(ref other))
+                c.OtherSide = other;
+            Gw.EndRow();
+        }
+        ImGui.BeginDisabled(c.Busy);
+        if(Gw.Button("Place the camera"u8, ButtonStyle.Tinted, width: FullWidth))
+            model.PlaceCamera();
+        ImGui.EndDisabled();
+        bool relight = c.Relight;
+        Gw.BeginRow("Light it again"u8, "Auto Light for the new view");
+        if(Switch(ref relight))
+            c.Relight = relight;
+        Gw.EndRow();
+        if(c.CanUndo && Gw.Button("Back to the camera before"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.UndoCamera();
+        if(c.Status.Length > 0)
+            Note(c.Status);
+        Gw.EndSection();
+
+        if(Gw.TreeNode("Match a picture##camera_match"u8))
+        {
+            DrawCameraMatch(c);
+            Gw.TreePop();
+        }
+    }
+
+    private void DrawCameraMatch(CameraStudio c)
+    {
+        Gw.BeginSection();
+        if(c.Picture is null)
+        {
+            Note("Choose a drawing or photo with the camera angle you want. Mark where the character is on it, and the camera moves so yours is in the same place.");
+            if(Gw.Button("Choose a picture…"u8, ButtonStyle.Tinted, width: FullWidth))
+                model.ChooseCameraPicture();
+            Gw.EndSection();
+            return;
+        }
+        var texture = c.PictureTexture(out var problem);
+        if(texture is null)
+        {
+            Note(problem ?? "Loading the picture…");
+            if(Gw.Button("Choose another picture…"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+                model.ChooseCameraPicture();
+            Gw.EndSection();
+            return;
+        }
+
+        Gw.BeginRow("Mark"u8);
+        ImGui.SetNextItemWidth(_control);
+        Gw.Segmented(ref _markTool, MarkTools);
+        Gw.EndRow();
+        Note(_markTool switch
+        {
+            0 => "Click the middle of the head.",
+            1 => "Click the waist, where the belt would be.",
+            2 => "Click between the knees.",
+            3 => "Click the ground between the feet.",
+            _ => "Click the horizon: where the camera's own height is. For a camera on the ground it is at the feet; for one at eye level, at the eyes.",
+        });
+
+        // The picture, as large as fits, to click on.
+        float most = ImGui.GetContentRegionAvail().X;
+        float tall = MathF.Min(most * texture.Height / texture.Width, 460 * Frame.Scale);
+        var size = new Vector2(tall * texture.Width / texture.Height, tall);
+        var at = ImGui.GetCursorScreenPos();
+        ImGui.InvisibleButton("##camera_picture"u8, size);
+        if(ImGui.IsItemClicked(ImGuiMouseButton.Left))
+        {
+            var uv = Vector2.Clamp((ImGui.GetMousePos() - at) / size, Vector2.Zero, Vector2.One);
+            if(_markTool < 4)
+            {
+                c.Marks[(BodyMark)_markTool] = uv;
+                // On to the next place that has no mark yet.
+                for(int next = 1; next <= 4; next++)
+                {
+                    int tool = (_markTool + next) % 5;
+                    if(tool == 4 ? c.Horizon is null : !c.Marks.ContainsKey((BodyMark)tool))
+                    {
+                        _markTool = tool;
+                        break;
+                    }
+                }
+            }
+            else
+                c.Horizon = uv.Y;
+        }
+        Gw.Tooltip("Right-click a mark to take it away."u8);
+        if(ImGui.IsItemClicked(ImGuiMouseButton.Right))
+        {
+            var uv = (ImGui.GetMousePos() - at) / size;
+            var nearest = c.Marks.OrderBy(x => Vector2.Distance(x.Value * size, uv * size)).FirstOrDefault();
+            if(c.Marks.Count > 0 && Vector2.Distance(nearest.Value * size, uv * size) < 24 * Frame.Scale)
+                c.Marks.Remove(nearest.Key);
+            else if(c.Horizon is float h && MathF.Abs(h - uv.Y) * size.Y < 16 * Frame.Scale)
+                c.Horizon = null;
+        }
+        var list = ImGui.GetWindowDrawList();
+        list.AddImage(texture.Handle, at, at + size);
+        c.DrawMarks(list, at, size, Frame.Scale);
+
+        if(c.Horizon is not null)
+        {
+            float tilt = c.HorizonTilt;
+            Gw.BeginRow("Horizon tilt"u8, "For a camera turned to one side");
+            ImGui.SetNextItemWidth(_control);
+            if(KnobSlider(ref tilt, -30, 30, "%.0f°"))
+                c.HorizonTilt = tilt;
+            Gw.EndRow();
+        }
+        int lens = (int)c.Lens;
+        Gw.BeginRow("Lens"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.Segmented(ref lens, CameraShots.LensNames))
+            c.Lens = (CameraLens)lens;
+        Gw.EndRow();
+        int side = c.FromFront ? 1 : 0;
+        Gw.BeginRow("Camera side"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.Segmented(ref side, CameraSides))
+            c.FromFront = side == 1;
+        Gw.EndRow();
+
+        ImGui.BeginDisabled(c.Marks.Count < 2 || c.Busy);
+        if(Gw.Button("Match the camera to the picture"u8, ButtonStyle.Tinted, width: FullWidth))
+            model.MatchCamera();
+        ImGui.EndDisabled();
+        if(c.Marks.Count < 2)
+            Note("Mark at least two places. The head, the feet and the horizon work best; the waist and knees help find the lens.");
+
+        bool guide = c.ShowGuide;
+        Gw.BeginRow("Show it over the game"u8, "To line up the pose with it");
+        if(Switch(ref guide))
+            c.ShowGuide = guide;
+        Gw.EndRow();
+        if(c.ShowGuide)
+        {
+            float fade = c.GuideOpacity;
+            Gw.BeginRow("How strong"u8);
+            ImGui.SetNextItemWidth(_control);
+            if(KnobSlider(ref fade, .05f, 1, "%.2f"))
+                c.GuideOpacity = fade;
+            Gw.EndRow();
+        }
+        if(Gw.Button("Cut saved pictures to its shape"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.CutToCameraPicture();
+        if(c.Marks.Count > 0 || c.Horizon is not null)
+            if(Gw.Button("Clear the marks"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            {
+                c.Marks.Clear();
+                c.Horizon = null;
+                _markTool = 0;
+            }
+        if(Gw.Button("Choose another picture…"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.ChooseCameraPicture();
+        if(Gw.Button("Stop using this picture"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            c.ForgetPicture();
+        Note("The picture is only shown here and over the game while posing. It is not copied or saved anywhere. It copies the camera, not the pose: pose the character with Brio as usual.");
+        Gw.EndSection();
+    }
+
     private void DrawOutline()
     {
         Gw.BeginSection();
-        bool one = model.SubjectIndex >= 0;
-        ImGui.BeginDisabled(!one);
-        int color = model.Outline;
-        Gw.BeginRow("Color"u8, one ? model.Subjects[model.SubjectIndex] : "Choose a character first");
-        ImGui.SetNextItemWidth(_control);
-        if(Gw.ComboBox(ref color, model.OutlineNames))
-            model.SetOutline(color);
-        Gw.EndRow();
-        if(model.Outline > 0 && model.Subjects.Length > 1 && Gw.Button("Same color for everyone"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
-            model.OutlineEveryone();
-        ImGui.EndDisabled();
+        var names = model.Subjects;
+        if(names.Length == 0)
+            Note("No characters found yet. Wait for the scene to finish loading.");
+        // One row for each character in the scene, each with its own color.
+        for(int i = 0; i < names.Length; i++)
+        {
+            int color = model.OutlineOf(i);
+            ImGui.PushID(i);
+            Gw.BeginRow(names[i]);
+            ImGui.SetNextItemWidth(_control);
+            if(Gw.ComboBox(ref color, model.OutlineNames))
+                model.SetOutline(i, color);
+            Gw.EndRow();
+            ImGui.PopID();
+        }
+        if(names.Length > 1)
+        {
+            // Shows a color only while everyone has the same one.
+            int first = model.OutlineOf(0), everyone = first;
+            for(int i = 1; i < names.Length && everyone >= 0; i++)
+                if(model.OutlineOf(i) != first)
+                    everyone = -1;
+            Gw.BeginRow("Everyone"u8, everyone < 0 ? "Mixed colors" : default);
+            ImGui.SetNextItemWidth(_control);
+            int pick = Math.Max(everyone, 0);
+            if(Gw.ComboBox(ref pick, model.OutlineNames))
+                model.OutlineEveryone(pick);
+            Gw.EndRow();
+        }
         if(model.AnyOutline && Gw.Button("Remove all outlines"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
             model.RemoveOutlines();
-        Note("This is the game's own outline, so it has these colors and one thickness. To give someone else their own color, choose them under Subject. It stays on when you hide the game's interface.");
+        Note("This is the game's own outline, so it has these colors and one thickness. It stays on when you hide the game's interface.");
         Gw.EndSection();
     }
 

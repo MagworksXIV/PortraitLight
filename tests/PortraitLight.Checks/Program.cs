@@ -903,6 +903,94 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
     { var bad=new BorderSettings(); bad.ChooseEffect(1); Check(Refuses(()=>LensEffects.Apply(new byte[10],10,10,bad)),"a picture of the wrong size is refused"); }
     static bool Refuses(Action a) { try { a(); return false; } catch(ArgumentException) { return true; } }
 }
+{ // Camera angles and matching a picture (rc34)
+    const float D=CameraShots.Degree; float aspect=16/9f;
+    Check(CameraShots.Kinds.Select(x=>x.Angle).Distinct().Count()==Enum.GetValues<CameraAngle>().Length && CameraShots.Kinds.Select(x=>x.Name).Distinct().Count()==CameraShots.Kinds.Length,"every camera angle is listed once");
+    // Aiming and the view Brio's free camera builds.
+    { var rnd=new Random(7); bool back=true;
+      for(int i=0;i<500;i++){ var f=Vector3.Normalize(new(rnd.NextSingle()*2-1,(rnd.NextSingle()*2-1)*.9f,rnd.NextSingle()*2-1)); if(MathF.Abs(MathF.Asin(f.Y))>CameraShots.MaxPitch) continue; var p=CameraShots.Aim(new(1,2,3),f,0,1); back&=Vector3.Distance(p.Forward,f)<1e-3f; }
+      Check(back,"a camera aimed a way looks that way");
+      var ahead=CameraShots.Aim(Vector3.Zero,Vector3.UnitZ,0,60*D);
+      Check(Vector2.Distance(CameraShots.Project(ahead,new(0,0,5),aspect)!.Value,new(.5f,.5f))<1e-4f,"a point straight ahead is in the middle");
+      Check(CameraShots.Project(ahead,new(0,1,5),aspect)!.Value.Y<.5f && CameraShots.Project(ahead,new(-1,0,5),aspect)!.Value.X>.5f,"up is up and right is right (looking along +Z, right is -X)");
+      Check(CameraShots.Project(ahead,new(0,0,-5),aspect) is null,"a point behind the camera is not on the screen");
+      var top=CameraShots.Project(ahead,new(0,5*MathF.Tan(30*D),5),aspect)!.Value; Check(MathF.Abs(top.Y)<1e-3f,"the field of view is the screen's height");
+      var rolled=ahead with {Roll=20*D}; var a=CameraShots.Project(rolled,new(0,1,5),aspect)!.Value; var b=CameraShots.Project(rolled,new(0,-1,5),aspect)!.Value;
+      Check(MathF.Abs(a.X-b.X)>.02f && MathF.Abs(MathF.Atan2((b.X-a.X)*aspect,b.Y-a.Y))-20*D<1e-3f,"roll turns the picture by its angle");
+      var view=CameraShots.View(ahead with {Position=new(4,5,6)}); Check(Vector3.Distance(Vector3.Transform(new Vector3(4,5,6),view),Vector3.Zero)<1e-4f,"the camera is where its view starts");
+      Check(CameraShots.Aim(Vector3.Zero,-Vector3.UnitY,0,1).Pitch<=CameraShots.MaxPitch && CameraShots.Aim(Vector3.Zero,Vector3.UnitZ,0,999).Fov==CameraShots.MaxFov,"the tilt and the lens are kept in what the free camera allows"); }
+    Check(MathF.Abs(CameraShots.ScreenFov(40*D,1)-40*D)<1e-6f && CameraShots.ScreenFov(40*D,.5f)>40*D && ScreenPart.Fit(9/16f,aspect).Height==1 && MathF.Abs(ScreenPart.Fit(9/16f,aspect).Width-(9/16f)/aspect)<1e-5f && MathF.Abs(ScreenPart.Fit(3,aspect).Height-aspect/3)<1e-5f,"a picture of another shape is fitted into the screen");
+
+    // The usual angles, for a small, a usual and a tall character facing any way.
+    foreach(var (height,turn) in new[]{(.8f,0f),(1.55f,1.2f),(2f,-2.6f)})
+    {
+        var front=new Vector3(MathF.Sin(turn),0,MathF.Cos(turn)); var feet=new Vector3(-30,12,80);
+        var body=new CameraBody(feet,feet+Vector3.UnitY*height*.32f,feet+Vector3.UnitY*height*.61f,feet+Vector3.UnitY*height,front);
+        foreach(var k in CameraShots.Kinds) foreach(bool other in new[]{false,true}) foreach(var part in new[]{ScreenPart.Whole,new ScreenPart(.2f,0,.5f,1)})
+        {
+            string what=$"{k.Name} height {height} {(other?"other side":"")} {(part.Width<1?"cut":"")}";
+            var pose=CameraShots.Shot(k.Angle,body,aspect,other,part);
+            Check(float.IsFinite(pose.Position.X+pose.Position.Y+pose.Position.Z+pose.Yaw+pose.Pitch+pose.Roll+pose.Fov),what+": the camera is found");
+            Check(pose.Position.Y>feet.Y+.02f,what+": the camera is above the ground");
+            Check(MathF.Abs(pose.Fov-CameraShots.ScreenFov(k.Lens*D,part.Height))<1.5f*D,what+": it has the angle's lens");
+            var head=CameraShots.Project(pose,body.Head,aspect); var low=CameraShots.Project(pose,body.Point(k.Lower),aspect);
+            Check(head is not null && low is not null,what+": the character is in front of the camera");
+            if(head is null || low is null) continue;
+            // A turned camera turns where the character should be, around the middle of the frame.
+            var down=CameraShots.ImageDown((other?-k.Roll:k.Roll)*D,aspect); var mid=part.ToScreen(new(.5f,.5f));
+            Vector2 Want(float along){float o=part.ToScreen(new(.5f,along)).Y-mid.Y; return mid+new Vector2(o*down.X/aspect,o*down.Y);}
+            var wantHead=Want(k.HeadAt); var wantLow=Want(k.LowerAt);
+            // A wide lens off the middle of the screen leans the character a little.
+            float near=k.Lens>=60 && part.Width<1 ? .04f : .02f;
+            Check(Vector2.Distance(head.Value,wantHead)<near && Vector2.Distance(low.Value,wantLow)<near+.02f,what+": the character fills the frame as the angle says");
+            Check(MathF.Abs(pose.Roll-(other?-k.Roll:k.Roll)*D)<4*D,what+": it is turned as the angle says");
+            var side=CameraShots.Level(pose.Position-feet,front); float around=MathF.Acos(Math.Clamp(Vector3.Dot(side,front),-1,1))/D;
+            if(k.Angle!=CameraAngle.BirdsEye) Check(MathF.Abs(around-k.Turn)<10,what+": it is that far around the character");
+            if(k.Angle==CameraAngle.WormsEye) Check(pose.Position.Y<body.Knees.Y && pose.Pitch<-10*D,what+": a worm's eye is low and looks up");
+            if(k.Angle==CameraAngle.Low) Check(pose.Position.Y<body.Waist.Y && pose.Pitch<0,what+": a low angle looks up");
+            if(k.Angle==CameraAngle.High) Check(pose.Position.Y>body.Head.Y && pose.Pitch>20*D,what+": a high angle looks down");
+            if(k.Angle==CameraAngle.BirdsEye) Check(pose.Position.Y>body.Head.Y+height*.5f && pose.Pitch>60*D,what+": a bird's eye looks steeply down from high above");
+            if(k.Angle is CameraAngle.EyeCloseUp or CameraAngle.EyeHalf) Check(MathF.Abs(pose.Position.Y-body.Head.Y)<.08f*height,what+": eye level is at the eyes");
+            if(other && k.Turn!=0) { var first=CameraShots.Shot(k.Angle,body,aspect,false,part); var s1=CameraShots.Level(first.Position-feet,front); var s2=side;
+                Check(MathF.Abs(Vector3.Dot(s1,front)-Vector3.Dot(s2,front))<.03f && Vector3.Dot(Vector3.Cross(front,s1),Vector3.Cross(front,s2))<0,what+": the other side is the mirror"); }
+        }
+    }
+
+    // Matching a picture: the marks a known camera makes give that camera back.
+    { var feet=new Vector3(10,0,5); var body=new CameraBody(feet,feet+new Vector3(.02f,.5f,0),feet+new Vector3(0,.95f,.03f),feet+new Vector3(.01f,1.55f,.05f),Vector3.UnitZ); var rnd=new Random(11);
+      int exact=0,auto=0,tries=0; double slowest=0;
+      for(int t=0;t<60;t++)
+      {
+        var lens=(CameraLens)(1+t%3); float dist=.6f+rnd.NextSingle()*6, h=.04f+rnd.NextSingle()*3.5f, around=(rnd.NextSingle()*2-1)*2.8f;
+        var side=Vector3.Transform(Vector3.UnitZ,Quaternion.CreateFromAxisAngle(Vector3.UnitY,around)); var at=feet+side*dist+Vector3.UnitY*h;
+        var truth=CameraShots.Aim(at,body.Waist+new Vector3(0,(rnd.NextSingle()-.5f)*.8f,0)-at,(rnd.NextSingle()-.5f)*.4f,CameraShots.LensFov(lens));
+        var part=t%2==0?ScreenPart.Whole:ScreenPart.Fit(9/16f,aspect);
+        var marks=new Dictionary<BodyMark,Vector2>(); bool shown=true;
+        foreach(var m in new[]{BodyMark.Head,BodyMark.Waist,BodyMark.Feet}) { var s=CameraShots.Project(truth,body.Point(m),aspect); if(s is null){shown=false;break;} marks[m]=new((s.Value.X-part.X)/part.Width,(s.Value.Y-part.Y)/part.Height); }
+        if(!shown) continue; tries++;
+        // The horizon the truth has: where level directions far away land, through the middle of the picture.
+        var flat=CameraShots.Level(truth.Forward,Vector3.UnitZ); var p=CameraShots.Project(truth,at+Vector3.Transform(flat,Quaternion.CreateFromAxisAngle(Vector3.UnitY,.2f))*1e4f,aspect)!.Value; var q=CameraShots.Project(truth,at+Vector3.Transform(flat,Quaternion.CreateFromAxisAngle(Vector3.UnitY,-.2f))*1e4f,aspect)!.Value;
+        float slope=(q.Y-p.Y)/((q.X-p.X)*aspect), atMiddle=p.Y+slope*(part.X+part.Width/2-p.X)*aspect; float onPicture=(atMiddle-part.Y)/part.Height, tilt=-MathF.Atan(slope*part.Height/part.Height)/D;
+        var pic=new PictureMarks{Body=marks,Horizon=onPicture,HorizonTilt=tilt};
+        var sw=System.Diagnostics.Stopwatch.StartNew(); var got=CameraShots.Match(pic,body,side,aspect,part,lens); slowest=Math.Max(slowest,sw.Elapsed.TotalMilliseconds);
+        if(Vector3.Distance(got.Pose.Position,truth.Position)<.02f && MathF.Abs(got.Pose.Fov-truth.Fov)<.5f*D && MathF.Abs(got.Pose.Roll-truth.Roll)<.5f*D && got.Error<.002f) exact++;
+        var free=CameraShots.Match(pic,body,side,aspect,part); if(free.Error<.01f) auto++;
+      }
+      Check(tries>40 && exact==tries,$"with the lens known, the marks give the camera back ({exact} of {tries})");
+      Check(auto==tries,$"with the lens found, the character lands on the marks ({auto} of {tries})");
+      Check(slowest<500,"matching a picture is quick");
+      var two=CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Head]=new(.5f,.2f),[BodyMark.Feet]=new(.5f,.9f),[BodyMark.Waist]=new(float.NaN,.5f)}},body,Vector3.UnitZ,aspect,ScreenPart.Whole);
+      Check(two.Guessed && MathF.Abs(two.Pose.Pitch)<2*D && two.Error<.005f,"two marks and no horizon: a level camera, and it says it guessed");
+      bool refused=false; try { CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Head]=new(.5f,.2f)}},body,Vector3.UnitZ,aspect,ScreenPart.Whole); } catch(ArgumentException) { refused=true; } Check(refused,"one mark is not enough");
+      // A worm's eye drawing: the horizon at the feet puts the camera on the ground, looking up.
+      var worm=CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Head]=new(.6f,.07f),[BodyMark.Waist]=new(.62f,.31f),[BodyMark.Knees]=new(.58f,.62f),[BodyMark.Feet]=new(.5f,.92f)},Horizon=.9f},body,Vector3.UnitZ,aspect,ScreenPart.Fit(9/16f,aspect),CameraLens.Wide);
+      Check(worm.Pose.Position.Y<.2f && worm.Pose.Pitch<-15*D && !worm.Guessed,"a worm's eye drawing puts the camera on the ground looking up");
+      // A picture taken with a turned camera: the horizon rises to the right and the character leans with it.
+      foreach(float turn in new[]{12f,-20f})
+      { var dn=CameraShots.ImageDown(turn*D,aspect); Vector2 On(float y)=>new(.5f+(y-.5f)*dn.X/aspect,.5f+(y-.5f)*dn.Y);
+        var tilted=CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Head]=On(.2f),[BodyMark.Waist]=On(.55f),[BodyMark.Feet]=On(.9f)},Horizon=.5f,HorizonTilt=turn},body,Vector3.UnitZ,aspect,ScreenPart.Whole,CameraLens.Normal);
+        Check(MathF.Abs(tilted.Pose.Roll-turn*D)<1.5f*D,$"a horizon rising {turn} degrees to the right turns the camera that much"); } }
+}
 { // Camera overlays and stickers on pictures (rc33)
     var when=new DateTime(2026,12,30,14,32,7);
     Check(PictureOverlays.Kinds.Select(x=>x.Overlay).Distinct().Count()==Enum.GetValues<CameraOverlay>().Length && PictureOverlays.Kinds[0].Overlay==CameraOverlay.None && PictureOverlays.Kinds.Select(x=>x.Name).Distinct().Count()==PictureOverlays.Kinds.Length,"every camera overlay is listed once");
@@ -1095,4 +1183,4 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(cycle.Time>=at && cycle.Time-at<=step+1e-5f,$"at speed {speed} and {fps} frames a second, it holds within one frame of {at} s");
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders, picture shapes, lens effects, camera overlays, stickers and water.");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders, picture shapes, lens effects, camera overlays, stickers, camera angles and water.");

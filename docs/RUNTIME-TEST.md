@@ -271,3 +271,15 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 5. Turn on **Stamp new screenshots** and press the game's screenshot key in GPose: a copy appears in Pictures/PortraitLight within a few seconds, the screenshot itself is unchanged, and the copy does not show the border twice (it would if the game's screenshot included the preview). Note which folder is listed as watched.
 6. Turn off **Only while posing** and take a screenshot outside GPose: it is stamped too. Try **Also watch a ReShade or GShade folder…** with a ReShade screenshot.
 7. Under Background, choose Dinosaur dig and click "Place it and match the lights": the skull and the skeleton make one T-rex behind the character, head on the left, with no gap at the neck.
+
+## 0.4.0-rc34: pages, outlines, camera angles, matching a picture
+
+1. Update from `/xlplugins` and restart the game before testing.
+2. In GPose the Portrait Light tab opens on Light. Scene shows Camera, Background and Water; Extras shows Character outline, the picture and the license.
+3. Extras, Character outline with two characters: give each a different color, then set **Everyone**; it shows "Mixed colors" while they differ. **Remove all outlines**.
+4. Scene, Camera: with the game camera in use, choose **Half body** and **Place the camera**. A "Portrait Light camera" appears in Brio's camera list and the view moves. Check dalamud.log for "Portrait Light camera check": the head should land within a few hundredths of where it was planned, and the panel should not say the camera did not land as planned.
+5. Try every angle, and **From the other side**. Worm's eye: near the ground looking up; bird's eye: steeply down. Note the lens Brio shows for wide angles (worm's eye 85°, selfie 70°).
+6. With **Light it again** on, the lights are redone for the new view (no "Reference camera changed" message left). **Back to the camera before** returns to the previous camera.
+7. Move the camera with Brio's free camera keys, then place another angle: the same camera is reused.
+8. Match a picture: choose a drawing or photo, mark the head, waist, knees, feet and horizon, and **Match the camera to the picture**. Your character lands on the marks in the faded guide. Try each lens, **Camera side: In front**, **Horizon tilt**, and **Cut saved pictures to its shape**; save a picture: the guide is not in it.
+9. Leave GPose with the camera made, and enter again: nothing is left behind and Place the camera works again.

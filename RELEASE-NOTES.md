@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc33
+# Portrait Light 0.4.0-rc34
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-30. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,7 +6,13 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Camera overlays, stickers, stamping screenshots and a T-rex (new in rc33).** Under Picture, border and effects:
+- **Camera angles, matching a picture, pages and outlines for each character (new in rc34).** The Portrait Light tab
+  has Scene, Light and Extras pages. Scene, Camera moves Brio's free camera to one of twelve angles (close-up to worm's
+  eye, bird's eye, profile, Dutch tilt, selfie and more), worked out from the character's own body, then lights again.
+  Match a picture: mark the head, waist, knees, feet and horizon on a drawing or photo, and the camera moves to show your
+  character the same way, with the picture laid faded over the game as a guide. Character outline gives everyone in the
+  scene their own color. Details: docs/CAMERA-ANGLES-0.4.0-rc34.md.
+- **Camera overlays, stickers, stamping screenshots and a T-rex (rc33).** Under Picture, border and effects:
   eight camera overlays (viewfinder, recording, live stream, date stamp, rangefinder, cinema camera, magazine cover and a
   thirds grid), up to eight stickers (hearts, a star, sparkles, a blossom, a speech bubble or a picture of your own), and
   Stamp new screenshots, which saves a copy of every new game screenshot with all of it. The Dinosaur dig's skull and
@@ -198,5 +204,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc33.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc34.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

@@ -64,6 +64,10 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     private BackdropView? stageView;
     private readonly CharacterOutlines outlines;
     private readonly PictureStudio pictures;
+    private readonly CameraStudio camera;
+    // The game's screen, measured while drawing; Auto Light again this many frames after the camera has moved.
+    private Vector2 screen;
+    private int relightIn;
     private readonly IGameGui gameGui;
     private readonly IUiBuilder drawing;
     private string backdropStatus="";
@@ -118,6 +122,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         outlines=new(entities);
         this.gameConfig=gameConfig;
         pictures=new(framework,textures,readback,()=>gpose.IsGPosing);
+        camera=new(cameras,virtualCameras,textures);
         presetDirectory = Path.Combine(pi.GetPluginConfigDirectory(), "presets");
         legacyPresetDirectory = PluginIdentity.LegacyPresetDirectory(pi.GetPluginConfigDirectory());
         framework.Update += Update;
@@ -135,9 +140,11 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     private void Update(IFramework _)
     {
-        if (!gpose.IsGPosing) { outlines.Forget(gameGui.GameUiHidden); stage.Forget(); water.Forget(); waterStatus=""; stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); sampleBefore=null; subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
+        if (!gpose.IsGPosing) { camera.Forget(); relightIn=0; outlines.Forget(gameGui.GameUiHidden); stage.Forget(); water.Forget(); waterStatus=""; stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); sampleBefore=null; subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
         stage.Finish();
         water.Finish();
+        camera.Update();
+        if(relightIn>0 && --relightIn==0) Run(()=>{layOut=true;Apply(true,true);});
         outlines.Update(gameGui.GameUiHidden);
         if(group.RemoveWhere(x=>!entities.TransformableEntities.Contains(x))>0) {
             InvalidateColors();Clear();status="A group member was removed. Review group members and recalculate.";
@@ -667,13 +674,18 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     });
 
     // ---- Outlines and pictures ----
-    public int Outline => outlines.Get(subject);
+    public int OutlineOf(int character) => character>=0 && character<available.Length ? outlines.Get(available[character]) : 0;
     public string[] OutlineNames => CharacterOutlines.Names;
     public bool AnyOutline => outlines.Any;
-    public void SetOutline(int color) { if(subject is { } actor) Run(()=>outlines.Set(actor,color)); }
-    public void OutlineEveryone()
+    public void SetOutline(int character, int color)
     {
-        int color=Outline;var all=available;
+        if(character<0 || character>=available.Length) return;
+        var actor=available[character];
+        Run(()=>{if(entities.TransformableEntities.Contains(actor)) outlines.Set(actor,color);});
+    }
+    public void OutlineEveryone(int color)
+    {
+        var all=available;
         Run(()=>{foreach(var actor in all) if(entities.TransformableEntities.Contains(actor)) outlines.Set(actor,color);});
     }
     public void RemoveOutlines() => Run(()=>outlines.Clear(gameGui.GameUiHidden));
@@ -691,7 +703,111 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             pictures.AddTo(paths[0]);
         },1,pictureFolder,true);
     private string? pictureFolder;
-    private void DrawBorder() => pictures.DrawPreview(gpose.IsGPosing);
+    private void DrawBorder()
+    {
+        screen=ImGui.GetMainViewport().Size;
+        pictures.DrawPreview(gpose.IsGPosing);
+        camera.DrawGuide(gpose.IsGPosing);
+    }
+
+    // ---- Camera angles and matching a picture ----
+    public CameraStudio Camera => camera;
+    private float ScreenAspect => screen.X>1 && screen.Y>1 ? screen.X/screen.Y : 16/9f;
+    // The usual angles fill the part of the screen the picture is cut to.
+    private ScreenPart CutPart()
+    {
+        if(screen.X<2 || screen.Y<2) return ScreenPart.Whole;
+        var (x,y,w,h)=PictureBorders.Crop((int)screen.X,(int)screen.Y,pictures.Border);
+        return new(x/screen.X,y/screen.Y,w/screen.X,h/screen.Y);
+    }
+    private CameraBody? CameraBodyNow()
+    {
+        if(!gpose.IsGPosing) { camera.Status="Enter GPose first."; return null; }
+        if(manual)
+        {
+            var feet=manualTarget-Vector3.UnitY*manualSize*.5f;
+            return new(feet,Vector3.Lerp(feet,manualTarget,.35f),Vector3.Lerp(feet,manualTarget,.65f),manualTarget,CameraSideNow(feet,Vector3.UnitZ));
+        }
+        ResolveSubject();
+        if(subject is not { } actor) { camera.Status="Choose a character under Subject first."; return null; }
+        return ReadCameraBody(actor);
+    }
+    private CameraBody ReadCameraBody(ActorEntity actor)
+    {
+        if (!entities.TransformableEntities.Contains(actor)) throw new InvalidOperationException("Subject is no longer in this scene.");
+        if (!actor.TryGetCapability<SkeletonPosingCapability>(out var skeleton)) throw new InvalidOperationException("No skeleton available.");
+        var head=skeleton.GetBone("j_kao", PoseInfoSlot.Character);
+        if (head == null || !head.Skeleton.IsValid) throw new InvalidOperationException("No head bone available.");
+        var cb=head.Skeleton.CharacterBase;
+        if (cb == null) throw new InvalidOperationException("Character model is unavailable.");
+        head.Skeleton.UpdateCachedTransforms();
+        Vector3 scale=(Vector3)cb->CharacterBase.DrawObject.Object.Scale * cb->ScaleFactor;
+        Quaternion rotation=cb->CharacterBase.DrawObject.Object.Rotation;
+        Vector3 root=cb->CharacterBase.DrawObject.Object.Position;
+        var matrix=Matrix4x4.CreateScale(scale)*Matrix4x4.CreateFromQuaternion(rotation)*Matrix4x4.CreateTranslation(root);
+        var top=Vector3.Transform(head.LastTransform.Position,matrix);
+        Vector3? Bone(string name) { var b=skeleton.GetBone(name,PoseInfoSlot.Character); return b==null||!b.Skeleton.IsValid ? null : Vector3.Transform(b.LastTransform.Position,matrix); }
+        Vector3 Pair(string name, Vector3 fallback) => (Bone(name+"_l"),Bone(name+"_r")) switch { (Vector3 l,Vector3 r) => (l+r)/2, (Vector3 l,null) => l, (null,Vector3 r) => r, _ => fallback };
+        // The ground between the feet: under the ankles, at the toes, or where the character stands if that is close by.
+        var ankles=Pair("j_asi_d",root);
+        float toes=MathF.Min(Bone("j_asi_e_l")?.Y ?? ankles.Y, Bone("j_asi_e_r")?.Y ?? ankles.Y);
+        float ground=MathF.Abs(toes-root.Y)<.25f*MathF.Max(.3f,scale.Y) ? root.Y : toes-.03f*scale.Y;
+        var feet=new Vector3(ankles.X,ground,ankles.Z);
+        var waist=Bone("j_kosi") ?? Vector3.Lerp(feet,top,.62f);
+        var knees=Pair("j_asi_b",Vector3.Lerp(feet,top,.32f));
+        return new(feet,knees,waist,top,Vector3.Transform(Vector3.UnitZ,rotation));
+    }
+    private Vector3 CameraSideNow(Vector3 from, Vector3 fallback)
+    {
+        var c=cameras.GetCurrentCamera();
+        return c!=null && Matrix4x4.Invert(c->GetViewMatrix(),out var inverse) ? CameraShots.Level(inverse.Translation-from,fallback) : fallback;
+    }
+    // Once the lens has settled: checks that the game shows the head where it was planned, then lights again.
+    private void CameraPlaced(Vector3 head, Vector2? planned)
+    {
+        var c=cameras.GetCurrentCamera();
+        if(planned is Vector2 want && c!=null && ColorSampleMask.Project(head,c->GetViewMatrix()*c->GetProjectionMatrix(),out var got))
+        {
+            float off=Vector2.Distance(got,want);
+            Brio.Log.Info($"Portrait Light camera check: the head lands at {got.X:0.000}, {got.Y:0.000}; planned {want.X:0.000}, {want.Y:0.000}");
+            if(off>.05f) camera.Status+=$" The camera did not land as planned: the head is {off*100:0}% of the screen from its place.";
+        }
+        if(camera.Relight && HasTarget) relightIn=4;
+    }
+    private void PlaceAt(CameraPose pose, CameraBody body) =>
+        camera.Place(pose,()=>CameraPlaced(body.Head,CameraShots.Project(pose,body.Head,ScreenAspect)));
+    public void PlaceCamera() => Run(()=>{
+        if(CameraBodyNow() is not { } body) return;
+        var kind=CameraShots.Kinds[Math.Clamp(camera.Angle,0,CameraShots.Kinds.Length-1)];
+        PlaceAt(CameraShots.Shot(kind.Angle,body,ScreenAspect,camera.OtherSide,CutPart()),body);
+        camera.Status=$"{kind.Name}: the camera is in place. Move it from here with Brio's free camera keys.";
+    });
+    public void MatchCamera() => Run(()=>{
+        if(camera.PictureAspect is not float picture) { camera.Status="Choose a picture first, and wait for it to show."; return; }
+        if(camera.Marks.Count<2) { camera.Status="Mark at least two places on the character in the picture."; return; }
+        if(CameraBodyNow() is not { } body) return;
+        var side=camera.FromFront ? body.Facing : CameraSideNow(body.Feet,body.Facing);
+        var marks=new PictureMarks { Body=new(camera.Marks), Horizon=camera.Horizon, HorizonTilt=camera.HorizonTilt };
+        var match=CameraShots.Match(marks,body,side,ScreenAspect,ScreenPart.Fit(picture,ScreenAspect),camera.Lens);
+        PlaceAt(match.Pose,body);
+        camera.Report(match,match.Pose.Position.Y-body.Feet.Y);
+    });
+    public void UndoCamera() => Run(camera.Undo);
+    public void ChooseCameraPicture() => UIManager.Instance.FileDialogManager.OpenFileDialog("Choose a picture to match###camera_picture_dialog",
+        "Pictures{.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff,.webp}",(success,paths)=>{
+            if(!success || paths.Count!=1) return;
+            pictureFolder=Path.GetDirectoryName(paths[0]);
+            camera.UsePicture(paths[0]);
+        },1,pictureFolder,true);
+    // Saved pictures get the shape of the picture being matched, so they line up with it.
+    public void CutToCameraPicture()
+    {
+        if(camera.PictureAspect is not float aspect) return;
+        var (w,h)=CameraStudio.Sides(aspect);
+        var b=pictures.Border;
+        b.Shape=PictureShape.Custom; b.ShapeWidth=w; b.ShapeHeight=h; b.Position=0;
+        camera.Status=$"Saved pictures are now cut to {w}:{h}, the picture's shape.";
+    }
 
     // Stickers of the user's own pictures.
     public void AddStickerPicture() => UIManager.Instance.FileDialogManager.OpenFileDialog("Choose a picture for the sticker###sticker_picture_dialog",
