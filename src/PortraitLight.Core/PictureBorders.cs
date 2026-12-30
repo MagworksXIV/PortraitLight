@@ -65,11 +65,29 @@ public sealed class BorderSettings
         Style = kind.Style; Color = kind.Color; Second = kind.Second ?? kind.Color;
     }
 
+    /// <summary>The camera overlay, drawn under the border; choose it with <see cref="ChooseOverlay"/>.</summary>
+    public CameraOverlay Overlay { get; private set; } = CameraOverlay.None;
+    public uint OverlayColor { get; set => field = value & 0xFFFFFF; } = 0xFFFFFF;
+    public string OverlayText { get; set => field = PictureOverlays.Clean(value, PictureOverlays.MaxText); } = "";
+    public string OverlayLine { get; set => field = PictureOverlays.Clean(value, PictureOverlays.MaxText); } = "";
+    /// <summary>At most <see cref="PictureOverlays.MaxStickers"/>. The array is replaced, never changed in place.</summary>
+    public Sticker[] Stickers { get; set => field = value is null ? [] : [.. value.Take(PictureOverlays.MaxStickers)]; } = [];
+
+    public void ChooseOverlay(int index)
+    {
+        var kind = PictureOverlays.Kinds[Math.Clamp(index, 0, PictureOverlays.Kinds.Length - 1)];
+        Overlay = kind.Overlay;
+        OverlayColor = kind.Color;
+        OverlayText = kind.Text ?? "";
+        OverlayLine = kind.Line ?? "";
+    }
+
     public BorderSettings Copy() => (BorderSettings)MemberwiseClone();
     public bool Same(BorderSettings o) => (Style, Color, Second, Width, Shape, ShapeWidth, ShapeHeight, Position) == (o.Style, o.Color, o.Second, o.Width, o.Shape, o.ShapeWidth, o.ShapeHeight, o.Position)
-        && (Effect, Amount, EffectSize, Pattern, EffectColor) == (o.Effect, o.Amount, o.EffectSize, o.Pattern, o.EffectColor);
+        && (Effect, Amount, EffectSize, Pattern, EffectColor) == (o.Effect, o.Amount, o.EffectSize, o.Pattern, o.EffectColor)
+        && (Overlay, OverlayColor, OverlayText, OverlayLine) == (o.Overlay, o.OverlayColor, o.OverlayText, o.OverlayLine) && Stickers.SequenceEqual(o.Stickers);
     /// <summary>Whether a saved picture would differ from the screen at all.</summary>
-    public bool Changes => Style != BorderStyle.None || Shape != PictureShape.Screen || Effect != LensEffect.None;
+    public bool Changes => Style != BorderStyle.None || Shape != PictureShape.Screen || Effect != LensEffect.None || Overlay != CameraOverlay.None || Stickers.Length > 0;
 }
 
 public static class PictureBorders
@@ -152,31 +170,34 @@ public static class PictureBorders
     }
 
     /// <summary>Cuts the picture to the chosen shape, puts the lens effect on it and lays the border over it: tightly packed, opaque RGBA.</summary>
-    public static (byte[] Pixels, int Width, int Height) Frame(ReadOnlyMemory<byte> picture, int width, int height, int pitch, BorderSettings settings)
+    /// <param name="when">When the picture was taken, for overlays that show the date or time; now if not given.</param>
+    /// <param name="images">The user's own sticker pictures by file.</param>
+    public static (byte[] Pixels, int Width, int Height) Frame(ReadOnlyMemory<byte> picture, int width, int height, int pitch, BorderSettings settings,
+        DateTime? when = null, Func<string, StickerImage?>? images = null)
     {
         CheckSize(width, height);
         if(pitch < width * 4 || picture.Length < (long)pitch * (height - 1) + width * 4)
             throw new ArgumentException("The picture data is shorter than its size says.");
         var (x, y, w, h) = Crop(width, height, settings);
         if((w, h) == (width, height) && settings.Effect == LensEffect.None)
-            return (Compose(picture, width, height, pitch, settings), width, height);
+            return (Compose(picture, width, height, pitch, settings, when, images), width, height);
         var cut = new byte[w * h * 4];
         for(int row = 0; row < h; row++)
             picture.Span.Slice((y + row) * pitch + x * 4, w * 4).CopyTo(cut.AsSpan(row * w * 4));
         for(int i = 3; i < cut.Length; i += 4)
             cut[i] = 255;
         LensEffects.Apply(cut, w, h, settings);
-        return (Compose(cut, w, h, w * 4, settings), w, h);
+        return (Compose(cut, w, h, w * 4, settings, when, images), w, h);
     }
 
     /// <summary>Alpha of the shade laid over the part of the screen that will be cut off.</summary>
     public const byte OutsideShade = 150;
 
     /// <summary>What to show over the game while posing: the border where the picture will be, and a shade over what is cut off.</summary>
-    public static byte[] RenderPreview(int width, int height, BorderSettings settings)
+    public static byte[] RenderPreview(int width, int height, BorderSettings settings, DateTime? when = null, Func<string, StickerImage?>? images = null)
     {
         var (x, y, w, h) = Crop(width, height, settings);
-        var inside = Overlay(w, h, settings);
+        var inside = Overlay(w, h, settings, when, images);
         if((w, h) == (width, height))
             return inside;
         var pixels = new byte[checked(width * height * 4)];
@@ -187,15 +208,30 @@ public static class PictureBorders
         return pixels;
     }
 
-    /// <summary>What lies over the picture: the lens effect's shading with the border on top. Without an effect, the border alone.</summary>
-    public static byte[] Overlay(int width, int height, BorderSettings settings)
+    /// <summary>What lies over the picture: the lens effect's shading, then <see cref="Top"/>.</summary>
+    public static byte[] Overlay(int width, int height, BorderSettings settings, DateTime? when = null, Func<string, StickerImage?>? images = null)
+    {
+        var top = Top(width, height, settings, when, images);
+        if(settings.Effect == LensEffect.None)
+            return top;
+        var lens = LensEffects.Overlay(width, height, settings);
+        LensEffects.Over(lens, top);
+        return lens;
+    }
+
+    /// <summary>What lies over the lens effect: the camera overlay, the stickers under the border, the border and the stickers
+    /// over it. With none of the first, second and last, the border alone.</summary>
+    public static byte[] Top(int width, int height, BorderSettings settings, DateTime? when = null, Func<string, StickerImage?>? images = null)
     {
         var border = Render(width, height, settings);
-        if(settings.Effect == LensEffect.None)
+        if(settings.Overlay == CameraOverlay.None && settings.Stickers.Length == 0)
             return border;
-        var lens = LensEffects.Overlay(width, height, settings);
-        LensEffects.Over(lens, border);
-        return lens;
+        var under = new byte[border.Length];
+        PictureOverlays.DrawOverlay(under, width, height, settings, when ?? DateTime.Now);
+        PictureOverlays.DrawStickers(under, width, height, settings, false, images);
+        LensEffects.Over(under, border);
+        PictureOverlays.DrawStickers(under, width, height, settings, true, images);
+        return under;
     }
 
     /// <summary>The border alone: RGBA rows from the top, not premultiplied, clear where the picture shows.</summary>
@@ -221,12 +257,13 @@ public static class PictureBorders
     }
 
     /// <summary>Lays the border over a picture and returns tightly packed, opaque RGBA.</summary>
-    public static byte[] Compose(ReadOnlyMemory<byte> picture, int width, int height, int pitch, BorderSettings settings)
+    public static byte[] Compose(ReadOnlyMemory<byte> picture, int width, int height, int pitch, BorderSettings settings,
+        DateTime? when = null, Func<string, StickerImage?>? images = null)
     {
         CheckSize(width, height);
         if(pitch < width * 4 || picture.Length < (long)pitch * (height - 1) + width * 4)
             throw new ArgumentException("The picture data is shorter than its size says.");
-        var result = Render(width, height, settings);
+        var result = Top(width, height, settings, when, images);
         Parallel.For(0, height, y =>
         {
             var from = picture.Span.Slice(y * pitch, width * 4);

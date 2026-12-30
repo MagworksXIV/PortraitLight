@@ -97,6 +97,39 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
     foreach(var (id,bad) in new[]{("Test",recipe),("a/b",recipe),("",recipe),("t",""),("t","{}"),("t","[]"),("t","{\"name\":1}"),("t",recipe.Replace("m_sky","m_none")),("t",recipe.Replace("\"wall\"","\"run\"")),("t",recipe.Replace("m_sky","../m_sky")),("t",recipe.Replace("0165.sgb","0165.exe")),("t",recipe.Replace("#33d6ff","blue")),("t",recipe.Replace("\"height\":4","\"height\":0")),("t",recipe.Replace("\"height\":4","\"height\":1e99")),("t",recipe.Replace("\"step\":5","\"step\":\"5\"")),("t",recipe.Replace("\"One of each.\"","null"))})
     { bool no=false; try { SceneryPack.Read(id,bad,have); } catch(FormatException) { no=true; } Check(no,"a broken recipe is refused with a reason"); }
 
+    { // Pieces joined along their own width, and pairs of models that face to the side (rc33).
+        const string joined="""
+        { "name":"Joined", "sets":[ { "name":"Rex", "about":"A head and a trunk.", "left":"#FFFFFF", "right":"#FFFFFF", "items":[
+          { "do":"pair","use":["m_a"],"name":"Head","aside":2,"most":1.5,"front":0.4,"scale":0.8,"turn":160,"sideways":true },
+          { "do":"pair","use":["m_b"],"name":"Body","aside":2,"most":1.5,"front":0.4,"scale":0.8,"turn":160,"sideways":true,"along":2.5 },
+          { "do":"pair","use":["m_a"],"name":"Lamp","aside":0.5,"front":0.6,"turn":30,"along":1 },
+          { "do":"one","use":["m_a"],"name":"One","aside":-0.3,"front":0.5,"turn":40 },
+          { "do":"one","use":["m_b"],"name":"Next","aside":-0.3,"front":0.5,"turn":40,"along":-1.2 } ] } ] }
+        """;
+        var jp=SceneryPack.Read("test_2",joined,have); var flat=SceneryPack.Read("test_2",joined.Replace(",\"along\":1 }"," }"),have);
+        Check(jp.Sets[0].Items![1].Along==2.5f && jp.Sets[0].Items![1].Sideways && !jp.Sets[0].Items![2].Sideways && jp.Sets[0].Items![0].Along==0 && flat.Sets[0].Items![2].Along==0,"along and sideways are read");
+        static bool Close(Vector3 a,Vector3 b) => Vector3.Distance(a,b)<1e-3f;
+        static Vector3 Width(BackdropPiece p) => Vector3.Transform(Vector3.UnitX,p.Rotation);
+        foreach(float size in new[]{.5f,1f,2f}) foreach(float distance in new[]{1.5f,3.5f,8f}) foreach(float back in new[]{2f,4f})
+        {
+            var s=new BackdropSettings{Distance=distance,Size=size}; var view=new BackdropView(feet,feet+new Vector3(0,1.4f,back),-Vector3.UnitZ,.7f,.4f);
+            BackdropPiece[] P(BackdropSet[] sets,string n) { s.Choose(sets.Length-1,sets); return [.. Backdrops.Plan(view,s,sets).Pieces.Where(p=>p.Name==n)]; }
+            BackdropSet[] js=[..Backdrops.Sets,..jp.Sets],fs=[..Backdrops.Sets,..flat.Sets];
+            var head=P(js,"Head"); var trunk=P(js,"Body"); var lamp=P(js,"Lamp"); var lamp0=P(fs,"Lamp"); var one=P(js,"One")[0]; var next=P(js,"Next")[0];
+            foreach(var two in new[]{head,trunk,lamp}) Check(two.Length==2 && MathF.Abs(two[0].Position.X+two[1].Position.X-2*feet.X)<1e-3f && MathF.Abs(two[0].Position.Z-two[1].Position.Z)<1e-3f,"a pair stands mirrored across the middle");
+            var w0=Width(head[0]); var w1=Width(head[1]); Check(Close(w1,new(-w0.X,w0.Y,w0.Z)) && w0.X<-.9f,"the second of a sideways pair faces the mirrored way");
+            for(int k=0;k<2;k++) Check(Close(trunk[k].Position-head[k].Position,2.5f*.8f*size*Width(head[k])) && Close(Width(trunk[k]),Width(head[k])),"a trunk is joined to its head at every size and distance");
+            Check(MathF.Abs(trunk[0].Position.X-feet.X)>MathF.Abs(head[0].Position.X-feet.X),"the heads face each other, the bodies are on the outside");
+            Check(Close(lamp[0].Position-lamp0[0].Position,size*Width(lamp0[0])) && Close(lamp[1].Position-lamp0[1].Position,-size*Width(lamp0[1])),"along moves a pair the mirrored way");
+            Check(Close(next.Position-one.Position,-1.2f*size*Width(one)),"along moves a single piece along its own width");
+            var dig=new BackdropSettings{Distance=distance,Size=size}; dig.Choose(Array.FindIndex(Backdrops.Sets,x=>x.Name=="Dinosaur dig"));
+            var rex=Backdrops.Plan(view,dig).Pieces; var skull=rex.Single(p=>p.Name=="Dinosaur skull"); var bones=rex.Single(p=>p.Name=="Dinosaur skeleton");
+            Check(Close(bones.Position-skull.Position,2.6f*.9f*size*Width(skull)) && skull.Position.X<feet.X && bones.Position.X>skull.Position.X,"the Dinosaur dig's skull and skeleton make one T-rex");
+        }
+        foreach(var bad in new[]{joined.Replace("\"sideways\":true","\"sideways\":\"yes\""),joined.Replace("\"sideways\":true","\"sideways\":1"),joined.Replace("\"along\":2.5","\"along\":11")})
+        { bool no=false; try { SceneryPack.Read("test_2",bad,have); } catch(FormatException) { no=true; } Check(no,"a wrong along or sideways is refused"); }
+    }
+
     // Packs dropped into the scenery folder.
     var drop=Path.Combine(Path.GetTempPath(),"portraitlight-checks-"+Guid.NewGuid().ToString("N"));
     void Pack(string place,string text) { var to=Directory.CreateDirectory(Path.Combine(drop,place)).FullName; foreach(var n in have) File.WriteAllText(Path.Combine(to,n),n=="scenery.json"?text:"x"); }
@@ -870,6 +903,81 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
     { var bad=new BorderSettings(); bad.ChooseEffect(1); Check(Refuses(()=>LensEffects.Apply(new byte[10],10,10,bad)),"a picture of the wrong size is refused"); }
     static bool Refuses(Action a) { try { a(); return false; } catch(ArgumentException) { return true; } }
 }
+{ // Camera overlays and stickers on pictures (rc33)
+    var when=new DateTime(2026,12,30,14,32,7);
+    Check(PictureOverlays.Kinds.Select(x=>x.Overlay).Distinct().Count()==Enum.GetValues<CameraOverlay>().Length && PictureOverlays.Kinds[0].Overlay==CameraOverlay.None && PictureOverlays.Kinds.Select(x=>x.Name).Distinct().Count()==PictureOverlays.Kinds.Length,"every camera overlay is listed once");
+    Check(PictureOverlays.Stickers.Select(x=>x.Shape).Distinct().Count()==Enum.GetValues<StickerShape>().Length && PictureOverlays.Stickers.Select(x=>x.Name).Distinct().Count()==PictureOverlays.Stickers.Length,"every sticker is listed once");
+    static long Ink(byte[] img){long n=0;for(int i=3;i<img.Length;i+=4)n+=img[i];return n;}
+    for(int k=1;k<PictureOverlays.Kinds.Length;k++) foreach(var (w,h) in new[]{(1920,1080),(1080,1920),(3440,1440),(640,400),(32,24),(1,1)})
+    {
+        var kind=PictureOverlays.Kinds[k]; string what=$"{kind.Name} {w}x{h}";
+        var s=new BorderSettings(); s.ChooseOverlay(k);
+        Check(s.Overlay==kind.Overlay && s.OverlayColor==kind.Color && s.OverlayText==(kind.Text??"") && s.OverlayLine==(kind.Line??"") && s.Changes,what+": choosing it sets the overlay, its color and its words");
+        var img=PictureBorders.Overlay(w,h,s,when); Check(img.Length==w*h*4,what+": has the picture's size");
+        if(w<600) continue;
+        Check(Ink(img)>0,what+": it draws something");
+        Check(img.AsSpan().SequenceEqual(PictureBorders.Overlay(w,h,s,when)),what+": the same settings and time draw the same picture");
+        int clear=0,all=0; for(int y=h*2/5;y<h*3/5;y+=3) for(int x=w*2/5;x<w*3/5;x+=3){all++; if(img[(y*w+x)*4+3]<40) clear++;} Check(clear>all*.8f,what+": the middle, where the character is, stays mostly clear");
+        var t=s.Copy(); t.OverlayColor=0x102030; Check(!s.Same(t) && !img.AsSpan().SequenceEqual(PictureBorders.Overlay(w,h,t,when)),what+": the color changes it");
+        if(PictureOverlays.ShowsText(kind.Overlay)) { var u=s.Copy(); u.OverlayText="DINO 2"; Check(!s.Same(u) && !img.AsSpan().SequenceEqual(PictureBorders.Overlay(w,h,u,when)),what+": the words change it"); }
+        if(PictureOverlays.ShowsLine(kind.Overlay)) { var u=s.Copy(); u.OverlayLine="RAWR"; Check(!s.Same(u) && !img.AsSpan().SequenceEqual(PictureBorders.Overlay(w,h,u,when)),what+": the second line changes it"); }
+        var later=PictureBorders.Overlay(w,h,s,kind.Overlay==CameraOverlay.Magazine?when.AddMonths(1):kind.Overlay==CameraOverlay.DateStamp?when.AddDays(1):when.AddMinutes(1));
+        Check(PictureOverlays.ShowsTime(kind.Overlay)==!img.AsSpan().SequenceEqual(later),what+": only overlays with the time or date change with it");
+    }
+    { var s=new BorderSettings(); Check(PictureBorders.Top(800,500,s,when).AsSpan().SequenceEqual(PictureBorders.Render(800,500,s)) && PictureBorders.Overlay(800,500,s,when).All(b=>b==0),"no overlay and no sticker draw nothing");
+      s.ChooseOverlay(PictureOverlays.IndexOf(CameraOverlay.Viewfinder)); s.ChooseOverlay(0); Check(s.Overlay==CameraOverlay.None && !s.Changes,"choosing no overlay takes it away"); }
+    // Words the font can draw.
+    Check(PictureOverlays.Clean("Hello, wörld! ~{}",40)=="HELLO, WRLD! " && PictureOverlays.Clean(new string('a',99),24).Length==24 && PictureOverlays.Clean(null,5)=="","words are cleaned to what the font can draw");
+    { var s=new BorderSettings{OverlayText="dino\nrex<>",OverlayLine=new string('x',80)}; Check(s.OverlayText=="DINOREX" && s.OverlayLine.Length==PictureOverlays.MaxText,"overlay words are cleaned and capped"); }
+
+    // Stickers.
+    Check(new Sticker(StickerShape.Heart){X=2,Y=-1,Size=0,Turn=999,Opacity=0,Color=0xFF123456}==new Sticker(StickerShape.Heart){X=1,Y=0,Size=Sticker.MinSize,Turn=180,Opacity=.05f,Color=0x123456},"sticker values are kept in range");
+    Check(new Sticker(StickerShape.Star){X=float.NaN,Size=float.PositiveInfinity}==new Sticker(StickerShape.Star),"broken sticker values fall back to the usual ones");
+    { var s=new BorderSettings{Stickers=[.. Enumerable.Range(0,20).Select(i=>new Sticker(StickerShape.Star){X=i/20f})]}; Check(s.Stickers.Length==PictureOverlays.MaxStickers && s.Changes,"at most eight stickers"); s.Stickers=null!; Check(s.Stickers.Length==0 && !s.Changes,"no stickers changes nothing"); }
+    foreach(var kind in PictureOverlays.Stickers.Where(x=>x.Shape!=StickerShape.Picture)) foreach(float turn in new[]{0f,35f,-120f})
+    {
+        int w=1200,h=800; var k=new Sticker(kind.Shape){X=.4f,Y=.55f,Size=.25f,Turn=turn,Color=kind.Color,Text="RAWR!"}; var s=new BorderSettings{Stickers=[k]}; string what=$"{kind.Name} turned {turn}";
+        var img=PictureBorders.Overlay(w,h,s,when); Check(Ink(img)>0,what+": it draws something");
+        float reach=.85f*.25f*Math.Min(w,h); var mid=new Vector2(.4f*w,.55f*h); bool inside=true;
+        for(int y=0;y<h;y+=2) for(int x=0;x<w;x+=2) if(img[(y*w+x)*4+3]>0 && Vector2.Distance(new(x+.5f,y+.5f),mid)>reach) inside=false;
+        Check(inside,what+": it stays around its place");
+        var moved=PictureBorders.Overlay(w,h,new BorderSettings{Stickers=[k with {X=.6f}]},when); Check(!img.AsSpan().SequenceEqual(moved),what+": moving it moves it");
+        var t=new BorderSettings{Stickers=[k with {Size=.4f}]}; Check(!s.Same(t) && Ink(PictureBorders.Overlay(w,h,t,when))>Ink(img),what+": a bigger sticker covers more");
+        Check(Ink(PictureBorders.Overlay(w,h,new BorderSettings{Stickers=[k with {Opacity=.3f}]},when))<Ink(img),what+": a fainter sticker covers less");
+    }
+    { // Under or over the border: a frame border covers the edge of the picture.
+        int w=1200,h=800; var under=new BorderSettings{Stickers=[new Sticker(StickerShape.Heart){X=0,Y=.5f,Size=.2f,Color=0xFF0000}]}; under.Choose(PictureBorders.IndexOf(BorderStyle.Frame)); under.Color=0x00FF00;
+        var over=under.Copy(); over.Stickers=[under.Stickers[0] with {OverBorder=true}];
+        int at=(h/2*w+2)*4; var a=PictureBorders.Overlay(w,h,under,when); var b=PictureBorders.Overlay(w,h,over,when);
+        Check(a[at+1]>200 && a[at]<60,"a sticker under the border is covered by it"); Check(b[at]>200 && b[at+1]<120,"a sticker over the border lies on top of it");
+        var plain=new byte[w*h*4]; PictureOverlays.DrawStickers(plain,w,h,over,false); Check(plain.All(x=>x==0),"stickers over the border are not drawn under it");
+    }
+    { // A picture of the user's own.
+        int iw=300,ih=150; var px=new byte[iw*ih*4]; for(int y=0;y<ih;y++) for(int x=0;x<iw;x++){int i=(y*iw+x)*4; bool left=x<iw/2; px[i]=(byte)(left?255:0);px[i+1]=0;px[i+2]=(byte)(left?0:255);px[i+3]=(byte)(left?255:0);}
+        var image=StickerImage.From(px,iw,ih,iw*4); Check(image.Width==iw && image.Height==ih,"a small sticker picture keeps its size");
+        var k=new Sticker(StickerShape.Picture){File="me.png",X=.5f,Y=.5f,Size=.5f}; var s=new BorderSettings{Stickers=[k]}; int w=1000,h=1000;
+        Check(PictureBorders.Overlay(w,h,s,when).All(x=>x==0) && PictureBorders.Overlay(w,h,s,when,f=>null).All(x=>x==0),"a sticker picture that could not be read is left out");
+        var img=PictureBorders.Overlay(w,h,s,when,f=>f=="me.png"?image:null); int L=(500*w+400)*4,R=(500*w+600)*4;
+        Check(img[L]>240 && img[L+3]>240 && img[L+2]<15,"the picture is drawn where the sticker is"); Check(img[R+3]==0,"see-through parts of the picture stay see-through");
+        var turned=PictureBorders.Overlay(w,h,new BorderSettings{Stickers=[k with {Turn=180}]},when,f=>image); Check(turned[R]>240 && turned[L+3]==0,"a turned picture is turned");
+        var big=new byte[4096*2048*4]; for(int i=0;i<big.Length;i+=8){big[i]=255;big[i+3]=255;} // every other pixel red and opaque, the rest see-through black
+        var small=StickerImage.From(big,4096,2048,4096*4); Check(small.Width==1024 && small.Height==512 && small.Pixels[0]==255 && Math.Abs(small.Pixels[3]-128)<=1,"a big sticker picture is made smaller, its see-through pixels not darkening it");
+        bool refused=false; try { StickerImage.From(new byte[10],10,10,40); } catch(ArgumentException) { refused=true; } Check(refused,"a sticker picture of the wrong size is refused");
+    }
+    { // The saved picture is the preview laid over the picture, overlay and stickers included.
+        int w=1200,h=800; var s=new BorderSettings{Stickers=[new Sticker(StickerShape.Star){X=.2f,Y=.3f},new Sticker(StickerShape.Bubble){X=.7f,Y=.7f,Text="HI",OverBorder=true}]};
+        s.ChooseOverlay(PictureOverlays.IndexOf(CameraOverlay.Recording)); s.Choose(PictureBorders.IndexOf(BorderStyle.Frame)); s.ChooseEffect(LensEffects.IndexOf(LensEffect.Bokeh));
+        var flat=new byte[w*h*4]; for(int i=0;i<flat.Length;i+=4){flat[i]=40;flat[i+1]=120;flat[i+2]=200;flat[i+3]=255;}
+        var (made,mw,mh)=PictureBorders.Frame(flat,w,h,w*4,s,when); var top=PictureBorders.Overlay(w,h,s,when); bool same=mw==w&&mh==h;
+        for(int i=0;i<made.Length && same;i+=4){float a=top[i+3]/255f; for(int c=0;c<3;c++) same&=Math.Abs(made[i+c]-(top[i+c]*a+flat[i+c]*(1-a)))<=2;}
+        Check(same,"the saved picture is the preview over the picture, with overlay, stickers, effect and border");
+        var p=PictureBorders.RenderPreview(w,h,s,when); Check(p.AsSpan().SequenceEqual(top),"the preview shows the overlay and stickers");
+        var square=s.Copy(); square.Shape=PictureShape.Square; var (cut,cw,ch)=PictureBorders.Frame(flat,w,h,w*4,square,when); Check(cw==800&&ch==800,"overlays and stickers work on a cut picture");
+        var t=s.Copy(); Check(t.Same(s) && t.Stickers.SequenceEqual(s.Stickers),"a copy is the same"); t.Stickers=[s.Stickers[0] with {Turn=10},s.Stickers[1]]; Check(!t.Same(s) && s.Stickers[0].Turn==0,"changing a copy's sticker leaves the first alone");
+        var big=new BorderSettings{Stickers=[.. Enumerable.Range(0,8).Select(i=>new Sticker((StickerShape)(i%6)){X=i/8f,Y=.5f,Size=Sticker.MaxSize})]}; big.ChooseOverlay(PictureOverlays.IndexOf(CameraOverlay.Magazine));
+        var sw=System.Diagnostics.Stopwatch.StartNew(); var huge=new byte[3840*2160*4]; PictureBorders.Frame(huge,3840,2160,3840*4,big,when); Check(sw.Elapsed.TotalSeconds<20,"a 4K picture with eight of the biggest stickers is done in time");
+    }
+}
 { // Borders for pictures
     foreach(var (w,h) in new[]{(1920,1080),(1080,1920),(3440,1440),(64,48),(1,1)}) for(int k=0;k<PictureBorders.Kinds.Length;k++) foreach(float width in new[]{BorderSettings.MinWidth,1f,BorderSettings.MaxWidth})
     {
@@ -987,4 +1095,4 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(cycle.Time>=at && cycle.Time-at<=step+1e-5f,$"at speed {speed} and {fps} frames a second, it holds within one frame of {at} s");
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders, picture shapes, lens effects and water.");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders, picture shapes, lens effects, camera overlays, stickers and water.");

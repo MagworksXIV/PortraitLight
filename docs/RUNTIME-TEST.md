@@ -261,3 +261,13 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 5. **Add this effect to a saved screenshot** makes a copy with the effect.
 6. With ReShade or GShade on, note whether the drops show the scene with or without its effects.
 7. Under Background, choose Dinosaur dig and click "Place it and match the lights": the skeleton and skull stand at the sides, nothing stands in front of the character, and nothing behind shows the place you stand in. Try it with a large mount.
+
+## 0.4.0-rc33: camera overlays, stickers, stamping, T-rex
+
+1. Update from `/xlplugins` and restart the game before testing (updating in a running game can stop plugins from setting up their hooks).
+2. In GPose, under Picture, border and effects, choose each Camera overlay with **Show it while posing** on: it shows over the scene and under the border; type in Text and Second line where they show, and change Overlay color.
+3. Add each sticker kind and move, size, turn and fade it; switch **Over the border** with a Frame border on. Add **Your own picture…** with a PNG that has see-through parts.
+4. **Save picture**: the file in Pictures/PortraitLight matches the preview, with the overlay, stickers, effect and border, and no plugin window.
+5. Turn on **Stamp new screenshots** and press the game's screenshot key in GPose: a copy appears in Pictures/PortraitLight within a few seconds, the screenshot itself is unchanged, and the copy does not show the border twice (it would if the game's screenshot included the preview). Note which folder is listed as watched.
+6. Turn off **Only while posing** and take a screenshot outside GPose: it is stamped too. Try **Also watch a ReShade or GShade folder…** with a ReShade screenshot.
+7. Under Background, choose Dinosaur dig and click "Place it and match the lights": the skull and the skeleton make one T-rex behind the character, head on the left, with no gap at the neck.

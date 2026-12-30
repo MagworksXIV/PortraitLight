@@ -7,6 +7,8 @@ using Glasswork;
 using Glasswork.Backend;
 using PortraitLight.Core;
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using Style = PortraitLight.Core.Style;
@@ -105,6 +107,14 @@ public interface IPortraitLightModel
     void SavePicture();
     void AddBorderToFile();
     void OpenPictureFolder();
+    void AddStickerPicture();
+    bool StampScreenshots { get; set; }
+    bool StampOnlyPosing { get; set; }
+    IReadOnlyList<string> StampFolders { get; }
+    string? ExtraStampFolder { get; }
+    int StampedCount { get; }
+    void ChooseStampFolder();
+    void ForgetStampFolder();
 
     bool Follow { get; set; }
     bool Hidden { get; }
@@ -139,6 +149,10 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private static readonly string[] BorderNames = [.. PictureBorders.Kinds.Select(x => x.Name)];
     private static readonly string[] ShapeNames = [.. PictureBorders.Shapes.Select(x => x.Name)];
     private static readonly string[] EffectNames = [.. LensEffects.Kinds.Select(x => x.Name)];
+    private static readonly string[] OverlayNames = [.. PictureOverlays.Kinds.Select(x => x.Name)];
+    private static readonly string[] StickerNames = ["Add a sticker…", .. PictureOverlays.Stickers.Select(x => x.Name)];
+    // Where new stickers go, in turn: the corners first, then the edges, so they start away from the face.
+    private static readonly (float X, float Y)[] StickerSpots = [(.16f, .2f), (.84f, .2f), (.16f, .8f), (.84f, .8f), (.5f, .14f), (.5f, .86f), (.3f, .5f), (.7f, .5f)];
     private static readonly string[] WaterNames = [.. Water.Effects.Select(x => $"{Water.KindName(x.Kind)}: {x.Name}")];
     private static readonly string[] Placements = ["Around the camera", "Around the character", "Fixed in the world"];
     private static readonly string[] ColorModes = ["Stand out from background", "Match the scene"];
@@ -532,6 +546,8 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             if(b.Effect != LensEffect.Grain && Gw.Button("Lay it out differently"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
                 b.Pattern++;
         }
+        DrawCameraOverlay(b);
+        DrawStickers(b);
         if(b.Changes)
         {
             bool show = model.ShowBorder;
@@ -553,10 +569,154 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         ImGui.EndDisabled();
         if(Gw.Button("Open the picture folder"u8, ButtonStyle.Plain, ButtonSize.Small))
             model.OpenPictureFolder();
+        DrawStamping(b);
         if(model.PictureStatus.Length > 0)
             Note(model.PictureStatus);
-        Note("The game's own screenshot key does not include the border or effect. If you use ReShade or GShade, take the screenshot with it and add the border to that file.");
+        Note("The game's own screenshot key does not draw any of this by itself. Turn on Stamp new screenshots for a copy with it, or add it to a saved screenshot.");
         Gw.EndSection();
+    }
+
+    private void DrawCameraOverlay(BorderSettings b)
+    {
+        int overlay = PictureOverlays.IndexOf(b.Overlay);
+        Gw.BeginRow("Camera overlay"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref overlay, OverlayNames) && PictureOverlays.Kinds[overlay].Overlay != b.Overlay)
+            b.ChooseOverlay(overlay);
+        Gw.Tooltip("Marks and writing as a camera, a live stream or a magazine would show them. They lie under the border."u8);
+        Gw.EndRow();
+        if(b.Overlay == CameraOverlay.None)
+            return;
+        Note(PictureOverlays.Kinds[overlay].Description);
+        if(PictureOverlays.ShowsText(b.Overlay))
+            TextRow(b.Overlay == CameraOverlay.Magazine ? "Title" : "Text", b.OverlayText, v => b.OverlayText = v, PictureOverlays.MaxText);
+        if(PictureOverlays.ShowsLine(b.Overlay))
+            TextRow("Second line", b.OverlayLine, v => b.OverlayLine = v, PictureOverlays.MaxText);
+        ColorRow("Overlay color", b.OverlayColor, v => b.OverlayColor = v, _ => { }, () => { });
+        if(PictureOverlays.ShowsText(b.Overlay))
+            Note("Letters are drawn as capitals. Numbers and . , : ' - / ! ? & + % # ( ) @ work too.");
+    }
+
+    private void DrawStickers(BorderSettings b)
+    {
+        var stickers = b.Stickers;
+        int add = 0;
+        Gw.BeginRow("Stickers"u8, stickers.Length > 0 ? $"{stickers.Length} of {PictureOverlays.MaxStickers}" : default);
+        ImGui.SetNextItemWidth(_control);
+        ImGui.BeginDisabled(stickers.Length >= PictureOverlays.MaxStickers);
+        if(Gw.ComboBox(ref add, StickerNames) && add > 0)
+        {
+            var kind = PictureOverlays.Stickers[add - 1];
+            if(kind.Shape == StickerShape.Picture)
+                model.AddStickerPicture();
+            else
+            {
+                var (x, y) = StickerSpots[stickers.Length % StickerSpots.Length];
+                b.Stickers = [.. stickers, new Sticker(kind.Shape) { X = x, Y = y, Color = kind.Color, Size = kind.Shape == StickerShape.Bubble ? .28f : .18f, Text = kind.Shape == StickerShape.Bubble ? "HELLO!" : "" }];
+            }
+        }
+        ImGui.EndDisabled();
+        Gw.Tooltip("Hearts, stars, sparkles, a blossom, a speech bubble or a picture of your own, anywhere on the picture."u8);
+        Gw.EndRow();
+
+        void Replace(int i, Func<Sticker, Sticker> change)
+        {
+            var all = b.Stickers.ToArray();
+            if(i < all.Length)
+            {
+                all[i] = change(all[i]);
+                b.Stickers = all;
+            }
+        }
+        for(int i = 0; i < stickers.Length; i++)
+        {
+            var k = stickers[i];
+            int at = i;
+            ImGui.PushID($"sticker{i}");
+            string name = k.Shape == StickerShape.Picture ? Path.GetFileName(k.File ?? "") : PictureOverlays.Stickers[PictureOverlays.IndexOf(k.Shape)].Name;
+            if(Gw.TreeNode($"{i + 1}. {name}##sticker"))
+            {
+                float x = k.X, y = k.Y, size = k.Size, turn = k.Turn, opacity = k.Opacity;
+                Gw.BeginRow("Left to right"u8);
+                ImGui.SetNextItemWidth(_control);
+                if(KnobSlider(ref x, 0, 1, "0.00"))
+                    Replace(at, s => s with { X = x });
+                Gw.EndRow();
+                Gw.BeginRow("Top to bottom"u8);
+                ImGui.SetNextItemWidth(_control);
+                if(KnobSlider(ref y, 0, 1, "0.00"))
+                    Replace(at, s => s with { Y = y });
+                Gw.EndRow();
+                Gw.BeginRow("Size"u8);
+                ImGui.SetNextItemWidth(_control);
+                if(KnobSlider(ref size, Sticker.MinSize, Sticker.MaxSize, "0.00"))
+                    Replace(at, s => s with { Size = size });
+                Gw.EndRow();
+                Gw.BeginRow("Turn"u8);
+                ImGui.SetNextItemWidth(_control);
+                if(KnobSlider(ref turn, -180, 180, "0°"))
+                    Replace(at, s => s with { Turn = turn });
+                Gw.EndRow();
+                Gw.BeginRow("Opacity"u8);
+                ImGui.SetNextItemWidth(_control);
+                if(KnobSlider(ref opacity, .05f, 1, "0.00"))
+                    Replace(at, s => s with { Opacity = opacity });
+                Gw.EndRow();
+                if(k.Shape != StickerShape.Picture)
+                    ColorRow("Sticker color", k.Color, v => Replace(at, s => s with { Color = v }), _ => { }, () => { });
+                if(k.Shape == StickerShape.Bubble)
+                    TextRow("Words", k.Text, v => Replace(at, s => s with { Text = v }), Sticker.MaxText);
+                bool over = k.OverBorder;
+                Gw.BeginRow("Over the border"u8, over ? "Lies on top of the border" : "Lies under the border");
+                if(Switch(ref over))
+                    Replace(at, s => s with { OverBorder = over });
+                Gw.EndRow();
+                if(stickers.Length < PictureOverlays.MaxStickers && Gw.Button("Add one more like it"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+                    b.Stickers = [.. b.Stickers, k with { X = Math.Clamp(k.X + .08f, 0, 1), Y = Math.Clamp(k.Y + .08f, 0, 1) }];
+                if(Gw.Button("Remove this sticker"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+                    b.Stickers = [.. b.Stickers.Where((_, j) => j != at)];
+                Gw.TreePop();
+            }
+            ImGui.PopID();
+        }
+        if(stickers.Length > 1 && Gw.Button("Remove all stickers"u8, ButtonStyle.Plain, ButtonSize.Small))
+            b.Stickers = [];
+    }
+
+    private void DrawStamping(BorderSettings b)
+    {
+        bool stamp = model.StampScreenshots;
+        Gw.BeginRow("Stamp new screenshots"u8, "A copy of every screenshot the game saves, with all of this on it");
+        if(Switch(ref stamp))
+            model.StampScreenshots = stamp;
+        Gw.EndRow();
+        if(!stamp)
+            return;
+        bool only = model.StampOnlyPosing;
+        Gw.BeginRow("Only while posing"u8);
+        if(Switch(ref only))
+            model.StampOnlyPosing = only;
+        Gw.EndRow();
+        var folders = model.StampFolders;
+        Note(folders.Count == 0 ? "No screenshot folder was found to watch." : "Watching " + string.Join(" and ", folders) + ". The copies go to Pictures, PortraitLight; your screenshots are not changed.");
+        if(!b.Changes)
+            Note("Nothing is stamped until you choose a shape, border, effect, overlay or sticker.");
+        if(Gw.Button(model.ExtraStampFolder is null ? "Also watch a ReShade or GShade folder…"u8 : "Watch a different extra folder…"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            model.ChooseStampFolder();
+        if(model.ExtraStampFolder is not null && Gw.Button("Stop watching the extra folder"u8, ButtonStyle.Plain, ButtonSize.Small))
+            model.ForgetStampFolder();
+        if(model.StampedCount > 0)
+            Note($"{model.StampedCount} stamped so far.");
+    }
+
+    private void TextRow(string title, string value, Action<string> set, int most)
+    {
+        Gw.BeginRow(title);
+        ImGui.SetNextItemWidth(_control);
+        string text = value;
+        if(ImGui.InputText("##" + title, ref text, most))
+            set(text);
+        Gw.EndRow();
     }
 
     private void BackdropSlider(string title, float value, float min, float max, string format, Action<float> set)

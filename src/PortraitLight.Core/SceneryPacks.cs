@@ -29,6 +29,12 @@ public sealed record SceneryItem(string Do, string[] Use, string Name)
     public float Shift { get; init; }
     public float Most { get; init; } = 3;
     public float Turn { get; init; }
+    /// <summary>How far the piece moves along its own width, before it is turned, so one piece can join another
+    /// (a dinosaur's body behind its head). The second of a pair moves the mirrored way.</summary>
+    public float Along { get; init; }
+    /// <summary>The model faces to the side instead of toward the camera, so the second of a pair is turned to mirror
+    /// it across the middle (180 minus the turn) instead of the other way round.</summary>
+    public bool Sideways { get; init; }
 }
 public sealed record SceneryGlow(float Front, float Up, int Count, float Strength);
 
@@ -91,7 +97,8 @@ public sealed record SceneryPack(string Id, string Name, BackdropSet[] Sets)
             Step = Number(x, "step", 4, .2f, 60), Height = Number(x, "height", 4, .2f, 60), Bottom = Number(x, "bottom", 0, -30, 30), Top = Number(x, "top", 0, 0, 10),
             Scale = Number(x, "scale", 1, .05f, 5), Smallest = Number(x, "smallest", .7f, .1f, 3), Front = Number(x, "front", 0, -10, 10),
             Up = Number(x, "up", 0, -10, 10), Behind = Number(x, "behind", 0, -5, 20), Aside = Number(x, "aside", 0, -2, 2),
-            High = Number(x, "high", .5f, 0, 1), Shift = Number(x, "shift", 0, -1, 1), Most = Number(x, "most", 3, .5f, 10), Turn = Number(x, "turn", 0, -180, 180)
+            High = Number(x, "high", .5f, 0, 1), Shift = Number(x, "shift", 0, -1, 1), Most = Number(x, "most", 3, .5f, 10), Turn = Number(x, "turn", 0, -180, 180),
+            Along = Number(x, "along", 0, -10, 10), Sideways = Flag(x, "sideways")
         };
     }
 
@@ -109,6 +116,13 @@ public sealed record SceneryPack(string Id, string Name, BackdropSet[] Sets)
         float value = v.GetSingle();
         return value >= low && value <= high ? value : throw new FormatException(string.Create(CultureInfo.InvariantCulture, $"\"{name}\" has to be from {low} to {high}"));
     }
+    private static bool Flag(JsonElement x, string name) =>
+        !x.TryGetProperty(name, out var v) ? false : v.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw new FormatException($"\"{name}\" has to be true or false"),
+        };
     private static uint Color(JsonElement x, string name)
     {
         var text = Text(x, name, 7);

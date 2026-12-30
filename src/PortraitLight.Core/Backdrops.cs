@@ -261,14 +261,15 @@ public static class Backdrops
             Glows = new(1.4f, 2.2f, 3, .6f),
         },
         // rc32: a dinosaur dig from the game's own fossils, Turali pillars and jungle plants (docs/LENS-AND-DINOSAURS-0.4.0-rc32.md).
-        new("Dinosaur dig", "A jungle dig site with a dinosaur skeleton and skull, Turali pillars, giant ferns, cycads and a clutch of eggs.", null, 0xFFB45C, 0x9FE07A)
+    // rc33: the skull and the skeleton are joined into one T-rex behind the character.
+        new("Dinosaur dig", "A jungle dig site with a T-rex skeleton behind the character, Turali pillars, giant ferns, cycads and a clutch of eggs.", null, 0xFFB45C, 0x9FE07A)
         {
             Items = [
                 new("wall", [Indoor(742)], "Ivy wall") { Step = 4.1f, Height = 7f, Front = -1.9f, Smallest = .7f, Bottom = -.2f },
                 new("pair", [Yard(90)], "Giant fern") { Aside = .9f, Front = .3f, Most = 4.2f, Scale = .45f },
-                new("one", [Yard(125)], "Dinosaur skeleton") { Aside = -.55f, Front = 1.2f, Most = 2.6f, Scale = .85f, Turn = 25f },
-                new("one", [Yard(124)], "Dinosaur skull") { Aside = .55f, Front = 1.1f, Most = 2.5f, Scale = .9f, Turn = -30f },
-                new("pair", [Yard(325)], "Tural pillar") { Aside = .36f, Front = .3f, Most = 1.6f, Scale = .85f },
+                new("one", [Yard(124)], "Dinosaur skull") { Aside = -2f, Most = 1.6f, Front = .2f, Scale = .9f },
+                new("one", [Yard(125)], "Dinosaur skeleton") { Aside = -2f, Most = 1.6f, Front = .2f, Scale = .9f, Along = 2.6f },
+                new("pair", [Yard(325)], "Tural pillar") { Aside = .9f, Front = 1.1f, Most = 3.4f, Scale = .7f },
                 new("pair", [Yard(308)], "Cycad") { Aside = .75f, Front = 1.4f, Most = 3f, Scale = .8f },
                 new("one", [Indoor(1567)], "Eggs") { Aside = .22f, Front = 1.6f, Most = 1.1f, Scale = .6f }],
             Glows = new(1.4f, 2.2f, 3, .6f),
@@ -399,6 +400,14 @@ public static class Backdrops
         // Things in front of the wall stay behind the character.
         float room = distance - .5f;
         float degree = MathF.PI / 180;
+
+        // A model's own width runs across the picture until it is turned: turning by a moves it to (cos a, -sin a).
+        // The mirror of a model that faces the camera also has its width the other way round (mirror -1).
+        void Joined(string path, SceneryItem x, float across, float front, float turned, float mirror = 1)
+        {
+            float a = turned * degree, along = mirror * x.Along * x.Scale * size;
+            Add(path, x.Name, across + along * MathF.Cos(a), front - along * MathF.Sin(a), x.Up * size, x.Scale * size, a);
+        }
         if(set.Items is not null)
         {
             foreach(var x in set.Items)
@@ -438,12 +447,12 @@ public static class Backdrops
                     case "pair":
                     {
                         float side = MathF.Min(half * x.Aside, x.Most * size);
-                        Add(x.Use[0], x.Name, -side, front, x.Up * size, x.Scale * size, x.Turn * degree);
-                        Add(x.Use[^1], x.Name, side, front, x.Up * size, x.Scale * size, -x.Turn * degree);
+                        Joined(x.Use[0], x, -side, front, x.Turn);
+                        Joined(x.Use[^1], x, side, front, x.Sideways ? 180 - x.Turn : -x.Turn, x.Sideways ? 1 : -1);
                         break;
                     }
                     case "one":
-                        Add(x.Use[0], x.Name, Math.Clamp(half * x.Aside, -x.Most * size, x.Most * size), front, x.Up * size, x.Scale * size, x.Turn * degree);
+                        Joined(x.Use[0], x, Math.Clamp(half * x.Aside, -x.Most * size, x.Most * size), front, x.Turn);
                         break;
                     case "bulbs":
                         BulbRow(front, x.Scale * size, x.Shift);

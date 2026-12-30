@@ -15,6 +15,7 @@ using Brio.Game.WorldObjects;
 using Brio.Services.Models;
 using Brio.UI;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game.Config;
 using Dalamud.Interface;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
@@ -104,7 +105,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
 
     public PortraitLightService(IDalamudPluginInterface pi, IFramework framework,
         EntityManager entities, LightingService lighting, CameraService cameras, GPoseService gpose,
-        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras,WorldObjectService objects,IGameGui gameGui,SceneryPacks scenery)
+        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras,WorldObjectService objects,IGameGui gameGui,SceneryPacks scenery,IGameConfig gameConfig)
     {
         this.framework=framework; this.entities=entities;
         this.lighting=lighting; this.cameras=cameras; this.gpose=gpose;
@@ -115,7 +116,8 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         sampler=new SceneColorSampler(textures,readback);
         this.gameGui=gameGui;
         outlines=new(entities);
-        pictures=new(framework,textures,readback);
+        this.gameConfig=gameConfig;
+        pictures=new(framework,textures,readback,()=>gpose.IsGPosing);
         presetDirectory = Path.Combine(pi.GetPluginConfigDirectory(), "presets");
         legacyPresetDirectory = PluginIdentity.LegacyPresetDirectory(pi.GetPluginConfigDirectory());
         framework.Update += Update;
@@ -690,6 +692,52 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         },1,pictureFolder,true);
     private string? pictureFolder;
     private void DrawBorder() => pictures.DrawPreview(gpose.IsGPosing);
+
+    // Stickers of the user's own pictures.
+    public void AddStickerPicture() => UIManager.Instance.FileDialogManager.OpenFileDialog("Choose a picture for the sticker###sticker_picture_dialog",
+        "Pictures{.png,.jpg,.jpeg,.bmp,.gif,.tif,.tiff,.webp}",(success,paths)=>{
+            if(!success || paths.Count!=1) return;
+            pictureFolder=Path.GetDirectoryName(paths[0]);
+            var b=pictures.Border;
+            if(b.Stickers.Length>=PictureOverlays.MaxStickers) return;
+            pictures.ReloadSticker(paths[0]);
+            b.Stickers=[..b.Stickers,new Sticker(StickerShape.Picture){File=paths[0],Size=.3f,X=.5f,Y=.5f}];
+        },1,pictureFolder,true);
+
+    // Stamping new screenshots: the game's own screenshot folder, and one more the user picks (for ReShade or GShade).
+    private readonly IGameConfig gameConfig;
+    private string? extraStampFolder;
+    public bool StampScreenshots
+    {
+        get => pictures.Stamping;
+        set => pictures.Stamp(value?StampTargets():null);
+    }
+    public bool StampOnlyPosing { get => pictures.StampOnlyPosing; set => pictures.StampOnlyPosing=value; }
+    public IReadOnlyList<string> StampFolders => pictures.Stamping?pictures.StampFolders:StampTargets();
+    public string? ExtraStampFolder => extraStampFolder;
+    public int StampedCount => pictures.Stamped;
+    public void ChooseStampFolder() => UIManager.Instance.FileDialogManager.OpenFolderDialog("Choose a screenshot folder to watch###stamp_folder_dialog",
+        (success,path)=>{
+            if(!success || string.IsNullOrWhiteSpace(path)) return;
+            extraStampFolder=path;
+            if(pictures.Stamping) pictures.Stamp(StampTargets());
+        },extraStampFolder??pictureFolder,true);
+    public void ForgetStampFolder()
+    {
+        extraStampFolder=null;
+        if(pictures.Stamping) pictures.Stamp(StampTargets());
+    }
+    private string[] StampTargets()
+    {
+        var list=new List<string>();
+        // The game keeps its folder in its own settings; empty means the usual one under Documents.
+        string? game=null;
+        try { if(gameConfig.TryGet(SystemConfigOption.ScreenShotDir,out string dir) && !string.IsNullOrWhiteSpace(dir)) game=dir; }
+        catch(Exception ex) { Brio.Log.Warning(ex,"Portrait Light could not read the game's screenshot folder"); }
+        list.Add(game ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),"My Games","FINAL FANTASY XIV - A Realm Reborn","screenshots"));
+        if(extraStampFolder is not null) list.Add(extraStampFolder);
+        return [..list.Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
 
     public void LoadRecipe() {settings=Lighting.Recipe(settings.Style);InvalidateColors();SettingsChanged(false);}
     void IPortraitLightModel.InvalidateColors() => InvalidateColors();

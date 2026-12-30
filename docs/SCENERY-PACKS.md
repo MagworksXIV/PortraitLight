@@ -34,6 +34,11 @@ A pack that cannot be read is left out, and the Background section says why.
 | `picture` | One flat picture that fills the view | `step` width, `height`, `bottom`, `behind`, `aside`, `high` (1 keeps its top, 0 its bottom) |
 | `floor` | Tiles from the wall to the camera | `step`, `top` height of its surface, `scale`, `behind`, `turn` |
 | `plants` | A row, each turned a little differently | `step`, `behind`, `bottom` how deep it stands, `scale`, `shift` |
-| `pair` | One on each side of the character | `aside`, `most` largest distance, `front`, `up`, `scale`, `turn` |
+| `pair` | One on each side of the character | `aside`, `most` largest distance, `front`, `up`, `scale`, `turn`, `along`, `sideways` |
 | `one` | A single piece | the same as `pair`; a negative `aside` is left |
 | `bulbs` | A row of the game's string lights | `front`, `scale`, `shift` |
+
+`along` moves a `pair` or `one` piece that many meters along its own width (before it is scaled and turned), so two
+pieces can be joined, such as a body behind a head: give both the same `aside`, `most`, `front`, `scale` and `turn`.
+Set `sideways` to `true` for a pair of models that face to the side instead of the camera: the right one is then turned
+to mirror the left (180 minus `turn`), and moved the mirrored way.

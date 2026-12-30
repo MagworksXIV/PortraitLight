@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc32
+# Portrait Light 0.4.0-rc33
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-30. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,7 +6,13 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Lens effects and a dinosaur dig (new in rc32).** The Picture section, now **Picture, border and effects**, has a
+- **Camera overlays, stickers, stamping screenshots and a T-rex (new in rc33).** Under Picture, border and effects:
+  eight camera overlays (viewfinder, recording, live stream, date stamp, rangefinder, cinema camera, magazine cover and a
+  thirds grid), up to eight stickers (hearts, a star, sparkles, a blossom, a speech bubble or a picture of your own), and
+  Stamp new screenshots, which saves a copy of every new game screenshot with all of it. The Dinosaur dig's skull and
+  skeleton are joined into one T-rex, and scenery packs can join pieces with `along` and `sideways`. Details:
+  docs/OVERLAYS-AND-STICKERS-0.4.0-rc33.md.
+- **Lens effects and a dinosaur dig (rc32).** The Picture section, now **Picture, border and effects**, has a
   lens effect under the border: rain on the lens, rain on a window, fine drizzle, a steamed-up window, a frosted window,
   snow on the lens, a dusty lens, bokeh lights, a light leak or film grain. It shows while posing and goes into saved
   pictures. Rain drops bend the scene behind them. A new built-in background, Dinosaur dig, has the game's dinosaur
@@ -192,5 +198,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc32.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc33.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.
