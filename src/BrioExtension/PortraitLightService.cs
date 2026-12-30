@@ -774,22 +774,25 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         }
         if(camera.Relight && HasTarget) relightIn=4;
     }
-    private void PlaceAt(CameraPose pose, CameraBody body) =>
-        camera.Place(pose,()=>CameraPlaced(body.Head,CameraShots.Project(pose,body.Head,ScreenAspect)));
+    // If the game cannot give the lens, atLens finds the camera for the lens it gives; the check uses where the camera ends.
+    private void PlaceAt(CameraPose pose, CameraBody body, Func<float,CameraPose?> atLens) =>
+        camera.Place(pose,atLens,end=>Run(()=>CameraPlaced(body.Head,CameraShots.Project(end,body.Head,ScreenAspect))));
     public void PlaceCamera() => Run(()=>{
         if(CameraBodyNow() is not { } body) return;
         var kind=CameraShots.Kinds[Math.Clamp(camera.Angle,0,CameraShots.Kinds.Length-1)];
-        PlaceAt(CameraShots.Shot(kind.Angle,body,ScreenAspect,camera.OtherSide,CutPart()),body);
+        bool other=camera.OtherSide; var part=CutPart(); float aspect=ScreenAspect;
+        PlaceAt(CameraShots.Shot(kind.Angle,body,aspect,other,part),body,fov=>CameraShots.Shot(kind.Angle,body,aspect,other,part,fov));
         camera.Status=$"{kind.Name}: the camera is in place. Move it from here with Brio's free camera keys.";
     });
     public void MatchCamera() => Run(()=>{
         if(camera.PictureAspect is not float picture) { camera.Status="Choose a picture first, and wait for it to show."; return; }
-        if(camera.Marks.Count<2) { camera.Status="Mark at least two places on the character in the picture."; return; }
+        if(camera.Marks.Count<1) { camera.Status="Mark at least one place on the character in the picture."; return; }
         if(CameraBodyNow() is not { } body) return;
         var side=camera.FromFront ? body.Facing : CameraSideNow(body.Feet,body.Facing);
         var marks=new PictureMarks { Body=new(camera.Marks), Horizon=camera.Horizon, HorizonTilt=camera.HorizonTilt };
-        var match=CameraShots.Match(marks,body,side,ScreenAspect,ScreenPart.Fit(picture,ScreenAspect),camera.Lens);
-        PlaceAt(match.Pose,body);
+        float aspect=ScreenAspect; var part=ScreenPart.Fit(picture,aspect); var lens=camera.Lens;
+        var match=CameraShots.Match(marks,body,side,aspect,part,lens);
+        PlaceAt(match.Pose,body,fov=>CameraShots.Match(marks,body,side,aspect,part,lens,fov).Pose);
         camera.Report(match,match.Pose.Position.Y-body.Feet.Y);
     });
     public void UndoCamera() => Run(camera.Undo);

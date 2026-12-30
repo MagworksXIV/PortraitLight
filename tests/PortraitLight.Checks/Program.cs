@@ -981,7 +981,7 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
       Check(slowest<500,"matching a picture is quick");
       var two=CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Head]=new(.5f,.2f),[BodyMark.Feet]=new(.5f,.9f),[BodyMark.Waist]=new(float.NaN,.5f)}},body,Vector3.UnitZ,aspect,ScreenPart.Whole);
       Check(two.Guessed && MathF.Abs(two.Pose.Pitch)<2*D && two.Error<.005f,"two marks and no horizon: a level camera, and it says it guessed");
-      bool refused=false; try { CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Head]=new(.5f,.2f)}},body,Vector3.UnitZ,aspect,ScreenPart.Whole); } catch(ArgumentException) { refused=true; } Check(refused,"one mark is not enough");
+      bool refused=false; try { CameraShots.Match(new PictureMarks{Body=new()},body,Vector3.UnitZ,aspect,ScreenPart.Whole); } catch(ArgumentException) { refused=true; } Check(refused,"no marks is not enough");
       // A worm's eye drawing: the horizon at the feet puts the camera on the ground, looking up.
       var worm=CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Head]=new(.6f,.07f),[BodyMark.Waist]=new(.62f,.31f),[BodyMark.Knees]=new(.58f,.62f),[BodyMark.Feet]=new(.5f,.92f)},Horizon=.9f},body,Vector3.UnitZ,aspect,ScreenPart.Fit(9/16f,aspect),CameraLens.Wide);
       Check(worm.Pose.Position.Y<.2f && worm.Pose.Pitch<-15*D && !worm.Guessed,"a worm's eye drawing puts the camera on the ground looking up");
@@ -990,6 +990,47 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
       { var dn=CameraShots.ImageDown(turn*D,aspect); Vector2 On(float y)=>new(.5f+(y-.5f)*dn.X/aspect,.5f+(y-.5f)*dn.Y);
         var tilted=CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Head]=On(.2f),[BodyMark.Waist]=On(.55f),[BodyMark.Feet]=On(.9f)},Horizon=.5f,HorizonTilt=turn},body,Vector3.UnitZ,aspect,ScreenPart.Whole,CameraLens.Normal);
         Check(MathF.Abs(tilted.Pose.Roll-turn*D)<1.5f*D,$"a horizon rising {turn} degrees to the right turns the camera that much"); } }
+}
+{ // After rc34 was tried in game: one mark, a lens the game cannot give, and setting the game's lens
+    const float D=CameraShots.Degree; float aspect=16/9f;
+    var feet=new Vector3(10,0,5); var body=new CameraBody(feet,feet+new Vector3(.02f,.5f,0),feet+new Vector3(0,.95f,.03f),feet+new Vector3(.01f,1.55f,.05f),Vector3.UnitZ);
+    Check(Vector2.Distance(CameraShots.JustOutside(new(.5f,.5f),1,0,ScreenPart.Whole,aspect),new(.5f,-.04f))<1e-4f && MathF.Abs(CameraShots.JustOutside(new(.5f,.3f),-1,0,ScreenPart.Whole,aspect).Y-1.04f)<1e-4f,"just outside the picture, straight up or down from a mark");
+    { var o=CameraShots.JustOutside(new(.5f,.5f),1,20*D,ScreenPart.Whole,aspect); var d=new Vector2((o.X-.5f)*aspect,o.Y-.5f); Check(o.Y<0 && o.X<.5f && MathF.Abs(MathF.Atan2(-d.X,-d.Y)-20*D)<1e-3f,"with a tilted horizon, up the picture leans with it");
+      var part=ScreenPart.Fit(9/16f,aspect); var q=CameraShots.JustOutside(part.ToScreen(new(.5f,.9f)),1,0,part,aspect); Check(MathF.Abs(q.Y+.04f)<1e-4f && MathF.Abs(q.X-part.ToScreen(new(.5f,.9f)).X)<1e-5f,"just outside the picture where it lies on the screen"); }
+    // A close drawing of the shoes: only the feet are marked, with the horizon a little above them.
+    var sketch=ScreenPart.Fit(474/423f,aspect);
+    foreach(var lens in new[]{CameraLens.Wide,CameraLens.Normal,CameraLens.Auto}) foreach(float? horizon in new float?[]{.45f,null})
+    { string what=$"feet only, {lens} lens, {(horizon is null?"no horizon":"with the horizon")}";
+      var m=CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Feet]=new(.34f,.55f)},Horizon=horizon},body,Vector3.UnitZ,aspect,sketch,lens);
+      var f=CameraShots.Project(m.Pose,body.Feet,aspect); var k=CameraShots.Project(m.Pose,body.Knees,aspect);
+      Check(m.Guessed && f is not null && Vector2.Distance(f.Value,sketch.ToScreen(new(.34f,.55f)))<.01f && m.Error<.01f,what+$": the feet land on the mark, and it says it guessed [{m.Guessed} {f} want {sketch.ToScreen(new(.34f,.55f))} err {m.Error} knees {k} pos {m.Pose.Position-body.Feet} pitch {m.Pose.Pitch/D} fov {m.Pose.Fov/D}]");
+      Check(k is not null && k.Value.Y<sketch.Y && k.Value.Y>sketch.Y-.12f,what+": the knees are just above the picture");
+      Check(m.Pose.Position.Y<body.Knees.Y && Vector3.Distance(m.Pose.Position,body.Feet)<1.5f,what+": the camera is low and close to the shoes");
+      if(horizon is null) Check(MathF.Abs(m.Pose.Pitch)<3*D,what+": without the horizon the camera is level"); }
+    { var face=CameraShots.Match(new PictureMarks{Body=new(){[BodyMark.Head]=new(.5f,.4f)},Horizon=.4f},body,Vector3.UnitZ,aspect,ScreenPart.Whole,CameraLens.Normal);
+      var w=CameraShots.Project(face.Pose,body.Waist,aspect); Check(w is not null && w.Value.Y>1 && w.Value.Y<1.12f && MathF.Abs(face.Pose.Position.Y-body.Head.Y)<.1f,"only the head marked: the waist is just below the picture, and the camera is at eye level"); }
+    // The game cannot give the lens: the camera is found again for the lens it gives.
+    foreach(var k in CameraShots.Kinds) foreach(float give in new[]{18f,60f,100f})
+    { var first=CameraShots.Shot(k.Angle,body,aspect); var again=CameraShots.Shot(k.Angle,body,aspect,false,null,give*D);
+      Check(MathF.Abs(again.Fov-give*D)<.2f*D,$"{k.Name} at {give} degrees: it keeps the lens the game gives");
+      var h1=CameraShots.Project(first,body.Head,aspect); var h2=CameraShots.Project(again,body.Head,aspect);
+      Check(h1 is not null && h2 is not null && Vector2.Distance(h1.Value,h2.Value)<.05f,$"{k.Name} at {give} degrees: the head is still where the angle puts it"); }
+    { var marks=new PictureMarks{Body=new(){[BodyMark.Head]=new(.6f,.07f),[BodyMark.Waist]=new(.62f,.31f),[BodyMark.Knees]=new(.58f,.62f),[BodyMark.Feet]=new(.5f,.92f)},Horizon=.9f};
+      var m=CameraShots.Match(marks,body,Vector3.UnitZ,aspect,ScreenPart.Fit(9/16f,aspect),CameraLens.Wide,60*D); Check(MathF.Abs(m.Pose.Fov-60*D)<.2f*D && m.Error<.08f,"matching a picture keeps the lens the game gives"); }
+    // Setting the game's lens through Brio's offset, against a game that eases its lens, shows it late, or turns it the other way.
+    static (LensResult? Result,int Frames) Lens(float want,float slope,float ease,int late,float most=170,bool frozen=false)
+    { const float D=CameraShots.Degree; var c=new LensControl(want*D,-44*D,120*D); float zoom=0, shown=45*D; var seen=new Queue<float>(); int f=0;
+      for(;f<5000 && c.Result is null;f++){ float target=Math.Clamp(45*D+slope*zoom,1*D,most*D); if(!frozen) shown+=(target-shown)*ease; seen.Enqueue(shown); float now=seen.Count>late?seen.Dequeue():seen.Peek(); if(c.Frame(zoom,now) is float next) zoom=next; }
+      return (c.Result,f); }
+    int reached=0,cases=0,slow=0;
+    foreach(float slope in new[]{1f,-1f,.5f,2.5f}) foreach(float ease in new[]{1f,.3f,.1f}) foreach(int late in new[]{0,1,4}) foreach(float want in new[]{15f,28f,38f,50f,85f,110f})
+    { if(45+slope*120<want && 45+slope*-44<want || 45+slope*120>want && 45+slope*-44>want) continue; cases++;
+      var (r,frames)=Lens(want,slope,ease,late); if(r is {Outcome:LensOutcome.Reached} && MathF.Abs(r.Fov-want*D)<LensControl.Close*1.2f) reached++; else Console.WriteLine($"LENSMISS slope {slope} ease {ease} late {late} want {want}: {r?.Outcome} {r?.Fov/D} after {frames}"); if(frames>900) slow++; }
+    Check(cases>150 && reached==cases,$"the lens is reached however the game eases, delays or turns it ({reached} of {cases})");
+    Check(slow==0,"the lens is set within a few seconds");
+    { var (r,_)=Lens(120,1,.3f,1,most:100); Check(r is not null && r.Outcome!=LensOutcome.Reached && MathF.Abs(r.Fov-100*CameraShots.Degree)<1*CameraShots.Degree,"a lens past what the game allows stops at the game's widest"); }
+    { var (r,f)=Lens(30,1,.3f,1,frozen:true); Check(r is {Outcome:LensOutcome.Stuck} && f<400,"a game that does not change its lens is noticed"); }
+    { var (r,_)=Lens(.5f,1,1,0); Check(r is not null && r.Outcome!=LensOutcome.Reached && r.Fov>=1*CameraShots.Degree-1e-4f,"a lens past Brio's least stops there"); }
 }
 { // Camera overlays and stickers on pictures (rc33)
     var when=new DateTime(2026,12,30,14,32,7);
@@ -1183,4 +1224,4 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(cycle.Time>=at && cycle.Time-at<=step+1e-5f,$"at speed {speed} and {fps} frames a second, it holds within one frame of {at} s");
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders, picture shapes, lens effects, camera overlays, stickers, camera angles and water.");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders, picture shapes, lens effects, camera overlays, stickers, camera angles, setting the game's lens and water.");

@@ -79,18 +79,19 @@ public sealed unsafe class CameraStudio(CameraService cameras, VirtualCameraMana
 
     // ---- Moving the camera ----
     private Action? undo;
-    private float? fovWanted;
-    private int fovFrames, fovWait;
-    private float fovSlope = 1;
-    private (float Zoom, float Fov)? fovLast;
+    private LensControl? lens;
+    private int checkIn;
     private VirtualCamera? moving;
-    private Action? done;
+    private CameraPose planned;
+    private Func<float, CameraPose?>? refit;
+    private Action<CameraPose>? done;
 
     public bool CanUndo => undo is not null;
-    public bool Busy => fovWanted is not null;
+    public bool Busy => lens is not null || checkIn > 0;
 
-    /// <summary>Puts Brio's free camera at the pose. Done runs once the lens has settled.</summary>
-    public void Place(CameraPose pose, Action? finished)
+    /// <summary>Puts Brio's free camera at the pose. If the game cannot give the pose's lens, refit gives the pose for the lens
+    /// it did give. Finished runs with the pose the camera ends at, once the game shows it.</summary>
+    public void Place(CameraPose pose, Func<float, CameraPose?>? atLens, Action<CameraPose>? finished)
     {
         var current = virtualCameras.CurrentCamera;
         VirtualCamera camera;
@@ -123,23 +124,28 @@ public sealed unsafe class CameraStudio(CameraService cameras, VirtualCameraMana
                     virtualCameras.SelectCamera(before);
             };
         }
+        Aim(camera, pose);
+        moving = camera;
+        planned = pose;
+        refit = atLens;
+        lens = new(pose.Fov, LeastZoom, MostZoom);
+        checkIn = 0;
+        done = finished;
+    }
+
+    private static void Aim(VirtualCamera camera, CameraPose pose)
+    {
         camera.Position = pose.Position;
         camera.Rotation = new(pose.Yaw, pose.Pitch, 0);
         camera.PivotRotation = pose.Roll;
-        moving = camera;
-        fovWanted = pose.Fov;
-        fovFrames = 0;
-        fovWait = 2;
-        fovSlope = 1;
-        fovLast = null;
-        done = finished;
     }
 
     /// <summary>Brio removes its cameras when GPose ends, so there is nothing left to go back to.</summary>
     public void Forget()
     {
         undo = null;
-        fovWanted = null;
+        lens = null;
+        checkIn = 0;
         done = null;
         moving = null;
     }
@@ -180,7 +186,8 @@ public sealed unsafe class CameraStudio(CameraService cameras, VirtualCameraMana
     {
         var back = undo;
         undo = null;
-        fovWanted = null;
+        lens = null;
+        checkIn = 0;
         done = null;
         back?.Invoke();
         Status = back is null ? "" : "The camera is back where it was.";
@@ -196,41 +203,59 @@ public sealed unsafe class CameraStudio(CameraService cameras, VirtualCameraMana
         return m > 1e-4f && float.IsFinite(m) ? 2 * MathF.Atan(1 / m) : null;
     }
 
-    /// <summary>Every frame: the lens is set by watching what the game really shows, so it works whatever the game adds to it.</summary>
+    /// <summary>Every frame: the lens is set by watching what the game really shows (LensControl), so it works whatever the game
+    /// adds to it. If the game cannot give the lens, the camera is moved to suit the lens it gives.</summary>
     public void Update()
     {
-        if(fovWanted is not float want || moving is null)
-            return;
-        if(!ReferenceEquals(virtualCameras.CurrentCamera, moving))
+        if(moving is not null && !ReferenceEquals(virtualCameras.CurrentCamera, moving) && (lens is not null || checkIn > 0))
         {
-            fovWanted = null;
+            lens = null;
+            checkIn = 0;
             done = null;
             Status = "Another camera was chosen before this one was ready.";
             return;
         }
-        if(fovWait-- > 0)
-            return;
-        if(Fov() is not float now)
-            return;
-        float error = want - now;
-        if(MathF.Abs(error) < .15f * CameraShots.Degree || ++fovFrames > 30 || (fovLast is not null && (moving.FoV <= LeastZoom || moving.FoV >= MostZoom)))
+        if(checkIn > 0)
         {
-            fovWanted = null;
-            var after = done;
-            done = null;
-            if(MathF.Abs(error) > 1 * CameraShots.Degree)
-                Status = $"The lens is {now / CameraShots.Degree:0}° high instead of {want / CameraShots.Degree:0}°: the game goes no further.";
-            after?.Invoke();
+            // The camera was moved to suit the lens: the game shows the new place from the next frame.
+            if(--checkIn == 0)
+                Finish(planned);
             return;
         }
-        if(fovLast is (float zoom, float fov) && MathF.Abs(moving.FoV - zoom) > 1e-4f)
+        if(lens is null || moving is null || Fov() is not float now)
+            return;
+        if(lens.Frame(moving.FoV, now) is float next)
+            moving.FoV = next;
+        if(lens.Result is not { } result)
+            return;
+        var control = lens;
+        lens = null;
+        Brio.Log.Info($"Portrait Light lens: wanted {control.Want / CameraShots.Degree:0.0}°, the game shows {result.Fov / CameraShots.Degree:0.0}° ({result.Outcome}; Brio field of view: {string.Join(", ", control.Steps)}).");
+        if(MathF.Abs(result.Fov - control.Want) <= 1 * CameraShots.Degree)
         {
-            float slope = (now - fov) / (moving.FoV - zoom);
-            fovSlope = MathF.Abs(slope) is > .2f and < 5 ? slope : 1;
+            Finish(planned with { Fov = result.Fov });
+            return;
         }
-        fovLast = (moving.FoV, now);
-        moving.FoV = Math.Clamp(moving.FoV + error / fovSlope, LeastZoom, MostZoom);
-        fovWait = 1;
+        Status = $"The game gives a lens {result.Fov / CameraShots.Degree:0}° high, not the {control.Want / CameraShots.Degree:0}° wanted.";
+        CameraPose? moved = null;
+        try { moved = refit?.Invoke(result.Fov); }
+        catch(Exception ex) { Brio.Log.Error(ex, "Portrait Light could not fit the camera to the lens"); }
+        if(moved is CameraPose fitted)
+        {
+            planned = fitted with { Fov = result.Fov };
+            Aim(moving, planned);
+            Status += " The camera was moved to suit that lens.";
+            checkIn = 3;
+        }
+        else
+            Finish(planned with { Fov = result.Fov });
+    }
+
+    private void Finish(CameraPose pose)
+    {
+        var after = done;
+        done = null;
+        after?.Invoke(pose);
     }
 
     /// <summary>Lays the picture over the game where it was matched, with the marks on it.</summary>

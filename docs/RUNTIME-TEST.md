@@ -283,3 +283,12 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 7. Move the camera with Brio's free camera keys, then place another angle: the same camera is reused.
 8. Match a picture: choose a drawing or photo, mark the head, waist, knees, feet and horizon, and **Match the camera to the picture**. Your character lands on the marks in the faded guide. Try each lens, **Camera side: In front**, **Horizon tilt**, and **Cut saved pictures to its shape**; save a picture: the guide is not in it.
 9. Leave GPose with the camera made, and enter again: nothing is left behind and Place the camera works again.
+
+## 0.4.0-rc35: camera fixes
+
+1. Update from `/xlplugins` and restart the game before testing.
+2. Scene, Camera: place each angle. dalamud.log gets a "Portrait Light lens" line: the lens wanted, the lens the game shows (within a degree), and the steps. Then the "Portrait Light camera check" line: the head within a few hundredths of where it was planned.
+3. Close-up and half body fill the frame as described; the low angle and worm's eye keep the head on the screen.
+4. If the panel says the game gives another lens, the camera was moved to suit it: the character still fills the frame.
+5. Match a picture with only the feet marked, and the horizon: the camera goes low and close to the shoes, and the section says it guessed.
+6. The Horizon tilt slider shows degrees, and How strong shows a number.

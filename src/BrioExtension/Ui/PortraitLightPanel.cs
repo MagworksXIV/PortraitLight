@@ -586,7 +586,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             float tilt = c.HorizonTilt;
             Gw.BeginRow("Horizon tilt"u8, "For a camera turned to one side");
             ImGui.SetNextItemWidth(_control);
-            if(KnobSlider(ref tilt, -30, 30, "%.0f°"))
+            if(KnobSlider(ref tilt, -30, 30, "0°"))
                 c.HorizonTilt = tilt;
             Gw.EndRow();
         }
@@ -603,12 +603,14 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             c.FromFront = side == 1;
         Gw.EndRow();
 
-        ImGui.BeginDisabled(c.Marks.Count < 2 || c.Busy);
+        ImGui.BeginDisabled(c.Marks.Count < 1 || c.Busy);
         if(Gw.Button("Match the camera to the picture"u8, ButtonStyle.Tinted, width: FullWidth))
             model.MatchCamera();
         ImGui.EndDisabled();
-        if(c.Marks.Count < 2)
-            Note("Mark at least two places. The head, the feet and the horizon work best; the waist and knees help find the lens.");
+        if(c.Marks.Count < 1)
+            Note("Mark every part of the character you can see in the picture. The head, the feet and the horizon work best; the waist and knees help find the lens.");
+        else if(c.Marks.Count == 1)
+            Note("With one mark, the next part of the body is taken to be just outside the picture, as in a close shot of the feet. Mark the horizon too, so the camera's height is known.");
 
         bool guide = c.ShowGuide;
         Gw.BeginRow("Show it over the game"u8, "To line up the pose with it");
@@ -620,7 +622,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             float fade = c.GuideOpacity;
             Gw.BeginRow("How strong"u8);
             ImGui.SetNextItemWidth(_control);
-            if(KnobSlider(ref fade, .05f, 1, "%.2f"))
+            if(KnobSlider(ref fade, .05f, 1, "0.00"))
                 c.GuideOpacity = fade;
             Gw.EndRow();
         }

@@ -155,14 +155,15 @@ public static class CameraShots
 
     /// <summary>The camera for one of the usual angles. Other side mirrors it around the character.</summary>
     /// <param name="part">The part of the screen that is the picture, such as the cut of a shape.</param>
-    public static CameraPose Shot(CameraAngle angle, CameraBody body, float screenAspect, bool otherSide = false, ScreenPart? part = null)
+    /// <param name="screenFov">The screen's lens to use instead of the angle's own, when the game cannot give that one.</param>
+    public static CameraPose Shot(CameraAngle angle, CameraBody body, float screenAspect, bool otherSide = false, ScreenPart? part = null, float? screenFov = null)
     {
         var kind = Kinds[IndexOf(angle)];
         var frame = part ?? ScreenPart.Whole;
         float turn = (otherSide ? -kind.Turn : kind.Turn) * Degree;
         var side = Vector3.Transform(body.Facing, Quaternion.CreateFromAxisAngle(Vector3.UnitY, turn));
         // The frame's own field of view, made the screen's.
-        float lens = ScreenFov(kind.Lens * Degree, frame.Height);
+        float lens = screenFov ?? ScreenFov(kind.Lens * Degree, frame.Height);
         // A turned camera tips the character over: the places they should be turn with it, around the middle of the frame.
         float roll = (otherSide ? -kind.Roll : kind.Roll) * Degree;
         var down = ImageDown(roll, screenAspect);
@@ -173,28 +174,59 @@ public static class CameraShots
             return middle + new Vector2(o.Y * down.X / screenAspect, o.Y * down.Y);
         }
         var marks = new Dictionary<BodyMark, Vector2> { [BodyMark.Head] = At(kind.HeadAt), [kind.Lower] = At(kind.LowerAt) };
-        var goal = new Goal(body, side, marks, null, 0, screenAspect, lens, 4, roll, 3, kind.Height * body.Height, 6) { HeldTilt = -kind.Tilt * Degree };
+        // With a lens the game forces, the framing comes first: the camera's height and tilt give way to it.
+        var goal = screenFov is null
+            ? new Goal(body, side, marks, null, 0, screenAspect, lens, 4, roll, 3, kind.Height * body.Height, 6) { HeldTilt = -kind.Tilt * Degree }
+            : new Goal(body, side, marks, null, 0, screenAspect, lens, 60, roll, 3, kind.Height * body.Height, .3f);
         return Solve(goal).Pose;
     }
 
     /// <summary>The camera that shows the character as marked on a picture.</summary>
     /// <param name="side">The way from the character to the camera, around them; only its level part is used.</param>
     /// <param name="part">Where the picture lies on the screen.</param>
-    public static CameraMatch Match(PictureMarks marks, CameraBody body, Vector3 side, float screenAspect, ScreenPart part, CameraLens lens = CameraLens.Auto)
+    /// <param name="screenFov">The screen's lens to use, when the game cannot give the one found.</param>
+    public static CameraMatch Match(PictureMarks marks, CameraBody body, Vector3 side, float screenAspect, ScreenPart part, CameraLens lens = CameraLens.Auto,
+        float? screenFov = null)
     {
         var onScreen = marks.Body.Where(x => float.IsFinite(x.Value.X) && float.IsFinite(x.Value.Y))
             .ToDictionary(x => x.Key, x => part.ToScreen(x.Value));
-        if(onScreen.Count < 2)
-            throw new ArgumentException("Mark at least two places on the character.");
+        if(onScreen.Count < 1)
+            throw new ArgumentException("Mark at least one place on the character.");
         float? horizon = marks.Horizon is float h && float.IsFinite(h) ? part.Y + h * part.Height : null;
         float tilt = float.IsFinite(marks.HorizonTilt) ? Math.Clamp(marks.HorizonTilt, -45, 45) * Degree : 0;
         // Without the horizon two marks cannot tell a low camera looking up from a high one looking level: assume level.
-        bool guessed = horizon is null && onScreen.Count < 3;
-        float lensFov = lens == CameraLens.Auto ? 50 * Degree : ScreenFov(LensFov(lens), part.Height);
-        var goal = new Goal(body, Level(side, body.Facing), onScreen, horizon, tilt, screenAspect, lensFov, lens == CameraLens.Auto ? .03f : 4,
-            0, horizon is null ? .3f : .05f, null, 0) { LevelWeight = horizon is null ? (guessed ? 1.5f : .08f) : 0 };
+        bool guessed = horizon is null && onScreen.Count < 3 || onScreen.Count == 1;
+        int real = onScreen.Count;
+        if(onScreen.Count == 1)
+        {
+            // One mark says where the character is but not how big: the next part along the body is taken to be just
+            // outside the picture, as it is in a close shot of the feet or the face.
+            var (only, at) = onScreen.First();
+            var next = only == BodyMark.Head ? BodyMark.Waist : only - 1;
+            onScreen[next] = JustOutside(at, only == BodyMark.Head ? -1 : 1, tilt, part, screenAspect);
+        }
+        float lensFov = screenFov ?? (lens == CameraLens.Auto ? 50 * Degree : ScreenFov(LensFov(lens), part.Height));
+        float lensWeight = screenFov is not null ? 60 : lens == CameraLens.Auto ? .03f : 4;
+        var goal = new Goal(body, Level(side, body.Facing), onScreen, horizon, tilt, screenAspect, lensFov, lensWeight,
+            0, horizon is null ? .3f : .05f, null, 0) { LevelWeight = horizon is null ? (guessed ? 1.5f : .08f) : 0, RealMarks = real };
         var (pose, error) = Solve(goal);
         return new(pose, error, pose.Fov >= MaxFov - .01f, pose.Fov <= MinFov + .01f, guessed);
+    }
+
+    /// <summary>The place just past the picture's edge, going up it (or down it) from a mark, upright to the horizon's tilt.</summary>
+    public static Vector2 JustOutside(Vector2 at, int up, float tilt, ScreenPart part, float aspect)
+    {
+        // In screen units with across measured like down; up the picture is across the horizon line.
+        var p = new Vector2(at.X * aspect, at.Y);
+        var d = new Vector2(-MathF.Sin(tilt), -MathF.Cos(tilt)) * up;
+        float left = part.X * aspect, right = (part.X + part.Width) * aspect, top = part.Y, bottom = part.Y + part.Height;
+        float t = float.MaxValue;
+        if(d.X > 1e-6f) t = MathF.Min(t, (right - p.X) / d.X);
+        if(d.X < -1e-6f) t = MathF.Min(t, (left - p.X) / d.X);
+        if(d.Y > 1e-6f) t = MathF.Min(t, (bottom - p.Y) / d.Y);
+        if(d.Y < -1e-6f) t = MathF.Min(t, (top - p.Y) / d.Y);
+        var q = p + d * (MathF.Max(0, t) + .04f);
+        return new(q.X / aspect, q.Y);
     }
 
     /// <summary>Which way an upright line points down the screen with the camera turned by this roll, with across measured like down.</summary>
@@ -235,6 +267,8 @@ public static class CameraShots
         public float LevelWeight { get; init; }
         /// <summary>A tilt to hold to, in radians up, or null.</summary>
         public float? HeldTilt { get; init; }
+        /// <summary>How many of the marks the user made; the rest were assumed. The error is the real marks' own.</summary>
+        public int? RealMarks { get; init; }
     }
 
     private const int Count = 6; // distance, height, tilt, lens, turn, roll
@@ -339,11 +373,11 @@ public static class CameraShots
                     }
                 }
         // The error is the marks' own, without the holds.
-        int n = Residuals(g, best, r), marks = g.Marks.Count * 2;
+        int n = Residuals(g, best, r), real = g.RealMarks ?? g.Marks.Count, marks = real * 2;
         float sum = 0;
         for(int i = 0; i < marks; i++)
             sum += r[i] * r[i];
-        return (PoseOf(g, best), MathF.Sqrt(sum / Math.Max(1, g.Marks.Count)));
+        return (PoseOf(g, best), MathF.Sqrt(sum / Math.Max(1, real)));
     }
 
     private static (BodyMark Top, BodyMark Bottom) Span(Goal g)
