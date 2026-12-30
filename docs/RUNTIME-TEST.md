@@ -251,3 +251,13 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 2. Under Background, choose each of the fifteen new rooms and click "Place it and match the lights": every piece loads, nothing stands in front of the character, nothing floats or sinks into the floor.
 3. Look through the see-through walls (Greenhouse lattice, Garlean workshop grate, Doman garden screen, Toy room windows, Kugane round windows, Crystarium and Throne room arches): only the wall behind shows, never the place you stand in.
 4. Check how pieces that can be dyed look undyed: the Allagan machinery wall, the beach chair, the Greenhouse lattice.
+
+## 0.4.0-rc32: lens effects, Dinosaur dig
+
+1. Update from `/xlplugins` and restart the game before testing (updating in a running game can stop plugins from setting up their hooks).
+2. In GPose, under Picture, border and effects, choose each lens effect with **Show it while posing** on: it shows over the scene and under the border, and the panel stays responsive.
+3. Rain on the lens, Rain on a window, Fine drizzle and Steamed-up window: the drops show the scene behind them upside down, lined up with the scene, and follow it when the camera moves. Note how smooth the game stays.
+4. Change How many, Size and Lay it out differently; then **Save picture**: the file in Pictures/PortraitLight has the same drops in the same places as the preview, and no plugin window.
+5. **Add this effect to a saved screenshot** makes a copy with the effect.
+6. With ReShade or GShade on, note whether the drops show the scene with or without its effects.
+7. Under Background, choose Dinosaur dig and click "Place it and match the lights": the skeleton and skull stand at the sides, nothing stands in front of the character, and nothing behind shows the place you stand in. Try it with a large mount.

@@ -138,6 +138,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
     private static readonly string[] BrightnessSteps = [.. Settings.BrightnessLevels.Select(x => $"{x * 100:0}%")];
     private static readonly string[] BorderNames = [.. PictureBorders.Kinds.Select(x => x.Name)];
     private static readonly string[] ShapeNames = [.. PictureBorders.Shapes.Select(x => x.Name)];
+    private static readonly string[] EffectNames = [.. LensEffects.Kinds.Select(x => x.Name)];
     private static readonly string[] WaterNames = [.. Water.Effects.Select(x => $"{Water.KindName(x.Kind)}: {x.Name}")];
     private static readonly string[] Placements = ["Around the camera", "Around the character", "Fixed in the world"];
     private static readonly string[] ColorModes = ["Stand out from background", "Match the scene"];
@@ -189,7 +190,7 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             // The lighting first and together, then the character and the picture, then what is placed in the scene.
             Section("subject", DrawSubject, "Subject"), Section("look", DrawLook, "Lighting"), Section("adjust", DrawAdjust, "Light levels"), Section("color", DrawColor, "Color from the scene"), Section("lamps", DrawLamps, "Lights"),
             Section("presets", DrawPresets, "Presets"), Section("advanced", DrawAdvanced),
-            Section("outline", DrawOutline, "Character outline"), Section("picture", DrawPicture, "Picture and border"),
+            Section("outline", DrawOutline, "Character outline"), Section("picture", DrawPicture, "Picture, border and effects"),
             Section("backdrop", DrawBackdrop, "Background"), Section("water", DrawWater, "Water"), Section("about", DrawAbout)]);
     }
 
@@ -504,7 +505,34 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
             Gw.Tooltip("Makes the whole border bigger or smaller: its distance from the edge, its length and its lines. 1 is the usual size."u8);
             Gw.EndRow();
         }
-        if(b.Style != BorderStyle.None || b.Shape != PictureShape.Screen)
+        int effect = LensEffects.IndexOf(b.Effect);
+        Gw.BeginRow("Lens effect"u8);
+        ImGui.SetNextItemWidth(_control);
+        if(Gw.ComboBox(ref effect, EffectNames) && LensEffects.Kinds[effect].Effect != b.Effect)
+            b.ChooseEffect(effect);
+        Gw.Tooltip("Rain, mist, frost and other things on the lens or on a window in front of it. It lies under the border."u8);
+        Gw.EndRow();
+        var lens = LensEffects.Kinds[LensEffects.IndexOf(b.Effect)];
+        if(b.Effect != LensEffect.None)
+        {
+            Note(lens.Description);
+            float amount = b.Amount, size = b.EffectSize;
+            Gw.BeginRow(b.Effect is LensEffect.Steam or LensEffect.Frost or LensEffect.LightLeak ? "Strength"u8 : b.Effect == LensEffect.Grain ? "Amount"u8 : "How many"u8);
+            ImGui.SetNextItemWidth(_control);
+            if(KnobSlider(ref amount, BorderSettings.MinAmount, BorderSettings.MaxAmount, "0.00"))
+                b.Amount = Math.Clamp(amount, BorderSettings.MinAmount, BorderSettings.MaxAmount);
+            Gw.EndRow();
+            Gw.BeginRow(b.Effect == LensEffect.LightLeak ? "Reach"u8 : "Size"u8);
+            ImGui.SetNextItemWidth(_control);
+            if(KnobSlider(ref size, BorderSettings.MinEffectSize, BorderSettings.MaxEffectSize, "0.00"))
+                b.EffectSize = Math.Clamp(size, BorderSettings.MinEffectSize, BorderSettings.MaxEffectSize);
+            Gw.EndRow();
+            if(lens.Color is not null)
+                ColorRow("Effect color", b.EffectColor, v => b.EffectColor = v, _ => { }, () => { });
+            if(b.Effect != LensEffect.Grain && Gw.Button("Lay it out differently"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+                b.Pattern++;
+        }
+        if(b.Changes)
         {
             bool show = model.ShowBorder;
             Gw.BeginRow("Show it while posing"u8);
@@ -514,20 +542,20 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         }
 
         ImGui.BeginDisabled(model.PictureBusy);
-        if(Gw.Button(b.Style != BorderStyle.None ? "Save picture with this border"u8 : b.Shape != PictureShape.Screen ? "Save picture in this shape"u8 : "Save picture"u8, ButtonStyle.Tinted, icon: FontAwesomeIcon.Camera.ToIconString(), width: FullWidth))
+        if(Gw.Button(b.Style != BorderStyle.None ? "Save picture with this border"u8 : b.Effect != LensEffect.None ? "Save picture with this effect"u8 : b.Shape != PictureShape.Screen ? "Save picture in this shape"u8 : "Save picture"u8, ButtonStyle.Tinted, icon: FontAwesomeIcon.Camera.ToIconString(), width: FullWidth))
             model.SavePicture();
         Gw.Tooltip("Hides the game's interface and every plugin window for a moment, so only the scene is saved"u8);
-        ImGui.BeginDisabled(b.Style == BorderStyle.None && b.Shape == PictureShape.Screen);
-        if(Gw.Button(b.Style == BorderStyle.None ? "Cut a saved screenshot to this shape…"u8 : "Add this border to a saved screenshot…"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+        ImGui.BeginDisabled(!b.Changes);
+        if(Gw.Button(b.Style != BorderStyle.None ? "Add this border to a saved screenshot…"u8 : b.Effect != LensEffect.None ? "Add this effect to a saved screenshot…"u8 : "Cut a saved screenshot to this shape…"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
             model.AddBorderToFile();
-        Gw.Tooltip("Makes a copy with the border. Your screenshot is not changed."u8);
+        Gw.Tooltip("Makes a copy with the border and effect. Your screenshot is not changed."u8);
         ImGui.EndDisabled();
         ImGui.EndDisabled();
         if(Gw.Button("Open the picture folder"u8, ButtonStyle.Plain, ButtonSize.Small))
             model.OpenPictureFolder();
         if(model.PictureStatus.Length > 0)
             Note(model.PictureStatus);
-        Note("The game's own screenshot key does not include the border. If you use ReShade or GShade, take the screenshot with it and add the border to that file.");
+        Note("The game's own screenshot key does not include the border or effect. If you use ReShade or GShade, take the screenshot with it and add the border to that file.");
         Gw.EndSection();
     }
 

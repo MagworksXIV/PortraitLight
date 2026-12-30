@@ -37,6 +37,27 @@ public sealed class BorderSettings
     /// <summary>Where the cut sits along the side that is shortened: -1 left or top, 0 the middle, 1 right or bottom.</summary>
     public float Position { get; set; }
 
+    /// <summary>Rain, frost and the like on the lens; see <see cref="LensEffects"/>.</summary>
+    public LensEffect Effect { get; private set; } = LensEffect.None;
+    public const float MinAmount = .2f, MaxAmount = 2.5f, MinEffectSize = .4f, MaxEffectSize = 2.5f;
+    /// <summary>How many drops or flakes, or how thick the mist, frost or light. 1 is the usual amount.</summary>
+    public float Amount { get; set; } = 1;
+    /// <summary>How big the drops, flakes, crystals or grain are. 1 is the usual size.</summary>
+    public float EffectSize { get; set; } = 1;
+    /// <summary>Another number gives the same effect laid out differently.</summary>
+    public int Pattern { get; set; } = 1;
+    /// <summary>0xRRGGBB, for the effects that have a color.</summary>
+    public uint EffectColor { get; set; } = 0xFFFFFF;
+
+    /// <summary>Picks an effect together with the color that suits it.</summary>
+    public void ChooseEffect(int index)
+    {
+        var kind = LensEffects.Kinds[Math.Clamp(index, 0, LensEffects.Kinds.Length - 1)];
+        Effect = kind.Effect;
+        if(kind.Color is uint color)
+            EffectColor = color;
+    }
+
     /// <summary>Picks a style together with the colors that suit it.</summary>
     public void Choose(int index)
     {
@@ -45,7 +66,10 @@ public sealed class BorderSettings
     }
 
     public BorderSettings Copy() => (BorderSettings)MemberwiseClone();
-    public bool Same(BorderSettings o) => (Style, Color, Second, Width, Shape, ShapeWidth, ShapeHeight, Position) == (o.Style, o.Color, o.Second, o.Width, o.Shape, o.ShapeWidth, o.ShapeHeight, o.Position);
+    public bool Same(BorderSettings o) => (Style, Color, Second, Width, Shape, ShapeWidth, ShapeHeight, Position) == (o.Style, o.Color, o.Second, o.Width, o.Shape, o.ShapeWidth, o.ShapeHeight, o.Position)
+        && (Effect, Amount, EffectSize, Pattern, EffectColor) == (o.Effect, o.Amount, o.EffectSize, o.Pattern, o.EffectColor);
+    /// <summary>Whether a saved picture would differ from the screen at all.</summary>
+    public bool Changes => Style != BorderStyle.None || Shape != PictureShape.Screen || Effect != LensEffect.None;
 }
 
 public static class PictureBorders
@@ -127,18 +151,21 @@ public static class PictureBorders
         return (0, (int)MathF.Round((height - h) * at), width, h);
     }
 
-    /// <summary>Cuts the picture to the chosen shape and lays the border over it: tightly packed, opaque RGBA.</summary>
+    /// <summary>Cuts the picture to the chosen shape, puts the lens effect on it and lays the border over it: tightly packed, opaque RGBA.</summary>
     public static (byte[] Pixels, int Width, int Height) Frame(ReadOnlyMemory<byte> picture, int width, int height, int pitch, BorderSettings settings)
     {
         CheckSize(width, height);
         if(pitch < width * 4 || picture.Length < (long)pitch * (height - 1) + width * 4)
             throw new ArgumentException("The picture data is shorter than its size says.");
         var (x, y, w, h) = Crop(width, height, settings);
-        if((w, h) == (width, height))
+        if((w, h) == (width, height) && settings.Effect == LensEffect.None)
             return (Compose(picture, width, height, pitch, settings), width, height);
         var cut = new byte[w * h * 4];
         for(int row = 0; row < h; row++)
             picture.Span.Slice((y + row) * pitch + x * 4, w * 4).CopyTo(cut.AsSpan(row * w * 4));
+        for(int i = 3; i < cut.Length; i += 4)
+            cut[i] = 255;
+        LensEffects.Apply(cut, w, h, settings);
         return (Compose(cut, w, h, w * 4, settings), w, h);
     }
 
@@ -149,7 +176,7 @@ public static class PictureBorders
     public static byte[] RenderPreview(int width, int height, BorderSettings settings)
     {
         var (x, y, w, h) = Crop(width, height, settings);
-        var inside = Render(w, h, settings);
+        var inside = Overlay(w, h, settings);
         if((w, h) == (width, height))
             return inside;
         var pixels = new byte[checked(width * height * 4)];
@@ -158,6 +185,17 @@ public static class PictureBorders
         for(int row = 0; row < h; row++)
             inside.AsSpan(row * w * 4, w * 4).CopyTo(pixels.AsSpan(((y + row) * width + x) * 4));
         return pixels;
+    }
+
+    /// <summary>What lies over the picture: the lens effect's shading with the border on top. Without an effect, the border alone.</summary>
+    public static byte[] Overlay(int width, int height, BorderSettings settings)
+    {
+        var border = Render(width, height, settings);
+        if(settings.Effect == LensEffect.None)
+            return border;
+        var lens = LensEffects.Overlay(width, height, settings);
+        LensEffects.Over(lens, border);
+        return lens;
     }
 
     /// <summary>The border alone: RGBA rows from the top, not premultiplied, clear where the picture shows.</summary>

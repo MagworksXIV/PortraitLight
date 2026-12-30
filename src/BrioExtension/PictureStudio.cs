@@ -8,6 +8,7 @@ using FFXIVClientStructs.FFXIV.Client.UI;
 using PortraitLight.Core;
 using System;
 using System.IO;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -18,8 +19,16 @@ public sealed class PictureStudio(IFramework framework, ITextureProvider texture
     private const int Rgba = 28; // DXGI_FORMAT_R8G8B8A8_UNORM
 
     private readonly CancellationTokenSource lifetime = new();
-    private Task<IDalamudTextureWrap>? drawing;
+    private Task<(IDalamudTextureWrap Texture, LensLayout Drops, Vector2 At)>? drawing;
     private IDalamudTextureWrap? preview;
+    private LensLayout? previewDrops;
+    private Vector2 previewAt;
+    // A copy of the game's frame, taken before any window is drawn and kept up to date, for the drops to bend.
+    private Task<IDalamudTextureWrap>? sceneLoading;
+    private IDalamudTextureWrap? scene;
+    private bool sceneFailed;
+    /// <summary>The most drops drawn bending the live scene; smaller ones only get their shading while posing.</summary>
+    private const int MaxLiveDrops = 700;
     private BorderSettings? previewSettings;
     private (int Width, int Height) previewSize;
     private bool previewFailed;
@@ -44,7 +53,7 @@ public sealed class PictureStudio(IFramework framework, ITextureProvider texture
             if(done.IsCompletedSuccessfully)
             {
                 preview?.Dispose();
-                preview = done.Result;
+                (preview, previewDrops, previewAt) = done.Result;
             }
             else if(!done.IsCanceled)
             {
@@ -53,10 +62,12 @@ public sealed class PictureStudio(IFramework framework, ITextureProvider texture
                 Brio.Log.Error(done.Exception, "Portrait Light border preview failed");
             }
         }
-        if(!inGPose || !ShowBorder || (Border.Style == BorderStyle.None && Border.Shape == PictureShape.Screen))
+        var viewport = ImGui.GetMainViewport();
+        bool show = inGPose && ShowBorder && Border.Changes;
+        WantScene(show && Border.Effect is LensEffect.RainLens or LensEffect.RainWindow or LensEffect.Drizzle or LensEffect.Steam, viewport.ID);
+        if(!show)
             return;
 
-        var viewport = ImGui.GetMainViewport();
         var size = ((int)viewport.Size.X, (int)viewport.Size.Y);
         if(size.Item1 < 1 || size.Item2 < 1)
             return;
@@ -69,11 +80,77 @@ public sealed class PictureStudio(IFramework framework, ITextureProvider texture
             drawing = Task.Run(async () =>
             {
                 var pixels = PictureBorders.RenderPreview(size.Item1, size.Item2, settings);
-                return await textures.CreateFromRawAsync(RawImageSpecification.Rgba32(size.Item1, size.Item2), pixels, "Portrait Light border", lifetime.Token);
+                var (x, y, w, h) = PictureBorders.Crop(size.Item1, size.Item2, settings);
+                var drops = LensEffects.Layout(w, h, settings);
+                var texture = await textures.CreateFromRawAsync(RawImageSpecification.Rgba32(size.Item1, size.Item2), pixels, "Portrait Light border", lifetime.Token);
+                return (texture, drops, new Vector2(x, y));
             });
         }
         if(preview != null && !previewFailed)
-            ImGui.GetBackgroundDrawList(viewport).AddImage(preview.Handle, viewport.Pos, viewport.Pos + viewport.Size);
+        {
+            var list = ImGui.GetBackgroundDrawList(viewport);
+            if(scene != null && previewDrops is { Drops.Length: > 0 } && previewSize == size)
+                DrawDrops(list, scene, previewDrops, viewport.Pos, previewAt, viewport.Size);
+            list.AddImage(preview.Handle, viewport.Pos, viewport.Pos + viewport.Size);
+        }
+    }
+
+    private void WantScene(bool want, uint viewport)
+    {
+        if(sceneLoading is { IsCompleted: true })
+        {
+            var done = sceneLoading;
+            sceneLoading = null;
+            if(done.IsCompletedSuccessfully)
+            {
+                if(scene == null)
+                    scene = done.Result;
+                else
+                    done.Result.Dispose();
+            }
+            else if(!done.IsCanceled)
+            {
+                sceneFailed = true;
+                Status = "The drops show their shading only, because the game's picture could not be copied: " + done.Exception?.GetBaseException().Message;
+                Brio.Log.Warning(done.Exception, "Portrait Light could not copy the game's picture for the lens drops");
+            }
+        }
+        if(want && scene == null && sceneLoading == null && !sceneFailed)
+            sceneLoading = textures.CreateFromImGuiViewportAsync(new ImGuiViewportTextureArgs
+            {
+                ViewportId = viewport, TakeBeforeImGuiRender = true, AutoUpdate = true
+            }, "Portrait Light lens", lifetime.Token);
+        if(!want && scene != null)
+        {
+            scene.Dispose();
+            scene = null;
+        }
+    }
+
+    // Each drop is a small mesh whose corners take the scene from where LensEffects.Sample says, the same as the saved picture.
+    private static void DrawDrops(ImDrawListPtr list, IDalamudTextureWrap scene, LensLayout layout, Vector2 origin, Vector2 at, Vector2 screen)
+    {
+        Span<float> fine = [0, .55f, .82f, .97f, .999f], coarse = [0, .65f, .999f];
+        int drawn = 0;
+        foreach(var d in layout.Drops)
+        {
+            float r = Math.Min(d.Radius.X, d.Radius.Y);
+            if(r < 2.5f)
+                continue;
+            if(++drawn > MaxLiveDrops)
+                break;
+            var rings = r < 10 ? coarse : fine;
+            int sides = r < 10 ? 10 : r < 40 ? 18 : 28;
+            for(int i = 1; i < rings.Length; i++)
+                for(int k = 0; k < sides; k++)
+                {
+                    float a0 = MathF.Tau * k / sides, a1 = MathF.Tau * (k + 1) / sides;
+                    Vector2 P(float ring, float angle) => d.Center + d.Radius * new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * ring;
+                    Vector2 Uv(Vector2 p) => (at + LensEffects.Sample(d, p)) / screen;
+                    var p1 = P(rings[i - 1], a0); var p2 = P(rings[i - 1], a1); var p3 = P(rings[i], a1); var p4 = P(rings[i], a0);
+                    list.AddImageQuad(scene.Handle, origin + at + p1, origin + at + p2, origin + at + p3, origin + at + p4, Uv(p1), Uv(p2), Uv(p3), Uv(p4), 0xFFFFFFFF);
+                }
+        }
     }
 
     /// <summary>Takes the picture the game shows, without its interface or any plugin window, and saves it with the border.</summary>
@@ -204,8 +281,11 @@ public sealed class PictureStudio(IFramework framework, ITextureProvider texture
             return;
         disposed = true;
         lifetime.Cancel();
-        drawing?.ContinueWith(x => x.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
+        drawing?.ContinueWith(x => x.Result.Texture.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
+        sceneLoading?.ContinueWith(x => x.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
         preview?.Dispose();
         preview = null;
+        scene?.Dispose();
+        scene = null;
     }
 }

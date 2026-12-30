@@ -34,7 +34,7 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
 {
     Vector3 feet=new(12,3,-7);
     var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4,["Ivy wall"]=4.7f,["Bookshelf"]=4,["Log wall"]=4,["Wooden wall"]=4,["Hingan wall"]=4,["Marble wall"]=4,["Riviera wall"]=4,["Oasis wall"]=4,["Ice wall"]=4,["Oriental screen"]=4.6f,["Lattice planters"]=3.08f,["Bookshelf wall"]=4.2f,["Factory wall"]=4,["Dark wall"]=4,["Back wall"]=4,["Window wall"]=6,["Round window wall"]=6,["Allagan wall"]=4};
-    var turned=new HashSet<string>{"Weeping cherry tree","Cherry tree","Petals","Wisteria","Lupins","Maple tree","Ginkgo tree","Maple leaves","Bamboo","Snow","Snowman","Haunted pumpkins","Serving barrel","Beach chair"};
+    var turned=new HashSet<string>{"Weeping cherry tree","Cherry tree","Petals","Wisteria","Lupins","Maple tree","Ginkgo tree","Maple leaves","Bamboo","Snow","Snowman","Haunted pumpkins","Serving barrel","Beach chair","Dinosaur skeleton","Dinosaur skull"};
     foreach(float yaw in new[]{0f,.8f,2.6f,-1.9f}) foreach(float back in new[]{1.2f,3f,7f}) foreach(float high in new[]{.4f,1.4f,2.8f}) foreach(float beside in new[]{0f,.35f,-.35f})
     for(int set=0;set<Backdrops.Sets.Length;set++) foreach(float distance in new[]{1.5f,3.5f,8f}) foreach(float size in new[]{1f,1.6f}) foreach(bool tall in new[]{false,true})
     {
@@ -822,6 +822,54 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(LightPattern.RangeFor([]) is null && LightPattern.RangeFor([float.NaN,float.PositiveInfinity]) is null && LightPattern.RangeFor([500])==LightPattern.MaxReach,"no hits leave the range alone and far hits are capped");
     }
 }
+{ // Lens effects on pictures
+    Check(LensEffects.Kinds.Select(x=>x.Effect).Distinct().Count()==Enum.GetValues<LensEffect>().Length && LensEffects.Kinds.Select(x=>x.Name).Distinct().Count()==LensEffects.Kinds.Length && LensEffects.Kinds[0].Effect==LensEffect.None,"every lens effect is listed once, with none first");
+    var wet=new[]{LensEffect.RainLens,LensEffect.RainWindow,LensEffect.Drizzle,LensEffect.Steam};
+    for(int k=1;k<LensEffects.Kinds.Length;k++) foreach(var (w,h) in new[]{(1280,720),(720,1280),(64,48),(1,1)})
+    {
+        var kind=LensEffects.Kinds[k]; string what=$"{kind.Name} {w}x{h}";
+        var s=new BorderSettings(); s.ChooseEffect(k);
+        Check(s.Effect==kind.Effect && (kind.Color is null || s.EffectColor==kind.Color),what+": choosing it sets the effect and its color");
+        var img=LensEffects.Overlay(w,h,s); Check(img.Length==w*h*4,what+": has the picture's size");
+        var lay=LensEffects.Layout(w,h,s);
+        Check(wet.Contains(kind.Effect)==(lay.Drops.Length>0) || w<100,what+": only wet glass has drops");
+        Check(lay.Drops.All(d=>d.Center.X>=0 && d.Center.X<=w && d.Center.Y>=0 && d.Center.Y<=h*1.02f && d.Radius.X>0 && d.Radius.Y>0 && float.IsFinite(d.Bend)),what+": drops lie on the picture");
+        Check(lay.Drops.Length<=LensEffects.MaxDrops,what+": the number of drops is capped");
+        if(w<1000) continue;
+        long inked=0; for(int i=3;i<img.Length;i+=4) inked+=img[i]; Check(inked>0,what+": it draws something");
+        Check(img.AsSpan().SequenceEqual(LensEffects.Overlay(w,h,s)),what+": the same settings draw the same picture");
+        var t=s.Copy(); t.Pattern++; Check(!s.Same(t),what+": another layout changes the settings");
+        if(kind.Effect!=LensEffect.Grain) Check(!img.AsSpan().SequenceEqual(LensEffects.Overlay(w,h,t)),what+": another layout looks different");
+        long Ink(float amount){var a=s.Copy();a.Amount=amount;var o=LensEffects.Overlay(w,h,a);long n=0;for(int i=3;i<o.Length;i+=4)n+=o[i];return n;}
+        Check(Ink(BorderSettings.MinAmount)<Ink(BorderSettings.MaxAmount),what+": more of it covers more");
+        if(kind.Effect is LensEffect.RainLens or LensEffect.RainWindow or LensEffect.Drizzle) { bool apart=true; var ds=lay.Drops; for(int i=0;i<ds.Length && apart;i++) for(int j=i+1;j<ds.Length;j++) if(Vector2.Distance(ds[i].Center,ds[j].Center)<Math.Min(ds[i].Radius.X,ds[j].Radius.X)) { apart=false; break; } Check(apart,what+": drops do not lie on each other"); }
+    }
+    { var s=new BorderSettings(); Check(LensEffects.Layout(640,480,s).Drops.Length==0 && LensEffects.Overlay(640,480,s).All(b=>b==0),"no effect draws nothing");
+      Check(PictureBorders.Overlay(640,480,s).AsSpan().SequenceEqual(PictureBorders.Render(640,480,s)),"without an effect the overlay is the border alone");
+      Check(!s.Changes,"nothing chosen changes nothing"); s.ChooseEffect(LensEffects.IndexOf(LensEffect.Frost)); Check(s.Changes,"an effect alone changes the picture");
+      var e=new BorderSettings(); Check(!s.Same(e),"choosing an effect changes the settings"); e=s.Copy(); e.Amount=2; Check(!s.Same(e),"the amount changes the settings"); e=s.Copy(); e.EffectSize=2; Check(!s.Same(e),"the size changes the settings"); e=s.Copy(); e.EffectColor=1; Check(!s.Same(e),"the effect color changes the settings");
+      e=s.Copy(); e.Amount=float.NaN; e.EffectSize=99; var o=LensEffects.Overlay(320,200,e); Check(o.Length==320*200*4,"amounts and sizes out of range are kept in range"); }
+    // A drop shows the scene upside down and leaves the rest alone.
+    { var d=new LensDrop(new(100,100),new(20,20),-2); Check(LensEffects.Sample(d,new(300,50))==new Vector2(300,50) && LensEffects.Sample(d,new(100,120.5f))==new Vector2(100,120.5f),"a point outside a drop is its own");
+      Check(LensEffects.Sample(d,new(100,90)).Y>100 && LensEffects.Sample(d,new(110,100)).X<100,"a drop turns the scene upside down");
+      Check(Vector2.Distance(LensEffects.Sample(d,new(100,100)),new(100,100))<1e-3f,"the middle of a drop shows what is behind it"); }
+    // On an even color, bending changes nothing, so the saved picture is just the overlay on top: the same as the preview.
+    foreach(var fx in new[]{LensEffect.RainLens,LensEffect.RainWindow,LensEffect.Steam,LensEffect.Frost,LensEffect.Bokeh})
+    { var s=new BorderSettings(); s.ChooseEffect(LensEffects.IndexOf(fx)); s.Choose(PictureBorders.IndexOf(BorderStyle.Frame)); int w=1200,h=800; var flat=new byte[w*h*4]; for(int i=0;i<flat.Length;i+=4){flat[i]=40;flat[i+1]=120;flat[i+2]=200;flat[i+3]=255;}
+      var (made,mw,mh)=PictureBorders.Frame(flat,w,h,w*4,s); var over=PictureBorders.Overlay(w,h,s); bool same=mw==w&&mh==h;
+      for(int i=0;i<made.Length && same;i+=4) { float a=over[i+3]/255f; for(int c=0;c<3;c++) same&=Math.Abs(made[i+c]-(over[i+c]*a+flat[i+c]*(1-a)))<=2; } Check(same,LensEffects.Kinds[LensEffects.IndexOf(fx)].Name+": the saved picture is the preview over the picture"); }
+    // On a gradient the drops really bend the picture, and nothing outside them moves.
+    { var s=new BorderSettings(); s.ChooseEffect(LensEffects.IndexOf(LensEffect.RainLens)); int w=900,h=600; var pic=new byte[w*h*4]; for(int y=0;y<h;y++) for(int x=0;x<w;x++){int i=(y*w+x)*4;pic[i]=(byte)(x*255/w);pic[i+1]=(byte)(y*255/h);pic[i+2]=128;pic[i+3]=255;}
+      var copy=(byte[])pic.Clone(); LensEffects.Apply(copy,w,h,s); var lay=LensEffects.Layout(w,h,s); var over=LensEffects.Overlay(w,h,s); int moved=0; bool still=true;
+      for(int y=0;y<h;y++) for(int x=0;x<w;x++){int i=(y*w+x)*4; bool inside=lay.Drops.Any(d=>((new Vector2(x+.5f,y+.5f)-d.Center)/d.Radius).Length()<1.05f); if(inside){ if(over[i+3]<40 && Math.Abs(copy[i+1]-pic[i+1])>20) moved++; } else still&=copy[i]==pic[i]&&copy[i+1]==pic[i+1]; }
+      Check(moved>100,"drops bend the scene behind them"); Check(still,"outside the drops the picture is untouched"); }
+    // A shape cut keeps the effect inside the cut.
+    { var s=new BorderSettings{Shape=PictureShape.Square}; s.ChooseEffect(LensEffects.IndexOf(LensEffect.Snow)); int w=1600,h=900; var pic=new byte[w*h*4]; var (made,mw,mh)=PictureBorders.Frame(pic,w,h,w*4,s); Check(mw==900&&mh==900,"an effect does not change the shape");
+      var flat=new byte[900*900*4]; for(int i=3;i<flat.Length;i+=4) flat[i]=255; LensEffects.Apply(flat,900,900,s); Check(made.AsSpan().SequenceEqual(flat),"the effect is laid out on the cut picture"); }
+    { var s=new BorderSettings(); s.ChooseEffect(LensEffects.IndexOf(LensEffect.Drizzle)); s.Amount=BorderSettings.MaxAmount; s.EffectSize=BorderSettings.MinEffectSize; var sw=System.Diagnostics.Stopwatch.StartNew(); var big=new byte[3840*2160*4]; LensEffects.Apply(big,3840,2160,s); Check(sw.Elapsed.TotalSeconds<15,"a 4K picture with the most drops is done in time"); }
+    { var bad=new BorderSettings(); bad.ChooseEffect(1); Check(Refuses(()=>LensEffects.Apply(new byte[10],10,10,bad)),"a picture of the wrong size is refused"); }
+    static bool Refuses(Action a) { try { a(); return false; } catch(ArgumentException) { return true; } }
+}
 { // Borders for pictures
     foreach(var (w,h) in new[]{(1920,1080),(1080,1920),(3440,1440),(64,48),(1,1)}) for(int k=0;k<PictureBorders.Kinds.Length;k++) foreach(float width in new[]{BorderSettings.MinWidth,1f,BorderSettings.MaxWidth})
     {
@@ -939,4 +987,4 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
         Check(cycle.Time>=at && cycle.Time-at<=step+1e-5f,$"at speed {speed} and {fps} frames a second, it holds within one frame of {at} s");
     }
 }
-Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders, picture shapes and water.");
+Console.WriteLine($"PASS: {checks} assertions across placement, selection, head axes, face patterns, side choice, sampling, RGB, authored recipes, scene colors, group coverage, installer identity, preset import, light textures, custom light textures, action effects, backgrounds, picture borders, picture shapes, lens effects and water.");

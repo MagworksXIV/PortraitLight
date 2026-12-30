@@ -1,12 +1,17 @@
-# Portrait Light 0.4.0-rc31
+# Portrait Light 0.4.0-rc32
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
-Release candidate, prepared 2026-12-28. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
+Release candidate, prepared 2026-12-30. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
 game.** Placing and repeating spell effects worked in game in rc13, Double rim with fixed colors placed its lights in rc19, and backgrounds worked in rc20. If something misbehaves, 0.4.0-rc20 is on the releases page.
 
 ## Changes since 0.4.0-rc1
 
-- **Furniture rooms instead of picture backgrounds (new in rc31).** The fifteen backgrounds that were one big
+- **Lens effects and a dinosaur dig (new in rc32).** The Picture section, now **Picture, border and effects**, has a
+  lens effect under the border: rain on the lens, rain on a window, fine drizzle, a steamed-up window, a frosted window,
+  snow on the lens, a dusty lens, bokeh lights, a light leak or film grain. It shows while posing and goes into saved
+  pictures. Rain drops bend the scene behind them. A new built-in background, Dinosaur dig, has the game's dinosaur
+  skeleton and skull, Turali pillars, cycads, giant ferns and eggs. Details: docs/LENS-AND-DINOSAURS-0.4.0-rc32.md.
+- **Furniture rooms instead of picture backgrounds (rc31).** The fifteen backgrounds that were one big
   phasmascape picture are now rooms built from the game's own furniture: Lominsan harbor, Ul'dahn courtyard, Ice palace,
   Doman garden, Greenhouse, Sharlayan study, Ishgardian hearth, Garlean workshop, Moonlit room, Toy room, Crystarium
   hall, Allagan laboratory, Kugane tea house, Beach hut and Gold Saucer arcade. Walls that can be seen through have a
@@ -187,5 +192,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc31.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc32.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

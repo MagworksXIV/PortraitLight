@@ -259,6 +259,19 @@ public static class Backdrops
                 new("pair", [Indoor(21)], "Banner") { Aside = .5f, Front = .05f, Most = 2.4f, Up = 2.4f },
                 new("pair", [Indoor(82)], "Candles") { Aside = .32f, Front = .6f, Most = 1.7f }],
             Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        // rc32: a dinosaur dig from the game's own fossils, Turali pillars and jungle plants (docs/LENS-AND-DINOSAURS-0.4.0-rc32.md).
+        new("Dinosaur dig", "A jungle dig site with a dinosaur skeleton and skull, Turali pillars, giant ferns, cycads and a clutch of eggs.", null, 0xFFB45C, 0x9FE07A)
+        {
+            Items = [
+                new("wall", [Indoor(742)], "Ivy wall") { Step = 4.1f, Height = 7f, Front = -1.9f, Smallest = .7f, Bottom = -.2f },
+                new("pair", [Yard(90)], "Giant fern") { Aside = .9f, Front = .3f, Most = 4.2f, Scale = .45f },
+                new("one", [Yard(125)], "Dinosaur skeleton") { Aside = -.55f, Front = 1.2f, Most = 2.6f, Scale = .85f, Turn = 25f },
+                new("one", [Yard(124)], "Dinosaur skull") { Aside = .55f, Front = 1.1f, Most = 2.5f, Scale = .9f, Turn = -30f },
+                new("pair", [Yard(325)], "Tural pillar") { Aside = .36f, Front = .3f, Most = 1.6f, Scale = .85f },
+                new("pair", [Yard(308)], "Cycad") { Aside = .75f, Front = 1.4f, Most = 3f, Scale = .8f },
+                new("one", [Indoor(1567)], "Eggs") { Aside = .22f, Front = 1.6f, Most = 1.1f, Scale = .6f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         }];
 
     // Measured from the models: width of one piece without its overlap, height, and how far the front stands out.
