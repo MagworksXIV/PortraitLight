@@ -1032,6 +1032,33 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
     { var (r,f)=Lens(30,1,.3f,1,frozen:true); Check(r is {Outcome:LensOutcome.Stuck} && f<400,"a game that does not change its lens is noticed"); }
     { var (r,_)=Lens(.5f,1,1,0); Check(r is not null && r.Outcome!=LensOutcome.Reached && r.Fov>=1*CameraShots.Degree-1e-4f,"a lens past Brio's least stops there"); }
 }
+{ // Lighting to suit each camera angle, and a camera angle to suit each lighting
+    const float D=CameraShots.Degree; float aspect=16/9f;
+    Check(ShotLighting.ForAngles.Select(x=>x.Angle).SequenceEqual(CameraShots.Kinds.Select(x=>x.Angle)),"every camera angle has a lighting, in the angles' order");
+    Check(ShotLighting.ForLights.Select(x=>x.Light).SequenceEqual(Enum.GetValues<Style>()),"every lighting has a camera angle, in the styles' order");
+    Check(ShotLighting.ForAngles.All(x=>x.Why.Length>20 && x.Why.EndsWith('.')) && ShotLighting.ForLights.All(x=>x.Why.Length>20 && x.Why.EndsWith('.')),"each pairing says why");
+    int both=ShotLighting.ForAngles.Count(x=>ShotLighting.CameraFor(x.Light).Angle==x.Angle);
+    Check(both>=8,$"most pairings agree both ways ({both} of {ShotLighting.ForAngles.Length})");
+    // Each angle's camera, lit with its lighting: the lights are found, near the character, and the face is lit from the camera's side.
+    var feet=new Vector3(3,0,-2); var body=new CameraBody(feet,feet+Vector3.UnitY*.5f,feet+Vector3.UnitY*.95f,feet+Vector3.UnitY*1.55f,Vector3.UnitZ);
+    var litOne=new Subject(body.Head,Quaternion.Identity,body.Waist,1.6f);
+    foreach(var k in CameraShots.Kinds) foreach(bool other in new[]{false,true})
+    { var light=ShotLighting.LightFor(k.Angle).Light; string what=$"{k.Name} lit with {Lighting.StyleNames[(int)light]}{(other?", other side":"")}";
+      var pose=CameraShots.Shot(k.Angle,body,aspect,other);
+      var up=Vector3.Transform(Vector3.UnitY,Quaternion.Inverse(Quaternion.CreateFromRotationMatrix(CameraShots.View(pose))));
+      var s=new Settings(); Lighting.UseStyle(s,light);
+      if(Lighting.AutoMirror(litOne,pose.Position,s) is bool side) s.Mirror=side;
+      var rig=Lighting.Calculate(litOne,pose.Position,up,s);
+      Check(rig.Lamps.Length>0 && rig.Lamps.All(l=>float.IsFinite(l.Position.X+l.Position.Y+l.Position.Z) && Vector3.Distance(l.Position,body.Head)<20),what+": the lights are near the character");
+      var key=rig.Lamps.FirstOrDefault(l=>l.Role=="Key");
+      if(key is not null && k.Angle!=CameraAngle.Behind && light is not Style.Rim and not Style.DoubleRim)
+      { var toCam=CameraShots.Level(pose.Position-body.Head,Vector3.UnitZ); var toKey=CameraShots.Level(key.Position-body.Head,Vector3.UnitZ);
+        Check(Vector3.Dot(toCam,toKey)>-.2f,what+": the key is on the camera's side of the character"); } }
+    { var s=new Settings(); Lighting.UseStyle(s,Style.HighKey); Check(s.Style==Style.HighKey && s.Background==1,"choosing high key lights the background");
+      Lighting.UseStyle(s,Style.Rembrandt); Check(s.Background==0 && s.Elevation==Lighting.DefaultElevation(Style.Rembrandt),"choosing another style puts the background light and key height back");
+      s.Elevation=50; s.Background=2; Lighting.UseStyle(s,Style.Loop); Check(s.Elevation==50 && s.Background==2,"a key height or background light set by hand is kept");
+      Lighting.UseStyle(s,Style.DoubleRim); Check(s.Focus,"double rim focuses the beams"); }
+}
 { // Camera overlays and stickers on pictures (rc33)
     var when=new DateTime(2026,12,30,14,32,7);
     Check(PictureOverlays.Kinds.Select(x=>x.Overlay).Distinct().Count()==Enum.GetValues<CameraOverlay>().Length && PictureOverlays.Kinds[0].Overlay==CameraOverlay.None && PictureOverlays.Kinds.Select(x=>x.Name).Distinct().Count()==PictureOverlays.Kinds.Length,"every camera overlay is listed once");

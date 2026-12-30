@@ -25,6 +25,8 @@ public sealed unsafe class CameraStudio(CameraService cameras, VirtualCameraMana
     public bool OtherSide { get; set; }
     /// <summary>Run Auto Light again once the camera is in place, so the lights suit the new view.</summary>
     public bool Relight { get; set; } = true;
+    /// <summary>Light again with the style that suits the angle placed, rather than the style chosen.</summary>
+    public bool LightToSuit { get; set; } = true;
     public string Status { get; set; } = "";
 
     // ---- The picture to match ----

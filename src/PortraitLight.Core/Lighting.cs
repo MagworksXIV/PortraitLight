@@ -137,6 +137,20 @@ public static class HeadAxes
 
 public static class Lighting
 {
+    /// <summary>Choose a style: the key height and the background light follow it unless they were set by hand.</summary>
+    public static void UseStyle(Settings s, Style style)
+    {
+        if(s.Elevation == DefaultElevation(s.Style))
+            s.Elevation = DefaultElevation(style);
+        // High key also lights the background, unless that was set by hand.
+        if(s.Background == UsualBackground(s.Style))
+            s.Background = UsualBackground(style);
+        s.Style = style;
+        // Two lights behind the character would flood the background without it.
+        if(style == Style.DoubleRim)
+            s.Focus = true;
+    }
+    public static float UsualBackground(Style style) => style == Style.HighKey ? 1 : 0;
     public static float DefaultElevation(Style style) => style switch {
         Style.Rembrandt => 35, Style.Butterfly or Style.Clamshell => 35, Style.Split or Style.SplitWithFill => 10, _ => 25 };
     // These styles are named after the shadow the nose casts on the face, so their key needs a character

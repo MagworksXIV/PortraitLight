@@ -292,3 +292,12 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 4. If the panel says the game gives another lens, the camera was moved to suit it: the character still fills the frame.
 5. Match a picture with only the feet marked, and the horizon: the camera goes low and close to the shoes, and the section says it guessed.
 6. The Horizon tilt slider shows degrees, and How strong shows a number.
+
+## 0.4.0-rc36: cameras and lights that suit each other
+
+1. Update from `/xlplugins` and restart the game before testing.
+2. Scene, Camera, with a character chosen: **Lighting to suit the angle** names a lighting for each angle. Place the camera: the lights come back in that style, and the Light page shows it.
+3. Undo, next to Hide and Remove: the style and lights from before come back.
+4. Turn **Lighting to suit the angle** off: placing the camera lights again with the chosen style.
+5. Light page: **Camera to suit it** places the named angle and lights again, keeping the style.
+6. Profile with Butterfly and three-quarter with Rembrandt: the side of the face toward the camera is lit.

@@ -763,7 +763,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         return c!=null && Matrix4x4.Invert(c->GetViewMatrix(),out var inverse) ? CameraShots.Level(inverse.Translation-from,fallback) : fallback;
     }
     // Once the lens has settled: checks that the game shows the head where it was planned, then lights again.
-    private void CameraPlaced(Vector3 head, Vector2? planned)
+    private void CameraPlaced(Vector3 head, Vector2? planned, Style? light=null)
     {
         var c=cameras.GetCurrentCamera();
         if(planned is Vector2 want && c!=null && ColorSampleMask.Project(head,c->GetViewMatrix()*c->GetProjectionMatrix(),out var got))
@@ -772,18 +772,38 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
             Brio.Log.Info($"Portrait Light camera check: the head lands at {got.X:0.000}, {got.Y:0.000}; planned {want.X:0.000}, {want.Y:0.000}");
             if(off>.05f) camera.Status+=$" The camera did not land as planned: the head is {off*100:0}% of the screen from its place.";
         }
-        if(camera.Relight && HasTarget) relightIn=4;
+        if((camera.Relight || relightAlways) && HasTarget)
+        {
+            // Undo after the lights go back to the style and the lights from before.
+            if(light is Style s) Lighting.UseStyle(settings,s);
+            relightIn=4;
+        }
+        relightAlways=false;
     }
     // If the game cannot give the lens, atLens finds the camera for the lens it gives; the check uses where the camera ends.
-    private void PlaceAt(CameraPose pose, CameraBody body, Func<float,CameraPose?> atLens) =>
-        camera.Place(pose,atLens,end=>Run(()=>CameraPlaced(body.Head,CameraShots.Project(end,body.Head,ScreenAspect))));
+    // If the game cannot give the lens, atLens finds the camera for the lens it gives; the check uses where the camera ends.
+    // Light, if given, is the style to light again with.
+    private void PlaceAt(CameraPose pose, CameraBody body, Func<float,CameraPose?> atLens, Style? light=null) =>
+        camera.Place(pose,atLens,end=>Run(()=>CameraPlaced(body.Head,CameraShots.Project(end,body.Head,ScreenAspect),light)));
     public void PlaceCamera() => Run(()=>{
-        if(CameraBodyNow() is not { } body) return;
         var kind=CameraShots.Kinds[Math.Clamp(camera.Angle,0,CameraShots.Kinds.Length-1)];
-        bool other=camera.OtherSide; var part=CutPart(); float aspect=ScreenAspect;
-        PlaceAt(CameraShots.Shot(kind.Angle,body,aspect,other,part),body,fov=>CameraShots.Shot(kind.Angle,body,aspect,other,part,fov));
-        camera.Status=$"{kind.Name}: the camera is in place. Move it from here with Brio's free camera keys.";
+        PlaceAngle(kind, camera.Relight && camera.LightToSuit ? ShotLighting.LightFor(kind.Angle).Light : null);
     });
+    public void PlaceCameraFor(Style style) => Run(()=>{
+        var kind=CameraShots.Kinds[CameraShots.IndexOf(ShotLighting.CameraFor(style).Angle)];
+        camera.Angle=CameraShots.IndexOf(kind.Angle);
+        // From the lights, the lights stay as chosen: only the view changes, so they are placed again for it.
+        PlaceAngle(kind,null,always:true);
+    });
+    private void PlaceAngle(CameraAngleKind kind, Style? light, bool always=false)
+    {
+        if(CameraBodyNow() is not { } body) return;
+        bool other=camera.OtherSide; var part=CutPart(); float aspect=ScreenAspect;
+        PlaceAt(CameraShots.Shot(kind.Angle,body,aspect,other,part),body,fov=>CameraShots.Shot(kind.Angle,body,aspect,other,part,fov),light);
+        relightAlways=always;
+        camera.Status=$"{kind.Name}: the camera is in place"+(light is Style s && s!=settings.Style ? $", lit with {Lighting.StyleNames[(int)s]}" : "")+". Move it from here with Brio's free camera keys.";
+    }
+    private bool relightAlways;
     public void MatchCamera() => Run(()=>{
         if(camera.PictureAspect is not float picture) { camera.Status="Choose a picture first, and wait for it to show."; return; }
         if(camera.Marks.Count<1) { camera.Status="Mark at least one place on the character in the picture."; return; }

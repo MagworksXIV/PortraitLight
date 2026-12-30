@@ -94,6 +94,8 @@ public interface IPortraitLightModel
     /// <summary>The camera angle, the picture to match and its marks.</summary>
     CameraStudio Camera { get; }
     void PlaceCamera();
+    /// <summary>Places the camera angle that suits a lighting, and lights again without changing the lighting.</summary>
+    void PlaceCameraFor(Style style);
     void MatchCamera();
     void UndoCamera();
     void ChooseCameraPicture();
@@ -229,6 +231,8 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
 
     // Opens on the lights, the reason for the tab; the page stays as chosen for as long as the game runs.
     private Page _page = Page.Light;
+    // The camera's last word is shown where the camera was last placed from.
+    private bool _cameraFromLight;
 
     // Controls take a share of the column they are in. A section with a title folds away under it, like Advanced and the
     // license; it starts open, and ImGui keeps whether it is open for as long as the game runs.
@@ -297,20 +301,27 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         ImGui.SetNextItemWidth(_control);
         if(Gw.ComboBox(ref style, Lighting.StyleNames))
         {
-            // Follow the new style's usual key height unless it was adjusted by hand.
-            if(settings.Elevation == Lighting.DefaultElevation(settings.Style))
-                settings.Elevation = Lighting.DefaultElevation((Style)style);
-            // High key also lights the background, unless that was set by hand.
-            if(settings.Background == UsualBackground(settings.Style))
-                settings.Background = UsualBackground((Style)style);
-            settings.Style = (Style)style;
-            // Two lights behind the character would flood the background without it.
-            if(settings.Style == Style.DoubleRim)
-                settings.Focus = true;
+            Lighting.UseStyle(settings, (Style)style);
             model.SettingsChanged(false);
         }
         Gw.EndRow();
         Note(Lighting.Descriptions[(int)settings.Style]);
+        if(model.InGPose)
+        {
+            // The camera angle that shows this lighting best, placed from here without changing the lighting.
+            var suits = ShotLighting.CameraFor(settings.Style);
+            var kind = CameraShots.Kinds[CameraShots.IndexOf(suits.Angle)];
+            ImGui.BeginDisabled(model.Camera.Busy);
+            if(Gw.Button($"Camera to suit it: {kind.Name}", ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
+            {
+                _cameraFromLight = true;
+                model.PlaceCameraFor(settings.Style);
+            }
+            ImGui.EndDisabled();
+            Gw.Tooltip(suits.Why + " Moves Brio's free camera there and lights again; Back to the camera before, under Scene, returns it.");
+            if(model.Camera.Status.Length > 0 && _cameraFromLight)
+                Note(model.Camera.Status);
+        }
 
         if(settings.Style is Style.NeonCyberpunk or Style.BlackAndAmber)
         {
@@ -487,13 +498,27 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         }
         ImGui.BeginDisabled(c.Busy);
         if(Gw.Button("Place the camera"u8, ButtonStyle.Tinted, width: FullWidth))
+        {
+            _cameraFromLight = false;
             model.PlaceCamera();
+        }
         ImGui.EndDisabled();
         bool relight = c.Relight;
         Gw.BeginRow("Light it again"u8, "Auto Light for the new view");
         if(Switch(ref relight))
             c.Relight = relight;
         Gw.EndRow();
+        if(c.Relight)
+        {
+            var suits = ShotLighting.LightFor(CameraShots.Kinds[angle].Angle);
+            bool suit = c.LightToSuit;
+            Gw.BeginRow("Lighting to suit the angle"u8, Lighting.StyleNames[(int)suits.Light]);
+            if(Switch(ref suit))
+                c.LightToSuit = suit;
+            Gw.EndRow();
+            if(c.LightToSuit)
+                Note(suits.Why + (model.Settings.Style == suits.Light ? "" : $" Changes the style from {Lighting.StyleNames[(int)model.Settings.Style]}; Undo, under the lights, puts it back."));
+        }
         if(c.CanUndo && Gw.Button("Back to the camera before"u8, ButtonStyle.Default, ButtonSize.Small, width: FullWidth))
             model.UndoCamera();
         if(c.Status.Length > 0)
@@ -1306,7 +1331,6 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         return (look, ink);
     }
 
-    private static float UsualBackground(Style style) => style == Style.HighKey ? 1 : 0;
 
     private void Toggle(string title, string? detail, bool value, Action<bool> set)
     {

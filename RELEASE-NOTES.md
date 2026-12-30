@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc35
+# Portrait Light 0.4.0-rc36
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-30. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,7 +6,11 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Camera fixes (new in rc35).** In rc34 the camera went to the right place but with the wrong lens, so the character
+- **Cameras and lights that suit each other (new in rc36).** Scene, Camera: **Lighting to suit the angle** lights the
+  character with a style that suits the angle placed (Loop for a close-up, Rembrandt for three-quarter, Double rim for a
+  worm's eye and so on), and says why. The Light page has **Camera to suit it**, which places the angle that shows the
+  chosen lighting best and keeps the lighting. Details: docs/CAMERA-LIGHT-PAIRS-0.4.0-rc36.md.
+- **Camera fixes (rc35).** In rc34 the camera went to the right place but with the wrong lens, so the character
   was too big, too small or off the screen. The lens is now set by waiting for the game's lens to settle at each step;
   if the game cannot give the lens, the camera is placed again for the lens it gives. Matching a picture works with one
   mark, such as a close drawing of the shoes. The Horizon tilt and How strong sliders show their values. Details:
@@ -209,5 +213,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc35.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc36.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.
