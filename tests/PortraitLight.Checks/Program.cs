@@ -1059,6 +1059,55 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
       s.Elevation=50; s.Background=2; Lighting.UseStyle(s,Style.Loop); Check(s.Elevation==50 && s.Background==2,"a key height or background light set by hand is kept");
       Lighting.UseStyle(s,Style.DoubleRim); Check(s.Focus,"double rim focuses the beams"); }
 }
+{ // Surroundings to suit each light style: haze, a breeze and a wet sheen
+    Check(StyleSurroundings.ForStyles.Select(x=>x.Style).SequenceEqual(Enum.GetValues<Style>()),"every style has surroundings, in the styles' order");
+    Check(StyleSurroundings.ForStyles.All(x=>x.Why.Length>20 && x.Why.EndsWith('.')),"each style says why");
+    Check(StyleSurroundings.ForStyles.All(x=>x.Haze is >=0 and <=1 && x.Breeze is >=0 and <=1 && x.Wet is >=0 and <=1
+        && x.HazeColor.X is >=0 and <=1 && x.HazeColor.Y is >=0 and <=1 && x.HazeColor.Z is >=0 and <=1),"every amount and haze color is between 0 and 1");
+    Check(StyleSurroundings.For(Style.Flat).Haze==0 && StyleSurroundings.For(Style.Flat).Breeze==0 && StyleSurroundings.For(Style.Flat).Wet==0,"flat light adds nothing");
+    foreach(var st in new[]{Style.Cinematic,Style.LowKey,Style.NeonCyberpunk,Style.Rim,Style.DoubleRim}) Check(StyleSurroundings.For(st).Haze>=.3f,$"{st} brings a haze");
+    foreach(var st in new[]{Style.Loop,Style.Butterfly,Style.Clamshell,Style.ThreePoint}) Check(StyleSurroundings.For(st).Haze==0,$"{st} keeps the air clear for the face");
+    Check(Enum.GetValues<Style>().Where(x=>StyleSurroundings.For(x).Wet>0).SequenceEqual(new[]{Style.NeonCyberpunk}),"only neon is wet without water");
+    var cine=StyleSurroundings.Choose(Style.Cinematic,Framing.FullBody,false,1);
+    Check(cine.Haze==.5f && cine.Breeze==.3f && cine.Wet==0,"cinematic at full strength, full body");
+    Check(StyleSurroundings.Choose(Style.Cinematic,Framing.Portrait,false,1).Breeze<StyleSurroundings.Choose(Style.Cinematic,Framing.HalfBody,false,1).Breeze
+        && StyleSurroundings.Choose(Style.Cinematic,Framing.HalfBody,false,1).Breeze<cine.Breeze,"less breeze the closer the picture");
+    var wetLoop=StyleSurroundings.Choose(Style.Loop,Framing.HalfBody,true,1);
+    Check(wetLoop.Wet==StyleSurroundings.WaterWet && wetLoop.Why.Contains("Water"),"water in the picture makes the character wet and says so");
+    Check(StyleSurroundings.Choose(Style.Loop,Framing.HalfBody,true,1,wet:false).Wet==0 && !StyleSurroundings.Choose(Style.Loop,Framing.HalfBody,true,1,wet:false).Why.Contains("Water"),"wet sheen off keeps them dry");
+    Check(StyleSurroundings.Choose(Style.Cinematic,Framing.FullBody,false,1,haze:false).Haze==0 && StyleSurroundings.Choose(Style.Cinematic,Framing.FullBody,false,1,breeze:false).Breeze==0,"haze and breeze switch off on their own");
+    Check(StyleSurroundings.Choose(Style.Cinematic,Framing.FullBody,false,0).Empty,"strength 0 adds nothing");
+    Check(StyleSurroundings.Choose(Style.NeonCyberpunk,Framing.FullBody,true,StyleSurroundings.MaxStrength) is {Haze:<=1,Breeze:<=1.5f,Wet:<=1},"the most strength stays in range");
+    Check(StyleSurroundings.Choose(Style.Cinematic,Framing.FullBody,false,float.NaN)==cine,"a broken strength counts as 1");
+    // Fog, from a zone's own fog.
+    var zones=new[]{ new FogValues(new(.5f,.6f,.7f,1),300,10,.2f), new FogValues(new(1,1,1,.5f),40,60,.9f), new FogValues(new(0,0,0,1),3,0,0), new FogValues(new(.2f,.2f,.2f,1),1000,0,0) };
+    foreach(var z in zones)
+    {
+        Check(StyleSurroundings.Fog(z,0,new(1,0,0))==z,$"no haze leaves fog at {z.Distance} as it is");
+        var prev=z;
+        foreach(float h in new[]{.25f,.5f,.75f,1f})
+        {
+            var f=StyleSurroundings.Fog(z,h,new(.6f,.7f,.8f)); string what=$"haze {h} on fog at {z.Distance}";
+            Check(f.Distance<=z.Distance && f.Thickness>=z.Thickness && f.Opacity>=z.Opacity,what+": only nearer, thicker and more opaque");
+            Check(f.Distance>=Math.Min(z.Distance,StyleSurroundings.NearestFog),what+": never starts on the character's face");
+            Check(f.Thickness<=100 && f.Opacity<=Math.Max(1,z.Opacity) && f.Color.W==z.Color.W && float.IsFinite(f.Color.X+f.Color.Y+f.Color.Z),what+": stays in the game's ranges and keeps the alpha");
+            Check(f.Distance<=prev.Distance && f.Thickness>=prev.Thickness && f.Opacity>=prev.Opacity,what+": more haze is more fog");
+            Check(StyleSurroundings.Fog(z,h,new(.6f,.7f,.8f))==f,what+": the same again gives the same fog");
+            prev=f;
+        }
+    }
+    Check(StyleSurroundings.Fog(zones[0],1,new(1,0,0)).Color.X>zones[0].Color.X,"the haze takes on its color");
+    Check(StyleSurroundings.Wind(.2f,0)==.2f && StyleSurroundings.Wind(.2f,.5f)==.5f && StyleSurroundings.Wind(1.2f,.5f)==1.2f && StyleSurroundings.Wind(0,1.5f)<=1.5f,"a breeze is never slower than the zone's wind");
+    Check(StyleSurroundings.Wetness(.1f,.5f,0)==(.1f,.5f) && StyleSurroundings.Wetness(0,0,.6f)==(.6f,3) && StyleSurroundings.Wetness(.9f,3,.6f)==(.9f,3),"wetness is never drier than the character already is");
+    // Settings.
+    var plain=new Settings(); Check(!plain.Surroundings && plain.SurroundingsStrength==1 && plain.Haze && plain.Breeze && plain.Wet,"surroundings start off, at full strength with every part on");
+    var oldPreset=System.Text.Json.JsonSerializer.Deserialize<Settings>("{\"Style\":9}")!; oldPreset.Validate();
+    Check(!oldPreset.Surroundings && oldPreset.SurroundingsStrength==1,"an older preset loads with surroundings off");
+    bool refused=false; try { (new Settings{SurroundingsStrength=3}).Validate(); } catch(ArgumentException) { refused=true; }
+    Check(refused,"too much strength is refused in a preset");
+    refused=false; try { (new Settings{SurroundingsStrength=float.NaN}).Validate(); } catch(ArgumentException) { refused=true; }
+    Check(refused,"a broken strength is refused in a preset");
+}
 { // Camera overlays and stickers on pictures (rc33)
     var when=new DateTime(2026,12,30,14,32,7);
     Check(PictureOverlays.Kinds.Select(x=>x.Overlay).Distinct().Count()==Enum.GetValues<CameraOverlay>().Length && PictureOverlays.Kinds[0].Overlay==CameraOverlay.None && PictureOverlays.Kinds.Select(x=>x.Name).Distinct().Count()==PictureOverlays.Kinds.Length,"every camera overlay is listed once");

@@ -54,6 +54,8 @@ public interface IPortraitLightModel
     void SampleColors();
     void InvalidateColors();
     void LoadRecipe();
+    /// <summary>What the surroundings to suit the style add now, and why. Empty when they are off.</summary>
+    string AirStatus { get; }
 
     /// <summary>The settings changed. <paramref name="dragging"/> keeps one undo step for a whole slider drag.</summary>
     void SettingsChanged(bool dragging);
@@ -359,6 +361,27 @@ public sealed class PortraitLightPanel(IPortraitLightModel model)
         if(Lighting.PicksSide(settings.Style))
             Toggle("Broad lighting", settings.Broad ? "Lights the cheek turned toward the camera" : "Off: lights the far cheek (short lighting), which slims the face", settings.Broad, v => { settings.Broad = v; settings.Mirror = !settings.Mirror; });
         Toggle("Character shadows", "Experimental; depends on the game's renderer", settings.CharacterShadows, v => settings.CharacterShadows = v);
+        Gw.EndSection();
+        DrawSurroundings(settings);
+    }
+
+    // Haze, a breeze and a wet sheen to suit the style. Off by default: it changes the zone, not only the lights.
+    private void DrawSurroundings(Settings settings)
+    {
+        Gw.BeginSection();
+        Toggle("Surroundings to suit the style", "Haze, a breeze and a wet sheen", settings.Surroundings, v => settings.Surroundings = v);
+        if(settings.Surroundings)
+        {
+            if(model.AirStatus.Length > 0)
+                Note(model.AirStatus);
+            else if(!model.InGPose)
+                Note(StyleSurroundings.For(settings.Style).Why + " Added in GPose.");
+            Slider("Strength", settings.SurroundingsStrength, 0, StyleSurroundings.MaxStrength, "0%", v => settings.SurroundingsStrength = v);
+            Toggle("Haze", "Fog in the air behind the character", settings.Haze, v => settings.Haze = v);
+            Toggle("Breeze", "Wind in the hair and clothes; less for a close-up", settings.Breeze, v => settings.Breeze = v);
+            Toggle("Wet sheen", "With Neon cyberpunk, or water in the picture", settings.Wet, v => settings.Wet = v);
+            Note("Worked out from the zone's own fog and wind. Switching this off puts them back, and each character's wetness; Undo, under the lights, steps back with the style.");
+        }
         Gw.EndSection();
     }
 

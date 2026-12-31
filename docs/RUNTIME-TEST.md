@@ -301,3 +301,14 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 4. Turn **Lighting to suit the angle** off: placing the camera lights again with the chosen style.
 5. Light page: **Camera to suit it** places the named angle and lights again, keeping the style.
 6. Profile with Butterfly and three-quarter with Rembrandt: the side of the face toward the camera is lit.
+
+## 0.4.0-rc37: surroundings to suit the style
+
+1. Update from `/xlplugins` and restart the game before testing.
+2. In GPose, light a character with **Cinematic**, then switch on **Surroundings to suit the style** on the Light page. The background goes hazy while the face stays clear, and the note says how much haze and breeze it adds.
+3. Change the style to **Flat**: the haze and breeze go away.
+4. Choose **Neon cyberpunk**: the character looks wet, with a violet haze.
+5. Try **Strength** and the **Haze**, **Breeze** and **Wet sheen** switches. Say whether 100% looks too strong or too faint.
+6. Switch the section off: the zone's own fog and wind and the character's wetness come back.
+7. Switch it on, change the style, and press Undo under the lights: the style and its surroundings go back together.
+8. Leave GPose: the zone's fog and wind are as before.

@@ -57,15 +57,21 @@ public sealed record Settings
     // A light behind the character that points away from them, at the background. 0 is off.
     public float Background { get; set; }
     public const float MaxBackground = 3;
+    // Haze, a breeze and a wet sheen to suit the style (StyleSurroundings). Off keeps the zone as it is, and older presets.
+    public bool Surroundings { get; set; }
+    public float SurroundingsStrength { get; set; } = 1;
+    public bool Haze { get; set; } = true;
+    public bool Breeze { get; set; } = true;
+    public bool Wet { get; set; } = true;
     public void Validate()
     {
         if (!Enum.IsDefined(Style) || !Enum.IsDefined(Alignment) || !Enum.IsDefined(Framing) || !Enum.IsDefined(ColorMode))
             throw new ArgumentException("Invalid preset category.");
-        foreach (float f in new[] { Brightness, Fill, Rim, Distance, Elevation, Warmth, Tint, AutoColorStrength, BeamWidth, FaceColor, Background })
+        foreach (float f in new[] { Brightness, Fill, Rim, Distance, Elevation, Warmth, Tint, AutoColorStrength, BeamWidth, FaceColor, Background, SurroundingsStrength })
             if (!float.IsFinite(f)) throw new ArgumentException("Preset contains a non-finite value.");
         if (Brightness is < 0 or > 5 || Fill is < 0 or > 1 || Rim is < 0 or > 2 || Distance is < .25f or > 4 ||
             Elevation is < -30 or > 80 || Math.Abs(Warmth) > 1 || Math.Abs(Tint) > 1 || AutoColorStrength is < 0 or > 1 ||
-            FaceColor is < 0 or > 1 || Background is < 0 or > MaxBackground || BeamWidth is < LampBeam.MinWidth or > LampBeam.MaxWidth)
+            FaceColor is < 0 or > 1 || Background is < 0 or > MaxBackground || SurroundingsStrength is < 0 or > StyleSurroundings.MaxStrength || BeamWidth is < LampBeam.MinWidth or > LampBeam.MaxWidth)
             throw new ArgumentException("Preset values exceed supported limits.");
         if (RearLeft > 0xFFFFFF || RearRight > 0xFFFFFF) throw new ArgumentException("Preset contains an invalid color.");
     }

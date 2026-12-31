@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc36
+# Portrait Light 0.4.0-rc37
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-30. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,7 +6,13 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Cameras and lights that suit each other (new in rc36).** Scene, Camera: **Lighting to suit the angle** lights the
+- **Surroundings to suit the style (new in rc37).** The Light page has a new section, off at first: **Surroundings to
+  suit the style** adds a haze, a breeze and a wet sheen that suit the lighting (a haze for Cinematic, Rim and Low key,
+  a breeze in the hair for Butterfly and Clamshell, a violet haze and a wet look for Neon cyberpunk, nothing for Flat),
+  and says why. Water in the picture makes the character look wet. Strength and each part can be changed; switching it
+  off puts back the zone's fog and wind and the character's wetness, and Undo steps back with the style. Details:
+  docs/SURROUNDINGS-0.4.0-rc37.md.
+- **Cameras and lights that suit each other (rc36).** Scene, Camera: **Lighting to suit the angle** lights the
   character with a style that suits the angle placed (Loop for a close-up, Rembrandt for three-quarter, Double rim for a
   worm's eye and so on), and says why. The Light page has **Camera to suit it**, which places the angle that shows the
   chosen lighting best and keeps the lighting. Details: docs/CAMERA-LIGHT-PAIRS-0.4.0-rc36.md.
@@ -213,5 +219,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc36.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc37.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

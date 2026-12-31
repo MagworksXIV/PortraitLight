@@ -6,6 +6,7 @@ using Brio.Entities;
 using Brio.Entities.Actor;
 using Brio.Entities.Camera;
 using Brio.Entities.World;
+using Brio.Game.Actor.Extensions;
 using Brio.Game.Camera;
 using Brio.Game.GPose;
 using Brio.Game.Posing;
@@ -15,6 +16,7 @@ using Brio.Game.WorldObjects;
 using Brio.Services.Models;
 using Brio.UI;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Game.Config;
 using Dalamud.Interface;
 using Dalamud.Plugin;
@@ -109,8 +111,10 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
 
     public PortraitLightService(IDalamudPluginInterface pi, IFramework framework,
         EntityManager entities, LightingService lighting, CameraService cameras, GPoseService gpose,
-        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras,WorldObjectService objects,IGameGui gameGui,SceneryPacks scenery,IGameConfig gameConfig)
+        ITextureProvider textures,ITextureReadbackProvider readback,VirtualCameraManager virtualCameras,WorldObjectService objects,IGameGui gameGui,SceneryPacks scenery,IGameConfig gameConfig,
+        EnvironmentService environment)
     {
+        this.environment=environment;
         this.framework=framework; this.entities=entities;
         this.lighting=lighting; this.cameras=cameras; this.gpose=gpose;
         this.virtualCameras=virtualCameras;
@@ -140,11 +144,12 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
     }
     private void Update(IFramework _)
     {
-        if (!gpose.IsGPosing) { camera.Forget(); relightIn=0; outlines.Forget(gameGui.GameUiHidden); stage.Forget(); water.Forget(); waterStatus=""; stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); sampleBefore=null; subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
+        if (!gpose.IsGPosing) { LeaveAir(); camera.Forget(); relightIn=0; outlines.Forget(gameGui.GameUiHidden); stage.Forget(); water.Forget(); waterStatus=""; stageView=null; backdropStatus=""; autoFraming=null; owned.Clear(); given.Clear(); layOut=false; history.Clear(); sampleBefore=null; subject=null;group.Clear();groupMode=false; follow=false; hidden=false; palette=null; colorGeneration++;lastReferenceCamera=null;cameraSettleFrames=0;return; }
         stage.Finish();
         water.Finish();
         camera.Update();
         if(relightIn>0 && --relightIn==0) Run(()=>{layOut=true;Apply(true,true);});
+        SyncAir();
         outlines.Update(gameGui.GameUiHidden);
         if(group.RemoveWhere(x=>!entities.TransformableEntities.Contains(x))>0) {
             InvalidateColors();Clear();status="A group member was removed. Review group members and recalculate.";
@@ -878,7 +883,7 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         return [..list.Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
-    public void LoadRecipe() {settings=Lighting.Recipe(settings.Style);InvalidateColors();SettingsChanged(false);}
+    public void LoadRecipe() {var keep=settings;settings=Lighting.Recipe(settings.Style) with {Surroundings=keep.Surroundings,SurroundingsStrength=keep.SurroundingsStrength,Haze=keep.Haze,Breeze=keep.Breeze,Wet=keep.Wet};InvalidateColors();SettingsChanged(false);}
     void IPortraitLightModel.InvalidateColors() => InvalidateColors();
     public void SettingsChanged(bool drag)
     {
@@ -938,6 +943,91 @@ public sealed unsafe class PortraitLightService : IPortraitLightModel, IDisposab
         disposed=true;follow=false;colorLifetime.Cancel();colorLifetime.Dispose();framework.Update-=Update;scenery.Changed-=SceneryChanged;
         drawing.Draw-=DrawBorder;pictures.Dispose();
         if(gpose.IsGPosing) outlines.Clear(gameGui.GameUiHidden);
+        LeaveAir();
         Clear();
+    }
+
+    // ---- Surroundings: haze, a breeze and a wet sheen to suit the style (StyleSurroundings) ----
+    // Fog and wind go through Brio's environment overrides, as its Environment editor does; wetness is written to the
+    // character the way Brio's appearance editor does, without a redraw. Everything is worked out from the zone's own
+    // values, kept from before Portrait Light first changed them, so setting the same look again changes nothing and
+    // turning it off puts the zone back. Undo puts the style back and the surroundings follow it.
+    private readonly EnvironmentService environment;
+    private sealed record ZoneAir(bool FogOn,EnvFog Fog,bool WindOn,EnvWind Wind);
+    private ZoneAir? zoneAir;
+    private readonly Dictionary<ActorEntity,(float Wet,float Depth)> zoneWet=[];
+    private AirLook? airLook;
+    private ActorEntity[] airWet=[];
+    private string airStatus="";
+    public string AirStatus => airStatus;
+    private Framing AirFraming() => settings.Framing==Framing.Auto ? autoFraming ?? Framing.HalfBody : settings.Framing;
+    private void SyncAir()
+    {
+        if(!settings.Surroundings && zoneAir==null && zoneWet.Count==0) { airLook=null; airWet=[]; airStatus=""; return; }
+        var look=settings.Surroundings ? StyleSurroundings.Choose(settings.Style,AirFraming(),water.Exists,settings.SurroundingsStrength,settings.Haze,settings.Breeze,settings.Wet) : null;
+        var wetTargets=look is { Wet: >0 } && !manual ? ActiveTargets().Where(x=>entities.TransformableEntities.Contains(x)).ToArray() : [];
+        if(look==airLook && wetTargets.SequenceEqual(airWet)) return;
+        var env=BrioEnvManager.Instance();
+        if(env==null) return;
+        airLook=look; airWet=wetTargets;
+        if(look==null || look.Empty) {
+            PutAirBack(env,true);
+            airStatus=look==null ? "" : $"{Lighting.StyleNames[(int)settings.Style]}: {look.Why} Nothing to add with these switches.";
+            return;
+        }
+        zoneAir ??= new(environment.EnvironmentOverrideState.HasFlag(EnvironmentOverrideState.Fog),env->EnvState.Fog,
+            environment.EnvironmentOverrideState.HasFlag(EnvironmentOverrideState.Wind),env->EnvState.Wind);
+        if(look.Haze>0) {
+            var zone=zoneAir.Fog;
+            var made=StyleSurroundings.Fog(new(zone.Color,zone.Distance,zone.Thickness,zone.FogOpacity),look.Haze,look.HazeColor);
+            var fog=zone; fog.Color=made.Color; fog.Distance=made.Distance; fog.Thickness=made.Thickness; fog.FogOpacity=made.Opacity;
+            env->EnvState.Fog=fog; environment.EnvironmentOverrideState|=EnvironmentOverrideState.Fog;
+        } else PutFogBack(env);
+        if(look.Breeze>0) {
+            var wind=zoneAir.Wind; wind.Speed=StyleSurroundings.Wind(zoneAir.Wind.Speed,look.Breeze);
+            env->EnvState.Wind=wind; environment.EnvironmentOverrideState|=EnvironmentOverrideState.Wind;
+        } else PutWindBack(env);
+        foreach(var actor in zoneWet.Keys.Except(wetTargets).ToArray()) PutWetBack(actor);
+        foreach(var actor in wetTargets)
+        {
+            if(actor.GameObject is not ICharacter character) continue;
+            var body=character.GetCharacterBase();
+            if(body==null) continue;
+            if(!zoneWet.TryGetValue(actor,out var was)) zoneWet[actor]=was=(body->Wetness,body->WetnessDepth);
+            (body->Wetness,body->WetnessDepth)=StyleSurroundings.Wetness(was.Wet,was.Depth,look.Wet);
+        }
+        static string Share(float x) => $"{MathF.Round(x*100)}%";
+        airStatus=$"{Lighting.StyleNames[(int)settings.Style]}: {look.Why} Now haze {Share(look.Haze)}, breeze {Share(look.Breeze/StyleSurroundings.BreezeSpeed)}, wet {Share(look.Wet)}"
+            +(look.Wet>0 && manual ? " (not with a manual target)." : ".");
+    }
+    private void PutFogBack(BrioEnvManager* env)
+    {
+        if(zoneAir==null) return;
+        if(zoneAir.FogOn) env->EnvState.Fog=zoneAir.Fog; else environment.EnvironmentOverrideState&=~EnvironmentOverrideState.Fog;
+    }
+    private void PutWindBack(BrioEnvManager* env)
+    {
+        if(zoneAir==null) return;
+        if(zoneAir.WindOn) env->EnvState.Wind=zoneAir.Wind; else environment.EnvironmentOverrideState&=~EnvironmentOverrideState.Wind;
+    }
+    private void PutWetBack(ActorEntity actor)
+    {
+        if(!zoneWet.Remove(actor,out var was) || !entities.TransformableEntities.Contains(actor) || actor.GameObject is not ICharacter character) return;
+        var body=character.GetCharacterBase();
+        if(body!=null) (body->Wetness,body->WetnessDepth)=was;
+    }
+    private void PutAirBack(BrioEnvManager* env,bool wet)
+    {
+        PutFogBack(env); PutWindBack(env); zoneAir=null;
+        if(wet) foreach(var actor in zoneWet.Keys.ToArray()) PutWetBack(actor);
+        zoneWet.Clear();
+    }
+    // Leaving GPose or unloading: the fog and wind go back. The characters may be gone, so their wetness is left to the game.
+    private void LeaveAir()
+    {
+        if(zoneAir==null && zoneWet.Count==0) return;
+        var env=BrioEnvManager.Instance();
+        if(env!=null) PutAirBack(env,false);
+        zoneAir=null; zoneWet.Clear(); airLook=null; airWet=[]; airStatus="";
     }
 }
