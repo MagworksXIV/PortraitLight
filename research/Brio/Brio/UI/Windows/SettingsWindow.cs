@@ -268,6 +268,19 @@ public class SettingsWindow : Window
                     }
                 }
 
+                // Portrait Light: its own Frontier looks, one for each kind of place.
+                ImGui.Separator();
+                ImGui.TextDisabled("Frontier");
+                foreach(var (key, label) in GlassThemes.FrontierOptions)
+                {
+                    if(ImGui.Selectable($"{label}###glass_{key}", GlassUi.IsGlassTheme && key == appearance.GlassLook))
+                    {
+                        appearance.GlassLook = key;
+                        appearance.GlassTint = null;
+                        _configurationService.ApplyChange();
+                    }
+                }
+
                 ImGui.Separator();
                 ImGui.TextDisabled("Classic Brio");
                 foreach(var theme in ThemeManager.Themes)

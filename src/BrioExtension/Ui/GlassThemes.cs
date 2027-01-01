@@ -2,7 +2,9 @@
 // Portrait Light, 2026-12-17: turns Glasswork looks into Brio themes and Brio themes into Glasswork looks,
 // so Brio's own ImGui controls and the Glasswork controls always share one set of colors.
 using Glasswork;
+using PortraitLight.Core;
 using System;
+using System.Numerics;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -20,10 +22,16 @@ public static class GlassThemes
         .Select(key => (key, Look.TryFromName(key, out var look) ? look.Name : key))
         .ToArray();
 
+    /// <summary>Portrait Light's own Frontier looks (PortraitLight.Core/ZoneLooks.cs), one for each kind of place.</summary>
+    public static IReadOnlyList<(string Key, string Label)> FrontierOptions { get; } = ZoneLooks.All.Select(x => (x.Key, x.Name)).ToArray();
+
     /// <summary>A look sized for Brio's narrow windows, or null when the key is empty or unknown.</summary>
     public static Look? Create(string? key, float? tint = null)
     {
-        if(string.IsNullOrEmpty(key) || !Look.TryFromName(key, out var look))
+        Look? look;
+        if(ZoneLooks.Find(key) is { } zone)
+            look = Frontier(zone);
+        else if(string.IsNullOrEmpty(key) || !Look.TryFromName(key, out look))
             return null;
 
         if(tint is float amount && float.IsFinite(amount))
@@ -35,6 +43,36 @@ public static class GlassThemes
         }
 
         return Compact(look);
+    }
+
+    private static Color C(Rgba c) => new(c.R, c.G, c.B, c.A);
+
+    // A Frontier look: frosted glass tinted with the card color, in rounded frames of the theme's frame color.
+    private static Look Frontier(ZoneLook zone)
+    {
+        var t = ZoneLooks.Tokens(zone);
+        var look = zone.Light ? Look.NeutralLight() : Look.NeutralDark();
+        look.Name = zone.Name;
+        look.IsLight = zone.Light;
+        look.Accent = C(t.Accent); look.OnAccent = C(t.OnAccent);
+        look.Label = C(t.Label); look.SecondaryLabel = C(t.SecondaryLabel); look.TertiaryLabel = C(t.TertiaryLabel);
+        look.Background = C(t.Background); look.SecondaryBackground = C(t.Card); look.TertiaryBackground = C(t.Input);
+        look.Fill = C(t.Fill); look.SecondaryFill = C(t.SecondaryFill); look.Separator = C(t.Separator);
+        look.Destructive = C(t.Destructive); look.Success = C(t.Success); look.Warning = C(t.Warning); look.Info = C(t.Info);
+        look.Link = C(t.Link); look.ShadowColor = C(t.Shadow); look.FocusRing = C(t.FocusRing);
+        look.ToggleOn = C(t.ToggleOn); look.ToggleOff = C(t.ToggleOff);
+        look.InkOverLight = C(zone.Light ? t.Label : t.Background); look.InkOverDark = C(zone.Light ? t.Background : t.Label);
+        look.PanelBorder = C(t.Border);
+        look.CornerStyle = CornerStyle.Circular;
+        look.RadiusSmall = 4f; look.RadiusMedium = 6f; look.RadiusLarge = 10f; look.RadiusExtraLarge = 14f;
+        look.SwitchSize = new Vector2(46f, 26f);
+        look.SliderTrackHeight = 6f; look.SliderThumbSize = 18f;
+        look.PressScaleControl = .97f; look.PressScaleCard = .99f; look.HoverLift = 0f;
+        var pane = MaterialSpec.Frosted with { Tint = look.SecondaryBackground, TintAmount = .6f, Intensity = .5f };
+        look.PanelMaterial = pane;
+        look.BarMaterial = pane;
+        look.GlassAmount = .55f;
+        return look;
     }
 
     // Glasswork's defaults are sized for wide settings pages; Brio's main window is a narrow tool palette.

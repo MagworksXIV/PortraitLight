@@ -273,6 +273,140 @@ public static class Backdrops
                 new("pair", [Yard(308)], "Cycad") { Aside = .75f, Front = 1.4f, Most = 3f, Scale = .8f },
                 new("one", [Indoor(1567)], "Eggs") { Aside = .22f, Front = 1.6f, Most = 1.1f, Scale = .6f }],
             Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier city", "A colony ship deck: bright metal walls, tall shelves, a vending machine and neon strips.", null, 0x4FD3FF, 0xA0C8FF)
+        {
+            Items = [
+                new("wall", [Indoor(1546)], "Colony wall") { Step = 4f, Height = 6.5f, Front = -.4f, Smallest = .6f },
+                new("pair", [Indoor(1628)], "Metal shelf") { Aside = .78f, Front = .35f, Most = 2.9f },
+                new("one", [Indoor(1385)], "Vending machine") { Aside = -.5f, Front = .5f, Most = 2.2f, Turn = 15f },
+                new("pair", [Indoor(1539)], "Lamppost") { Aside = .34f, Front = .6f, Most = 1.4f },
+                new("pair", [Indoor(1389)], "Neon strip") { Aside = .2f, Front = .05f, Most = 1f, Up = 2f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier forest", "A wild forest: an ivy wall, tall elf trees, mossy rocks, a fallen log and path lights.", null, 0x9BE06A, 0xFFE2A0)
+        {
+            Items = [
+                new("wall", [Indoor(742)], "Ivy wall") { Step = 4.1f, Height = 7f, Front = -1.8f, Smallest = .7f, Bottom = -.2f },
+                new("pair", [Yard(222)], "Elf tree") { Aside = .78f, Front = .5f, Most = 4.2f, Scale = .45f },
+                new("pair", [Yard(17)], "Mossy rock") { Aside = .5f, Front = 1f, Most = 2f },
+                new("one", [Yard(175)], "Fallen tree") { Aside = -.62f, Front = 1.4f, Most = 2.6f, Scale = .8f },
+                new("pair", [Yard(77)], "Path light") { Aside = .3f, Front = .7f, Most = 1.2f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier caves", "A cave of dark stone lit by fire: clusters of red crystal and braziers.", null, 0xFF8A3D, 0xFF5A3A)
+        {
+            Items = [
+                new("wall", [Indoor(1202)], "Stone wall") { Step = 4f, Height = 6.5f, Front = -.45f, Smallest = .75f },
+                new("pair", [Indoor(819)], "Red crystals") { Aside = .62f, Front = .9f, Most = 2.5f, Scale = 1.6f },
+                new("pair", [Indoor(1283)], "Brazier") { Aside = .34f, Front = .6f, Most = 1.5f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier mines", "A machine-run mine: factory walls, steel pillars, crates and work lamps.", null, 0x3FE0C5, 0xFFB347)
+        {
+            Items = [
+                new("wall", [Indoor(1202)], "Stone wall") { Step = 4f, Height = 6.5f, Front = -1f, Smallest = .75f },
+                new("wall", [Indoor(975)], "Factory wall") { Step = 4f, Height = 6.1f, Front = -.05f, Smallest = .6f, Bottom = -.1f },
+                new("pair", [Indoor(1132)], "Factory pillar") { Aside = .55f, Front = .1f, Most = 2.2f },
+                new("pair", [Indoor(1387)], "Crates") { Aside = .62f, Front = .9f, Most = 2.6f },
+                new("one", [Indoor(1142)], "Steel locker") { Aside = -.5f, Front = .15f, Most = 1.9f },
+                new("pair", [Indoor(976)], "Work lamp") { Aside = .25f, Front = .02f, Most = 1f, Up = 2.9f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier ruins", "Ancient ruins far below: cracked arches in old stone, tall stone pillars and pale lamps.", null, 0xE8508A, 0x8A5CFF)
+        {
+            Items = [
+                new("wall", [Indoor(1202)], "Stone wall") { Step = 4f, Height = 6.5f, Front = -.45f, Smallest = .75f },
+                new("pair", [Indoor(954)], "Cracked arch") { Aside = .36f, Front = .05f, Most = 1.6f, Up = 1.4f },
+                new("pair", [Yard(272)], "Stone pillar") { Aside = .62f, Front = .5f, Most = 2.6f, Scale = .8f },
+                new("pair", [Indoor(896)], "Ancient wall lamp") { Aside = .18f, Front = .05f, Most = .9f, Up = 2.6f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier temple", "A sunlit temple: marble arches, slender stone pillars, a marble fountain and crystal lanterns.", null, 0x7FE0E8, 0xFFE2A0)
+        {
+            Items = [
+                new("wall", [Indoor(807)], "Back wall") { Step = 4f, Height = 6.5f, Front = -1.3f, Smallest = .6f },
+                new("wall", [Indoor(807), Indoor(799)], "Marble wall") { Step = 4f, Height = 6.5f, Front = -.46f, Smallest = .6f },
+                new("pair", [Indoor(1632)], "Stone pillar") { Aside = .5f, Front = .4f, Most = 2.2f },
+                new("one", [Indoor(1107)], "Marble fountain") { Aside = -.62f, Front = 1.1f, Most = 2.5f, Scale = .7f },
+                new("pair", [Indoor(108)], "Crystal lantern") { Aside = .3f, Front = .05f, Most = 1.4f, Up = 2.3f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier spaceship", "A starship corridor: machine walls, steel lockers, safety lamps and blue light strips.", null, 0x6FB2FF, 0xC8D8FF)
+        {
+            Items = [
+                new("wall", [Indoor(1178)], "Machine wall") { Step = 4f, Height = 6.5f, Front = -.6f, Smallest = .6f },
+                new("pair", [Indoor(1142)], "Steel locker") { Aside = .7f, Front = .2f, Most = 2.8f },
+                new("pair", [Yard(350)], "Safety lamp") { Aside = .4f, Front = .6f, Most = 1.6f },
+                new("pair", [Indoor(1389)], "Light strip") { Aside = .2f, Front = .05f, Most = 1f, Up = 2f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier jungle", "A dense jungle: an ivy wall, palms, broad banana leaves, red flowers and a mossy rock.", null, 0xFFB547, 0x7FE0A0)
+        {
+            Items = [
+                new("wall", [Indoor(742)], "Ivy wall") { Step = 4.1f, Height = 7f, Front = -1.9f, Smallest = .7f, Bottom = -.2f },
+                new("pair", [Yard(90)], "Banana tree") { Aside = .9f, Front = .3f, Most = 4.2f, Scale = .45f },
+                new("pair", [Yard(15)], "Palm") { Aside = .66f, Front = .5f, Most = 3.4f, Scale = .4f },
+                new("pair", [Yard(317)], "Flower hedge") { Aside = .45f, Front = .4f, Most = 2f, Scale = .7f },
+                new("one", [Yard(17)], "Mossy rock") { Aside = -.3f, Front = 1.1f, Most = 1.4f, Scale = .8f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier mountain", "A high mountain pass: stone arches onto ice, snow-dusted trees and rocks.", null, 0xA9D6FF, 0xE8F0FF)
+        {
+            Items = [
+                new("wall", [Indoor(989)], "Ice wall") { Step = 4f, Height = 6.5f, Front = -1.3f, Smallest = .6f },
+                new("wall", [Indoor(1223)], "Highland wall") { Step = 4f, Height = 6.5f, Front = -.45f, Smallest = .6f },
+                new("pair", [Yard(231)], "Snowy tree") { Aside = .78f, Front = .4f, Most = 4.2f, Scale = .42f },
+                new("pair", [Yard(17)], "Rock") { Aside = .55f, Front = .9f, Most = 2.2f, Scale = 1.2f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier seaside", "A sunny shore: white arches, island palms, a parasol and path lights.", null, 0x7FD8FF, 0xFFE0AC)
+        {
+            Items = [
+                new("wall", [Indoor(502)], "White wall") { Step = 4f, Height = 6.5f, Front = -1.3f, Smallest = .6f },
+                new("wall", [Indoor(1255)], "Arches") { Step = 4.2f, Height = 6.5f, Front = -.42f, Smallest = .6f },
+                new("pair", [Yard(15)], "Island palm") { Aside = .76f, Front = .35f, Most = 4.2f, Scale = .45f },
+                new("one", [Yard(7)], "Parasol") { Aside = -.55f, Front = 1.2f, Most = 2.6f, Scale = .5f },
+                new("pair", [Yard(76)], "Path light") { Aside = .32f, Front = .7f, Most = 1.3f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier seabed", "The ocean floor: a dark wall with a great aquarium, coral and glowing jellyfish.", null, 0x48F2E3, 0x3A7FFF)
+        {
+            Items = [
+                new("wall", [Indoor(1595)], "Dark wall") { Step = 4f, Height = 6.5f, Front = -.3f, Smallest = .6f },
+                new("one", [Indoor(456)], "Aquarium") { Aside = 0f, Front = .25f, Most = .5f, Scale = .8f },
+                new("pair", [Yard(27)], "Blue coral") { Aside = .85f, Front = .6f, Most = 3.8f, Scale = .45f },
+                new("pair", [Indoor(944)], "Coral") { Aside = .45f, Front = 1f, Most = 2f },
+                new("pair", [Indoor(710)], "Jellyfish lamp") { Aside = .3f, Front = .5f, Most = 1.3f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier tower", "A control tower on alert: factory walls, pipes, lockers and light strips.", null, 0xFF5A5A, 0xFFB347)
+        {
+            Items = [
+                new("wall", [Indoor(1202)], "Stone wall") { Step = 4f, Height = 6.5f, Front = -1f, Smallest = .75f },
+                new("wall", [Indoor(975)], "Factory wall") { Step = 4f, Height = 6.1f, Front = -.05f, Smallest = .6f, Bottom = -.1f },
+                new("pair", [Indoor(929)], "Pipes") { Aside = .65f, Front = .02f, Most = 2.6f, Up = 1.4f },
+                new("pair", [Indoor(1142)], "Steel locker") { Aside = .42f, Front = .2f, Most = 1.8f },
+                new("pair", [Indoor(1389)], "Light strip") { Aside = .26f, Front = .05f, Most = 1.2f, Up = 2f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier crater", "The floor of a great crater: warm stone walls, desert trees, boulders and a campfire.", null, 0xE8A25C, 0xFF7A4A)
+        {
+            Items = [
+                new("wall", [Indoor(1202)], "Stone wall") { Step = 4f, Height = 6.5f, Front = -.45f, Smallest = .75f },
+                new("pair", [Yard(16)], "Desert tree") { Aside = .78f, Front = .4f, Most = 4.4f, Scale = .35f },
+                new("pair", [Yard(17)], "Boulder") { Aside = .5f, Front = .9f, Most = 2.2f, Scale = 1.4f },
+                new("one", [Yard(118)], "Campfire") { Aside = -.45f, Front = 1.3f, Most = 2f, Scale = .55f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
+        },
+        new("Frontier desert", "An oasis deep underground: sandstone arches, cacti, glowing violet crystals and path lights.", null, 0xB07CFF, 0xFFD27A)
+        {
+            Items = [
+                new("wall", [Indoor(55)], "Sandstone wall") { Step = 4f, Height = 6.5f, Front = -.47f, Smallest = .6f },
+                new("pair", [Yard(188)], "Cactus") { Aside = .82f, Front = .6f, Most = 3.2f, Scale = .6f },
+                new("pair", [Yard(356)], "Crystal") { Aside = .55f, Front = .3f, Most = 2.4f, Scale = .6f },
+                new("pair", [Yard(78)], "Path light") { Aside = .3f, Front = .7f, Most = 1.2f }],
+            Glows = new(1.4f, 2.2f, 3, .6f),
         }];
 
     // Measured from the models: width of one piece without its overlap, height, and how far the front stands out.

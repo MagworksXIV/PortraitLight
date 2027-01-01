@@ -1,4 +1,4 @@
-# Portrait Light 0.4.0-rc37
+# Portrait Light 0.4.0-rc38
 
 Unofficial modified Brio build, based on work by Minmoose, Asgard and Brio contributors.
 Release candidate, prepared 2026-12-30. **The changes in this version, Focus from rc18 and the fixes from rc17, rc16, rc15 and rc11 have not been tested in
@@ -6,7 +6,13 @@ game.** Placing and repeating spell effects worked in game in rc13, Double rim w
 
 ## Changes since 0.4.0-rc1
 
-- **Surroundings to suit the style (new in rc37).** The Light page has a new section, off at first: **Surroundings to
+- **Frontier themes and scenery (new in rc38).** Brio's Theme setting has a new **Frontier** group: fourteen frosted
+  glass themes, one for each kind of place on a frontier world (city, forest, caves, mines, ruins, temple, spaceship,
+  jungle, mountain, seaside, seabed, tower, crater and desert), each passing the same contrast checks as the other glass
+  themes. The Background section's Scenery list has fourteen matching sets at the end, built from the game's own housing
+  furniture, each with rear light colors that suit it. Details: docs/FRONTIER-THEMES-0.4.0-rc38.md and
+  docs/FRONTIER-SCENERY-0.4.0-rc38.md.
+- **Surroundings to suit the style (rc37).** The Light page has a new section, off at first: **Surroundings to
   suit the style** adds a haze, a breeze and a wet sheen that suit the lighting (a haze for Cinematic, Rim and Low key,
   a breeze in the hair for Butterfly and Clamshell, a violet haze and a wet look for Neon cyberpunk, nothing for Flat),
   and says why. Water in the picture makes the character look wet. Strength and each part can be changed; switching it
@@ -219,5 +225,5 @@ Portrait Light and enable Brio.
 
 ## Source
 
-Matching source and build scripts are in `PortraitLight-source-0.4.0-rc37.zip`, beside the plugin download.
+Matching source and build scripts are in `PortraitLight-source-0.4.0-rc38.zip`, beside the plugin download.
 See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.md for license terms.

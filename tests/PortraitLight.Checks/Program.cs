@@ -33,8 +33,8 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
 // Backgrounds of furniture behind the character.
 {
     Vector3 feet=new(12,3,-7);
-    var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4,["Ivy wall"]=4.7f,["Bookshelf"]=4,["Log wall"]=4,["Wooden wall"]=4,["Hingan wall"]=4,["Marble wall"]=4,["Riviera wall"]=4,["Oasis wall"]=4,["Ice wall"]=4,["Oriental screen"]=4.6f,["Lattice planters"]=3.08f,["Bookshelf wall"]=4.2f,["Factory wall"]=4,["Dark wall"]=4,["Back wall"]=4,["Window wall"]=6,["Round window wall"]=6,["Allagan wall"]=4};
-    var turned=new HashSet<string>{"Weeping cherry tree","Cherry tree","Petals","Wisteria","Lupins","Maple tree","Ginkgo tree","Maple leaves","Bamboo","Snow","Snowman","Haunted pumpkins","Serving barrel","Beach chair","Dinosaur skeleton","Dinosaur skull"};
+    var tileWidth=new Dictionary<string,float>{["Curtain"]=3.9f,["Hedge"]=4.6f,["Flower wall"]=4.1f,["Stone wall"]=4.06f,["Studio screen"]=4,["Ivy wall"]=4.7f,["Bookshelf"]=4,["Log wall"]=4,["Wooden wall"]=4,["Hingan wall"]=4,["Marble wall"]=4,["Riviera wall"]=4,["Oasis wall"]=4,["Ice wall"]=4,["Oriental screen"]=4.6f,["Lattice planters"]=3.08f,["Bookshelf wall"]=4.2f,["Factory wall"]=4,["Dark wall"]=4,["Back wall"]=4,["Window wall"]=6,["Round window wall"]=6,["Allagan wall"]=4,["Colony wall"]=4,["Machine wall"]=4,["Highland wall"]=4,["White wall"]=4,["Arches"]=4.2f,["Sandstone wall"]=4};
+    var turned=new HashSet<string>{"Weeping cherry tree","Cherry tree","Petals","Wisteria","Lupins","Maple tree","Ginkgo tree","Maple leaves","Bamboo","Snow","Snowman","Haunted pumpkins","Serving barrel","Beach chair","Dinosaur skeleton","Dinosaur skull","Vending machine"};
     foreach(float yaw in new[]{0f,.8f,2.6f,-1.9f}) foreach(float back in new[]{1.2f,3f,7f}) foreach(float high in new[]{.4f,1.4f,2.8f}) foreach(float beside in new[]{0f,.35f,-.35f})
     for(int set=0;set<Backdrops.Sets.Length;set++) foreach(float distance in new[]{1.5f,3.5f,8f}) foreach(float size in new[]{1f,1.6f}) foreach(bool tall in new[]{false,true})
     {
@@ -65,6 +65,12 @@ foreach(var angle in new[]{0f,.4f,1.57f,2.3f})
     bool refused=false; try { Backdrops.Plan(new(feet,new(float.NaN,0,0),Vector3.UnitZ,.7f,.4f),new()); } catch(ArgumentException) { refused=true; } Check(refused,"a camera that is not ready is refused");
     var pick=new BackdropSettings(); pick.Choose(99); Check(pick.Set==Backdrops.Sets.Length-1 && pick.Color==(Backdrops.Sets[^1].Wall??0xFFFFFF),"a set brings its wall color"); pick.Choose(4); Check(pick.Color==Backdrops.Sets[4].Wall,"a set brings its wall color");
     Check(Backdrops.Sets.Select(x=>x.Name).Distinct().Count()==Backdrops.Sets.Length && Enumerable.Range(0,Backdrops.Sets.Length).Select(i=>string.Join("|",Backdrops.Plan(new(feet,feet+new Vector3(0,1.4f,3),-Vector3.UnitZ,.7f,.4f),new(){Set=i}).Pieces.Select(p=>p.Path+p.Position))).Distinct().Count()==Backdrops.Sets.Length,"every set is its own");
+    { // The Frontier sets, one for each kind of place
+        var frontier=Backdrops.Sets.Where(x=>x.Name.StartsWith("Frontier ")).ToArray();
+        Check(frontier.Length==14 && Backdrops.Sets[^14..].All(x=>x.Name.StartsWith("Frontier ")),"the fourteen Frontier sets come last");
+        Check(frontier.All(x=>x.Wall==null && x.Glows!=null && x.Left!=x.Right && x.Items!.Any(i=>i.Do=="wall") && x.Items!.Length is >=3 and <=SceneryPack.MaximumItems && x.Items!.All(i=>i.Use.All(u=>u.StartsWith("bgcommon/hou/")))),"each is game furniture with a wall, a glow and two colors");
+        Check(frontier.Select(x=>x.Left).Distinct().Count()>=12 && frontier.All(x=>x.Description.Length is >20 and <120),"their colors differ and each is described");
+    }
     var match=Backdrops.Match(new Settings{Brightness=1.7f,AutoColor=true},4); match.Validate();
     Check(match.Style==Style.DoubleRim && match.Focus && !match.AutoColor && !RearLights.NeedsSample(match) && match.RearLeft==0xFF4FA8 && match.Brightness==1.7f,"matching the lights keeps the other settings");
 
@@ -1058,6 +1064,27 @@ Check(LightTextureImage.MipCount(256)==9&&LightTextureImage.MipCount(512)==10&&L
       Lighting.UseStyle(s,Style.Rembrandt); Check(s.Background==0 && s.Elevation==Lighting.DefaultElevation(Style.Rembrandt),"choosing another style puts the background light and key height back");
       s.Elevation=50; s.Background=2; Lighting.UseStyle(s,Style.Loop); Check(s.Elevation==50 && s.Background==2,"a key height or background light set by hand is kept");
       Lighting.UseStyle(s,Style.DoubleRim); Check(s.Focus,"double rim focuses the beams"); }
+}
+{ // The Frontier themes, one for each kind of place
+    Check(ZoneLooks.All.Length==14,"fourteen Frontier themes");
+    Check(ZoneLooks.All.Select(x=>x.Key).Distinct().Count()==ZoneLooks.All.Length && ZoneLooks.All.Select(x=>x.Name).Distinct().Count()==ZoneLooks.All.Length,"every Frontier theme has its own key and name");
+    Check(ZoneLooks.All.All(x=>x.Key.StartsWith(ZoneLooks.KeyPrefix) && x.Name.StartsWith(ZoneLooks.Family+" ") && x.About.Length>20 && x.About.EndsWith('.')),"every Frontier theme is named for the family and says what it looks like");
+    string[] glassworkNames=["neutral","neutral-light","liquid","liquid-light","eorzea","eorzea-light","minimal","minimal-light","high-contrast","high-contrast-light","retro","retro-light","classic","classic-light","clear-blue","clear-blue-light","clear-grey","clear-grey-light","clear-green","clear-green-light","clear-pink","clear-pink-light","aurora","aurora-light","catppuccin","catppuccin-light","nord","nord-light"];
+    Check(ZoneLooks.All.All(x=>!glassworkNames.Contains(x.Key)),"no Frontier key is a Glasswork look's name");
+    Check(ZoneLooks.Find("FRONTIER-FOREST")?.Name=="Frontier Forest" && ZoneLooks.Find("eorzea")==null && ZoneLooks.Find(null)==null && ZoneLooks.Find("")==null,"themes are found by key, ignoring case, and nothing else is");
+    Check(ZoneLooks.All.Select(x=>x.Accent).Distinct().Count()==ZoneLooks.All.Length,"every Frontier theme has its own accent");
+    foreach(var z in ZoneLooks.All)
+    {
+        var t=ZoneLooks.Tokens(z); var bg=Rgba.Hex(z.Background);
+        Check(z.Light==(bg.Luminance>.35f),z.Name+": light themes have a light window and dark ones a dark window");
+        foreach(var c in ZoneLooks.Audit(t)) Check(c.Passes,$"{z.Name}: {c.Pair} {c.Ratio:0.00}:1, needs {c.Required}:1");
+        Check(ZoneLooks.Audit(t).Length==17,z.Name+": every pair Glasswork checks is measured");
+        Check(t.Card.A==ZoneLooks.CardOpacity && t.Background.A==1 && t.Input.A==1,z.Name+": the cards are glass and the window and inputs are solid");
+        Check(Rgba.Contrast(t.Accent,bg)>=3,z.Name+": the accent stands out from the window");
+    }
+    Check(Math.Abs(Rgba.Contrast(Rgba.Hex(0xFFFFFF),Rgba.Hex(0x000000))-21)<.01f && Math.Abs(Rgba.Contrast(Rgba.Hex(0x777777),Rgba.Hex(0x777777))-1)<.001f,"contrast runs from 1 to 21");
+    Check(Math.Abs(Rgba.Contrast(Rgba.Hex(0x767676),Rgba.Hex(0xFFFFFF))-4.54f)<.02f,"contrast matches the WCAG example (#767676 on white, 4.54:1)");
+    Check(Rgba.Hex(0xFF0000,.5f).Over(Rgba.Hex(0x0000FF))==new Rgba(.5f,0,.5f),"blending over another color mixes by opacity");
 }
 { // Surroundings to suit each light style: haze, a breeze and a wet sheen
     Check(StyleSurroundings.ForStyles.Select(x=>x.Style).SequenceEqual(Enum.GetValues<Style>()),"every style has surroundings, in the styles' order");

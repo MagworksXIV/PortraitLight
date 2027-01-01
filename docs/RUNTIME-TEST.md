@@ -312,3 +312,14 @@ Restore by disabling Portrait Light and enabling official Brio. Mark runtime ver
 6. Switch the section off: the zone's own fog and wind and the character's wetness come back.
 7. Switch it on, change the style, and press Undo under the lights: the style and its surroundings go back together.
 8. Leave GPose: the zone's fog and wind are as before.
+
+## 0.4.0-rc38: Frontier themes and scenery
+
+1. Update from `/xlplugins` and restart the game before testing.
+2. In Brio's settings, Theme: the list has a **Frontier** group between the glass themes and Classic Brio.
+3. Choose each Frontier theme. Brio's windows and the Portrait Light tab both change, the text is easy to read, and the cards show the game through frosted glass. Move the Glass tint slider: the glass gets clearer or more solid.
+4. Restart the game: the chosen theme is kept.
+5. In GPose, Background, Scenery: the fourteen Frontier sets are at the end of the list.
+6. Choose each one, in a full-body and a close-up framing. The furniture loads, stands on the floor, and nothing passes through the character.
+7. Match the lights: the rear lights take the set's two colors.
+8. Leave GPose: all the furniture is gone.
